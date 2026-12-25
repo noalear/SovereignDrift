@@ -21,6 +21,7 @@ signal closed
 
 const PATH := "user://sd2_drift.json"
 const DEPTHS := 10               # sectors before the final one
+const HOLD := 5000.0             # RU the fleet carries across a jump in full
 const KINDS := {
 	"battle": {"name": "Hostile patrol", "icon": "X", "desc": "A war fleet holds this sector. Break it for salvage."},
 	"field": {"name": "Rich field", "icon": "o", "desc": "Dense rock, few guards. Mine while you can: the Hunt is coming."},
@@ -36,7 +37,7 @@ const PERKS := {
 	"gunnery": {"name": "Gunnery drills", "desc": "+10% weapon damage.", "max": 3},
 	"burners": {"name": "Tuned drives", "desc": "+10% speed and turn.", "max": 2},
 	"charge": {"name": "Capacitor banks", "desc": "The drift drive charges 30% faster.", "max": 2},
-	"salvage": {"name": "Salvage crews", "desc": "+20% of a kill's value as bounty.", "max": 3},
+	"salvage": {"name": "Salvage crews", "desc": "+6% of a kill's value as bounty.", "max": 3},
 	"yards": {"name": "Shipwrights", "desc": "Build 25% faster.", "max": 2},
 	"scanners": {"name": "Deep scanners", "desc": "+35% sensor range.", "max": 2},
 	"crews": {"name": "Veteran crews", "desc": "New ships launch one rank up.", "max": 1},
@@ -189,11 +190,28 @@ func choices() -> Array:
 	return out
 
 
-## How dangerous a sector is, as enemy RU.
+## What the fleet's warships would cost to build again, in RU.
+func fleet_worth() -> float:
+	var sum := 0.0
+	for item in run.get("fleet", []):
+		var id := str(item.get("def", ""))
+		if not SD2Defs.has_unit(id):
+			continue
+		var d := SD2Defs.unit(id)
+		if d["class"] in ["mothership", "utility"] or (d["weapons"] as Array).is_empty():
+			continue
+		sum += float(d["cost"]) * clampf(float(item.get("hp", 1.0)), 0.3, 1.0)
+	return sum
+
+
+## How dangerous a sector is, as enemy RU.  It climbs with depth and with
+## each loop, and it never falls far behind the fleet you bring: a strong
+## fleet draws a strong answer.
 func threat_budget(n: Dictionary) -> float:
 	var depth := float(n.get("depth", 1))
 	var loop := float(run.get("loop", 0)) + float(run.get("threat", 0)) * 0.5
-	return (520.0 + 330.0 * pow(depth, 1.25)) * (1.0 + 0.45 * loop)
+	var base := (520.0 + 330.0 * pow(depth, 1.25)) * (1.0 + 0.45 * loop)
+	return maxf(base, fleet_worth() * (0.55 + 0.2 * loop))
 
 
 ## What the player's people call a hull (the fleet module renames them by race).
@@ -248,7 +266,11 @@ func sector_cleared(world: SD2World, reward: Dictionary) -> void:
 	var pid := Game.player_team_id
 	var t := world.team(pid)
 	run["fleet"] = world.fleet_snapshot(pid)
-	run["ru"] = t.ru + float(reward.get("ru", 0.0))
+	# the holds only take so much across a jump: the rest mostly stays behind
+	var ru := t.ru + float(reward.get("ru", 0.0))
+	if ru > HOLD:
+		ru = HOLD + (ru - HOLD) * 0.1
+	run["ru"] = floorf(ru)
 	run["research"] = t.research.keys()
 	run["team_data"] = t.data
 	run["sectors"] = int(run.get("sectors", 0)) + 1
