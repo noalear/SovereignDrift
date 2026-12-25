@@ -56,7 +56,13 @@ var build_speed_mods: Array = []
 var scenarios: Dictionary = {
 	"skirmish": "res://src3d/core/scenarios/Skirmish.gd",
 	"sandbox": "res://src3d/core/scenarios/Sandbox.gd",
+	"onslaught": "res://src3d/core/scenarios/Onslaught.gd",
+	"drift": "res://src3d/core/drift/DriftEncounter.gd",
 }
+## The Long Drift run mode (SD2Drift).
+var drift: SD2Drift
+## Best scores and unlocks, kept across runs in user://sd2_records.json.
+var records: Dictionary = {}
 
 var _host: Node
 var _view_root: Node
@@ -67,6 +73,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SD2Defs.ensure_base()
 	SD2Hyperspace.install()
+	_load_records()
+	drift = SD2Drift.new()
+	drift.name = "Drift"
+	add_child(drift)
 	Bus.under_attack.connect(_on_under_attack)
 	Bus.notify.connect(func(_t, _k, pos):
 		if pos is Vector3:
@@ -256,6 +266,10 @@ func _make_view() -> void:
 		var hud := SD2DebugHUD.new()
 		hud.name = "DebugHUD"
 		_view_root.add_child(hud)
+	if world.scenario != null and world.scenario.scenario_id == "drift":
+		var dh := SD2DriftHud.new()
+		dh.name = "DriftHud"
+		_view_root.add_child(dh)
 
 
 func stop() -> void:
@@ -294,6 +308,29 @@ func is_paused() -> bool:
 func set_speed(s: float) -> void:
 	speed = clampf(s, 0.25, 8.0)
 	Bus.speed_changed.emit(speed)
+
+
+# -- records ----------------------------------------------------------------
+
+const RECORDS_PATH := "user://sd2_records.json"
+
+
+func _load_records() -> void:
+	var f := FileAccess.open(RECORDS_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		records = d
+
+
+func set_record(key: String, value) -> void:
+	records[key] = value
+	if test_mode:
+		return
+	var f := FileAccess.open(RECORDS_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(records))
 
 
 # -- save / load ------------------------------------------------------------

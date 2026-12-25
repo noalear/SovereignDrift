@@ -68,6 +68,12 @@ var model: Node3D
 var frozen := false
 ## Damage multiplier modules may tune (tech upgrades).
 var damage_mult := 1.0
+## Per-ship multipliers on top of the def (run perks, story boons).  Set
+## them with set_mult(); whoever rewrites max_hp, max_speed, accel,
+## turn_rate or sensor from the def must multiply these back in.
+var hp_mult := 1.0
+var speed_mult := 1.0
+var sensor_mult := 1.0
 ## Hidden from enemy guns, scans and eyes (docked, cloaked).  Module-owned.
 var untargetable := false
 ## Between jump-out and jump-in: gone from the map, takes no orders.
@@ -499,6 +505,29 @@ func set_rank(r: int) -> void:
 	rank = r
 
 
+## Change one of the per-ship multipliers ("hp", "speed", "sensor",
+## "damage") and rescale the live numbers to match.
+func set_mult(kind: String, value: float) -> void:
+	value = maxf(value, 0.01)
+	match kind:
+		"hp":
+			var f := hp / max_hp
+			max_hp = max_hp / hp_mult * value
+			hp = max_hp * f
+			hp_mult = value
+		"speed":
+			var k := value / speed_mult
+			max_speed *= k
+			accel *= k
+			turn_rate *= k
+			speed_mult = value
+		"sensor":
+			sensor = sensor / sensor_mult * value
+			sensor_mult = value
+		"damage":
+			damage_mult = value
+
+
 func heal(amount: float) -> void:
 	if alive:
 		hp = minf(max_hp, hp + amount)
@@ -609,6 +638,8 @@ func to_dict() -> Dictionary:
 		"queue": build_queue.duplicate(true), "group": group, "kills": kills, "xp": xp, "rank": rank,
 		"rally": [rally.x, rally.y, rally.z] if rally != Vector3.INF else null,
 		"extra": extra, "frozen": frozen, "damage_mult": damage_mult, "untargetable": untargetable, "in_hyperspace": in_hyperspace,
+		"hp_mult": hp_mult, "speed_mult": speed_mult, "sensor_mult": sensor_mult,
+		"turn_rate": turn_rate, "accel": accel, "sensor": sensor,
 		"max_hp": max_hp, "max_speed": max_speed,
 	}
 
@@ -627,6 +658,12 @@ func from_dict(d: Dictionary) -> void:
 	frozen = bool(d.get("frozen", false))
 	damage_mult = float(d.get("damage_mult", 1.0))
 	untargetable = bool(d.get("untargetable", false))
+	hp_mult = float(d.get("hp_mult", 1.0))
+	speed_mult = float(d.get("speed_mult", 1.0))
+	sensor_mult = float(d.get("sensor_mult", 1.0))
+	turn_rate = float(d.get("turn_rate", turn_rate))
+	accel = float(d.get("accel", accel))
+	sensor = float(d.get("sensor", sensor))
 	extra = d.get("extra", {})
 	build_queue = d.get("queue", [])
 	var r = d.get("rally")
