@@ -25,6 +25,8 @@ var _branch_labels: Array = []
 var _action: Button
 var _time := 0.0
 var _slot_bars := {}
+var _scroll: ScrollContainer
+var _reveal := false       # opened on a given project: bring it into view once
 
 
 ## One project on the tree.
@@ -113,6 +115,7 @@ func _init(b: SD2UIBridge, args: Dictionary = {}) -> void:
 	icon = "science"
 	window_size = Vector2(1680, 920)
 	selected = str(args.get("tech", ""))
+	_reveal = not selected.is_empty()
 	add_hint("Enter", "Research or queue", true)
 	add_hint("LMB", "Choose a project", true)
 	refresh_every = 0.15
@@ -137,6 +140,7 @@ func build() -> void:
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.follow_focus = true
 	sc.add_child(_canvas)
+	_scroll = sc
 	var well := SD2UI.panel("Well")
 	well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	well.add_child(sc)
@@ -187,6 +191,15 @@ func refresh() -> void:
 	_canvas.queue_redraw()
 	_refresh_slots()
 	_refresh_detail()
+	if _reveal and _nodes.has(selected) and _scroll != null:
+		_reveal = false
+		_bring_into_view.call_deferred(selected)
+
+
+func _bring_into_view(id: String) -> void:
+	var n: Control = _nodes.get(id)
+	if n != null and is_instance_valid(n) and _scroll != null:
+		_scroll.ensure_control_visible(n)
 
 
 func _build_tree() -> void:

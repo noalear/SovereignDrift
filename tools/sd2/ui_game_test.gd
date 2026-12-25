@@ -333,6 +333,32 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 	check(end != null and end.title != "Victory" and not end.show_close, "the end screen opens with the mission's name and cannot be backed out of")
 	end.close_now()
 	await _frames(3)
+	# a locked ship points at the research that unlocks it
+	var bs := ui.open_screen("build") as SD2BuildScreen
+	await _frames(4)
+	bs.refresh()
+	var yard: Variant = (mod.bridge.producers()[0] as Dictionary).get("id")
+	var locked_type := ""
+	var need := ""
+	for t in bs._tiles:
+		var o := mod.bridge.build_option(yard, str(t))
+		if not bs.research_needed(o).is_empty():
+			locked_type = str(t)
+			need = bs.research_needed(o)
+			break
+	check(not locked_type.is_empty(), "some ship in the yard is locked behind research the tree knows")
+	if not locked_type.is_empty():
+		bs.hovered_type = locked_type
+		bs.refresh()
+		await _frames(3)
+		var go := bs.find_child("ShowInResearch", true, false) as Button
+		check(go != null, "a locked ship offers to show its research")
+		if go != null:
+			go.pressed.emit()
+			await _frames(4)
+			check(ui.screen_id == "research" and (ui.screen as SD2ResearchScreen).selected == need, "and the research screen opens on that project")
+	ui.close_screen()
+	await _frames(12)
 	# what a group is doing
 	check(SD2SelectionPanel.group_status({"Mining": 3}) == "Mining" and SD2SelectionPanel.group_status({"Mining": 2, "Idle": 1}) == "Mixed orders"
 		and SD2SelectionPanel.group_status({"Idle": 4, "Under attack": 1}) == "Under attack" and SD2SelectionPanel.group_status({}) == "", "a group's status line: shared order, mixed, or trouble first")

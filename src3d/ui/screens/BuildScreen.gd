@@ -383,6 +383,29 @@ func _refresh_detail(type: String, p: Dictionary) -> void:
 		w.add_child(SD2IconRect.new("lock" if not opt.get("missing", []).is_empty() else "warn", 16, SD2UI.RED))
 		w.add_child(SD2UI.para(str(opt.get("reason", "")), SD2UI.SIZE_SMALL + 1, SD2UI.RED))
 		_detail.add_child(w)
+		# straight to the project that unlocks it
+		var need := research_needed(opt)
+		if not need.is_empty():
+			var go := SD2UI.button("Show in research", func(): _open_research(need), "FlatButton")
+			go.name = "ShowInResearch"
+			go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			_detail.add_child(go)
+
+
+## The first missing project the research tree knows, or "".
+func research_needed(opt: Dictionary) -> String:
+	for r in opt.get("missing", []):
+		if not bridge.tech_by_id(str(r)).is_empty():
+			return str(r)
+	return ""
+
+
+func _open_research(tech: String) -> void:
+	var n: Node = get_parent()
+	while n != null and not (n is SD2GameUI):
+		n = n.get_parent()
+	if n != null:
+		(n as SD2GameUI).open_screen("research", {"tech": tech})
 
 
 func _refresh_queue(p: Dictionary) -> void:
