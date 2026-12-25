@@ -15,7 +15,8 @@ func _init(b: SD2UIBridge, args: Dictionary = {}) -> void:
 	title = mission if not mission.is_empty() else "After action"
 	icon = "star" if won else "wreck"
 	var goals := b.objectives().filter(func(o): return not bool(o.get("note", false)))
-	window_size = Vector2(980, 660 if goals.size() > 4 else 600)
+	var scored := int(args.get("stars", stats.get("stars", 0))) > 0
+	window_size = Vector2(980, (660 if goals.size() > 4 else 600) + (40 if scored else 0))
 	show_close = false
 	dim = 0.72
 	pauses_game = false
@@ -33,6 +34,25 @@ func build() -> void:
 	var sub := SD2UI.para(reason if not reason.is_empty() else ("The field is yours." if won else "The fleet is lost."), SD2UI.SIZE_LABEL, SD2UI.DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
+	# a campaign win is scored: one star for the win, one for every bonus
+	# objective, one for doing that on the hardest setting
+	var stars := int(_args.get("stars", stats.get("stars", 0)))
+	if won and stars > 0:
+		var srow := SD2UI.hbox(10)
+		srow.name = "Stars"
+		srow.alignment = BoxContainer.ALIGNMENT_CENTER
+		for i in 3:
+			var st := SD2IconRect.new("star", 34, SD2UI.AMBER if i < stars else SD2UI.FAINT)
+			st.name = "Star%d" % i
+			srow.add_child(st)
+		var level := str(_args.get("difficulty", stats.get("difficulty", "")))
+		if not level.is_empty():
+			var lv := SD2UI.caption(level, SD2UI.DIM)
+			lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			srow.add_child(SD2UI.spacer(false, Vector2(6, 0)))
+			srow.add_child(lv)
+		SD2Tooltip.attach(srow, {"title": "Campaign stars", "body": "One for the win. One for every bonus objective. One for doing both on Admiral."})
+		col.add_child(srow)
 	col.add_child(SD2UI.spacer(false, Vector2(0, 4)))
 	col.add_child(SD2UI.hsep())
 	col.add_child(SD2UI.spacer(false, Vector2(0, 14)))

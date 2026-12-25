@@ -751,7 +751,11 @@ func finish(won: bool) -> void:
 			if key.begins_with("enemy:"):
 				winner = teams[key]
 				break
-	Game.end_match(winner, "Mission complete" if won else "Mission failed")
+	var reason := "Mission failed: " + end_reason if end_reason != "" else "Mission failed"
+	# a win's stars are drawn by the end screen from the scenario's result
+	if won:
+		reason = "Mission complete"
+	Game.end_match(winner, reason)
 
 
 # ------------------------------------------------------------------- events

@@ -198,7 +198,7 @@ func _finish(completed: bool) -> void:
 
 const SPOKEN_KEYS := {".": "the period key", ",": "the comma key", "`": "the backtick key", "'": "the apostrophe key",
 	";": "the semicolon key", "/": "the slash key", "\\": "the backslash key", "-": "the minus key", "=": "the equals key",
-	"[": "the [ key", "]": "the ] key"}
+	"[": "the [ key", "]": "the ] key", "Bksp": "Backspace", "Del": "Delete", "Ins": "Insert", "PgUp": "Page Up", "PgDn": "Page Down"}
 
 
 static func fill_keys(text: String) -> String:

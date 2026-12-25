@@ -164,3 +164,11 @@ in screenshots at 16:9, 4:3 (1440x1080) and ultrawide (2560x1080).
 an Endless Drift sector, an Onslaught and the first campaign mission and
 takes one picture of each, to check that their panels and the HUD's do not
 collide. Run it like `ui_game_shots` (xvfb, `--rendering-driver opengl3`).
+
+## Campaign stars on the end screen
+
+When `world.scenario.result` (set by the story module after a campaign win)
+carries `stars`, `ui_stats()` adds `stars` (1 to 3) and `difficulty` (the
+name from `SD2Campaign.DIFFICULTIES`) and a "Bonus objectives" line. The end
+screen draws three stars under the verdict, lit for the ones earned. No
+stars are shown for a defeat or for a mode that is not scored.

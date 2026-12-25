@@ -13,15 +13,15 @@
 ##
 ## Difficulty (scenario option "difficulty", 0..2) changes how often it
 ## thinks, how big its economy grows, how early it attacks and how much
-## its collectors bring in (easy 70%, normal 90%, hard 120%).  Normal is
+## its collectors bring in (easy 70%, normal 80%, hard 120%).  Normal is
 ## meant to lose to an attentive new player; hard plays level and a bit
 ## richer.  set_difficulty() changes it after setup.
 class_name SD2FleetAI
 extends Node
 
 const THINK := [3.5, 2.5, 1.2]
-const INCOME := [0.7, 0.9, 1.2]
-const MAX_COLLECTORS := [5, 7, 10]
+const INCOME := [0.7, 0.8, 1.2]
+const MAX_COLLECTORS := [5, 6, 10]
 const FIRST_ATTACK := [420.0, 300.0, 170.0]
 const WAVE_GAP := [300.0, 220.0, 150.0]
 const HARASS_FROM := [330.0, 180.0, 90.0]
@@ -107,6 +107,11 @@ func setup(p_team: SD2Team, p_world: SD2World, p_fleet: SD2FleetModule) -> void:
 	_t = 1.0 + 0.37 * float(team.id % 5)
 
 
+## Mining rate to use instead of the difficulty's own (below 0: none).
+## Tools use it to give a stand-in for the player a person's plain 100%.
+var income := -1.0
+
+
 func set_difficulty(d: int) -> void:
 	difficulty = clampi(d, 0, 2)
 	fleet.state(team)["income_mul"] = INCOME[difficulty]
@@ -136,7 +141,7 @@ func step(dt: float) -> void:
 	var every: float = THINK[difficulty]
 	_t = every
 	_beat += 1
-	fleet.state(team)["income_mul"] = float(INCOME[difficulty]) * _shared()
+	fleet.state(team)["income_mul"] = (float(INCOME[difficulty]) if income < 0.0 else income) * _shared()
 	var home := world.mothership(team.id)
 	if home == null:
 		home = _any_builder()
@@ -761,6 +766,9 @@ func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	for e: SD2Unit in _enemy_army():
 		if e.team_id == target.team_id:
 			foe += worth(e)
+	# its mothership's guns fight too
+	if world.mothership(target.team_id) != null:
+		foe += 600.0
 	var go := false
 	if world.time >= first and mine >= need and since >= float(WAVE_GAP[difficulty]) * 0.5:
 		# do not walk into a fleet twice our size, unless waiting has stopped helping

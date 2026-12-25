@@ -1,7 +1,7 @@
 ## Headless skirmish watcher for the fleet thread: computer commanders on
 ## every side (the player's too, unless --idle-player), one line a minute.
 ##   godot --headless --path . -- --sd2-tool=fleet_soak --minutes=20 --map=crossing --difficulty=1 --enemies=1
-##   [--race=ephyri] [--enemy-race=solborn] [--seed=7] [--idle-player] [--player-difficulty=2] [--quiet (only the last line)]
+##   [--race=ephyri] [--enemy-race=solborn] [--seed=7] [--idle-player] [--player-difficulty=2] [--player-income=1.0] [--quiet (only the last line)]
 extends Node
 
 
@@ -11,6 +11,7 @@ func _ready() -> void:
 	var idle := false
 	var quiet := false
 	var player_diff := -1
+	var player_income := -1.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--minutes="):
 			minutes = float(a.trim_prefix("--minutes="))
@@ -28,6 +29,8 @@ func _ready() -> void:
 			opts["enemy_race"] = a.trim_prefix("--enemy-race=")
 		elif a.begins_with("--player-difficulty="):
 			player_diff = int(a.trim_prefix("--player-difficulty="))
+		elif a.begins_with("--player-income="):
+			player_income = float(a.trim_prefix("--player-income="))
 		elif a == "--quiet":
 			quiet = true
 		elif a == "--idle-player":
@@ -42,6 +45,7 @@ func _ready() -> void:
 		mine.setup(w.team(Game.player_team_id), w, fleet)
 		if player_diff >= 0:
 			mine.set_difficulty(player_diff)
+		mine.income = player_income
 	var dt := 1.0 / 30.0
 	var worst := 0.0
 	var next := 60.0

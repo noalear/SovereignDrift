@@ -45,7 +45,7 @@
 ##   ["choice", id, prompt line, [[option, label], ...]]
 ##   ["sfx", name, point] ["bark", event, hull, point]
 ##   ["wait", seconds] ["wait_said"] ["run", beat] ["call", name, args...]
-##   ["win"] ["lose", line]
+##   ["win"] ["lose", line] or ["lose", line, "why, for the end screen"]
 class_name SD2Story
 extends Node
 
@@ -363,6 +363,8 @@ func _act(a: Array) -> void:
 		"lose":
 			if a.size() > 1 and comms != null:
 				comms.say(a[1], true)
+			if a.size() > 1:
+				world.end_reason = str(a[2]) if a.size() > 2 else str(SD2Lines.LOSS_REASONS.get(a[1], ""))
 			_end(false)
 		_:
 			push_warning("SD2Story: unknown action %s" % str(a[0]))
@@ -398,6 +400,19 @@ func choose(option: String) -> void:
 	var cid := pending_choice
 	pending_choice = ""
 	choice_made.emit(cid, option)
+
+
+## [bonus objectives met, bonus objectives this play-through showed]
+func bonus_count() -> Array:
+	var done := 0
+	var of := 0
+	for oid in objectives:
+		var o: Dictionary = objectives[oid]
+		if o.kind == "secondary" and o.state != "hidden":
+			of += 1
+			if o.state == "done":
+				done += 1
+	return [done, of]
 
 
 func _end(w: bool) -> void:

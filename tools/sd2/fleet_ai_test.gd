@@ -80,6 +80,6 @@ func run() -> void:
 	advance(w, 6.0)
 	var shared := 0
 	for t: SD2Team in w.teams:
-		if t.is_ai and absf(float(fleet.state(t)["income_mul"]) - 0.9 * 0.78) < 0.01:
+		if t.is_ai and absf(float(fleet.state(t)["income_mul"]) - float(SD2FleetAI.INCOME[1]) * 0.78) < 0.01:
 			shared += 1
 	check(shared == 2, "two allied normal commanders each mine at 78%% of a lone one (%d of 2)" % shared)
