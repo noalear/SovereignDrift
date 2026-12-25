@@ -85,6 +85,15 @@ func _run() -> void:
 			ui.open_screen(s)
 			await frames(30)
 			await snap(s)
+			if s == "build":
+				# pointing at a ship that still needs research
+				var bs := ui.screen as SD2BuildScreen
+				for ty: String in bs._tiles:
+					if not bs.research_needed(ui.bridge.build_option(w.mothership(me).uid, ty)).is_empty():
+						bs.hovered_type = ty
+						break
+				await frames(20)
+				await snap("build_locked")
 			ui.close_screen()
 			await frames(20)
 	if _want("busy"):
