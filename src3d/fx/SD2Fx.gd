@@ -159,8 +159,10 @@ func _make_debris() -> void:
 	# one irregular shard, reused at different scales and spins
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pts := [Vector3(-0.5, -0.12, -0.3), Vector3(0.55, -0.06, -0.2), Vector3(0.1, 0.1, 0.5), Vector3(-0.1, 0.22, -0.05)]
-	for f: Array in [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]]:
+	# a bent plate with some thickness: six corners, eight faces
+	var pts := [Vector3(-0.5, -0.1, -0.32), Vector3(0.56, -0.14, -0.22), Vector3(0.12, -0.08, 0.52),
+		Vector3(-0.42, 0.12, -0.24), Vector3(0.44, 0.2, -0.12), Vector3(0.06, 0.1, 0.4)]
+	for f: Array in [[0, 2, 1], [3, 4, 5], [0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4], [2, 0, 3], [2, 3, 5]]:
 		var a: Vector3 = pts[f[0]]
 		var b: Vector3 = pts[f[1]]
 		var c: Vector3 = pts[f[2]]
@@ -193,7 +195,7 @@ func debris(pos: Vector3, radius: float, count: int, drift := Vector3.ZERO, glow
 		if _dp.size() >= MAX_DEBRIS:
 			return
 		var d := _rand_dir()
-		var size := radius * _rng.randf_range(0.08, 0.26)
+		var size := radius * _rng.randf_range(0.04, 0.15)
 		_dp.append(pos + d * radius * _rng.randf_range(0.1, 0.5))
 		_dv.append(drift + d * radius * _rng.randf_range(0.5, 2.4))
 		_dax.append(_rand_dir())
@@ -383,7 +385,7 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.17)
 		light(pos, tint, 2.0 + r * 0.06, r * 8.0 + 30.0, 0.5 + slow * 0.05)
 	if final:
-		debris(pos, r, int(clampf(r * 0.9, 4.0, 46.0) * detail), drift, spark_c)
+		debris(pos, r, int(clampf(r * 1.5, 6.0, 70.0) * detail), drift, spark_c)
 		# lingering smoke and embers
 		var m := int(clampf(r * 0.3, 2.0, 12.0) * detail)
 		for i in m:

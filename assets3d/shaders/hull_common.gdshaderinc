@@ -125,12 +125,15 @@ void apply_damage(vec3 p, inout vec3 albedo, inout vec3 emission, inout float ro
 	}
 	float sc = 9.0 / max(ship_len, 1.0);
 	float n = fbm3(p * sc + seed * 7.0);
-	float burn = smoothstep(1.0 - damage * 0.85, 1.05 - damage * 0.6, n + 0.25);
-	albedo = mix(albedo, vec3(0.015, 0.012, 0.01), burn * 0.9);
+	// scorch spreads in patches and stops at about half the hull: a ship burnt black all over
+	// loses its shape and its team colour
+	float at = mix(1.05, 0.7, damage);
+	float burn = smoothstep(at, at + 0.12, n + 0.25);
+	albedo = mix(albedo, vec3(0.02, 0.016, 0.014), burn * 0.9);
 	rough = mix(rough, 0.95, burn);
-	float crack = smoothstep(0.035, 0.0, abs(n + 0.25 - (1.02 - damage * 0.72)));
+	float crack = smoothstep(0.014, 0.0, abs(n + 0.25 - at));
 	float flick = 0.6 + 0.4 * sin(TIME * 9.0 + n * 40.0);
-	emission += vec3(2.6, 0.7, 0.12) * crack * flick * smoothstep(0.1, 0.5, damage);
+	emission += vec3(1.9, 0.5, 0.09) * crack * flick * smoothstep(0.1, 0.5, damage);
 }
 
 // Returns true when the fragment is cut by the wipe plane; adds a glowing lip at the cut.
