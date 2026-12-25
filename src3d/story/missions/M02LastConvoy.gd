@@ -23,7 +23,7 @@ func info() -> Dictionary:
 			{"tag": "debris", "side": "neutral", "people": "none", "ships": {"debris_field": 2}, "at": "wreck_a", "spread": 40.0},
 		]},
 		"objectives": {
-			"corvettes": {"text": "Research corvette frames and build three corvettes", "kind": "secondary"},
+			"corvettes": {"text": "Research the corvette chassis and build three corvettes", "kind": "secondary"},
 			"arks": {"text": "Bring the arks to the Sovereign (at least three of six)"},
 			"storm": {"text": "Recall the fleet into the Sovereign's shadow before the front hits"},
 			"all_arks": {"text": "Lose no arks", "kind": "secondary"},

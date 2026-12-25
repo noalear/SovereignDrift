@@ -30,7 +30,7 @@ func info() -> Dictionary:
 			"reef_b": {"text": "Salvage the second pearl"},
 			"reef_c": {"text": "Salvage the third pearl"},
 			"tide": {"text": "The tide ship must survive"},
-			"bombers": {"text": "Research and build bombers to crack the sentinels", "kind": "secondary"},
+			"bombers": {"text": "Research plasma bombs and build four bombers", "kind": "secondary"},
 			"spinners": {"text": "Find and destroy the Loom spinners", "kind": "secondary"},
 			"escape": {"text": "Hold off the Loom until the tide ship has sung the pearls awake"},
 		},

@@ -24,7 +24,9 @@ const MISSIONS := {
 }
 
 const ACTS := {1: "Hammerfall", 2: "The Drift", 3: "The Far Shore"}
-const TITLE := "The Long Drift"
+## (The run mode in src3d/core/drift is "The Long Drift"; the campaign has
+## its own name so the two do not get mixed up on the menu.)
+const TITLE := "Sunfall"
 
 static var state: Dictionary = {}
 
@@ -44,7 +46,7 @@ static func load_mission(id: String) -> SD2Mission:
 static func load_state() -> Dictionary:
 	if not state.is_empty():
 		return state
-	state = {"won": {}, "flags": {}, "fleet": [], "ru": 0.0, "last": ""}
+	state = {"won": {}, "flags": {}, "fleet": [], "ru": 0.0, "research": [], "exotics": 0.0, "last": ""}
 	if FileAccess.file_exists(SAVE):
 		var f := FileAccess.open(SAVE, FileAccess.READ)
 		var d = JSON.parse_string(f.get_as_text())
@@ -61,7 +63,7 @@ static func save_state() -> void:
 
 
 static func reset() -> void:
-	state = {"won": {}, "flags": {}, "fleet": [], "ru": 0.0, "last": ""}
+	state = {"won": {}, "flags": {}, "fleet": [], "ru": 0.0, "research": [], "exotics": 0.0, "last": ""}
 	save_state()
 
 
@@ -99,7 +101,7 @@ static func listing() -> Array:
 
 
 ## Record a win: the mission, the flags as they stand, the fleet that lived.
-static func record_win(id: String, flags: Dictionary, fleet: Array, ru: float) -> void:
+static func record_win(id: String, flags: Dictionary, fleet: Array, ru: float, research: Array = [], exotics: float = 0.0) -> void:
 	var s := load_state()
 	s["won"][id] = true
 	s["last"] = id
@@ -107,4 +109,6 @@ static func record_win(id: String, flags: Dictionary, fleet: Array, ru: float) -
 		s["flags"][k] = flags[k]
 	s["fleet"] = fleet
 	s["ru"] = ru
+	s["research"] = research
+	s["exotics"] = exotics
 	save_state()

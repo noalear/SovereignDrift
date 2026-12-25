@@ -27,7 +27,7 @@ func info() -> Dictionary:
 		]},
 		"objectives": {
 			"strands": {"text": "Destroy the four anchor spinners (0 of 4)"},
-			"frigates": {"text": "Research frigate hulls and build two frigates", "kind": "secondary"},
+			"frigates": {"text": "Research the frigate chassis and build two frigates", "kind": "secondary"},
 			"reelers": {"text": "Stop the reelers dragging ships away", "kind": "secondary"},
 			"jump": {"text": "Survive until the drive spins back up"},
 		},

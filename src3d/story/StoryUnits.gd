@@ -15,7 +15,7 @@ const ALIASES := {
 	"mothership": ["mothership"],
 	"harvester": ["harvester", "collector", "resource_collector"],
 	"refinery": ["refinery", "resource_controller", "controller", "refinery_ship"],
-	"research_ship": ["research_ship", "research_vessel", "science_ship", "lab_ship", "research"],
+	"research_ship": ["research_vessel", "research_ship", "science_ship", "lab_ship"],
 	"probe": ["probe", "sensor_probe"],
 	"scout": ["scout"],
 	"interceptor": ["interceptor"],
@@ -24,11 +24,11 @@ const ALIASES := {
 	"salvager": ["salvager", "salvage_corvette", "salvage"],
 	"repair_corvette": ["repair_corvette", "repair_ship", "repair"],
 	"frigate": ["frigate", "assault_frigate"],
-	"ion_frigate": ["ion_frigate", "ion_cannon_frigate", "ion"],
+	"ion_frigate": ["lance_frigate", "ion_frigate", "ion_cannon_frigate"],
 	"destroyer": ["destroyer"],
 	"carrier": ["carrier"],
-	"cruiser": ["cruiser", "heavy_cruiser", "battlecruiser"],
-	"platform": ["platform", "gun_platform", "defense_platform", "turret"],
+	"cruiser": ["battlecruiser", "cruiser", "heavy_cruiser"],
+	"platform": ["gun_platform", "platform", "defense_platform"],
 }
 
 const _BEAM := {"id": "ephyri_lance", "kind": "beam", "damage": 34.0, "cooldown": 0.9, "range": 420.0, "arc": -1.0, "color": Color(0.4, 1.0, 0.8)}
@@ -80,6 +80,10 @@ const DEFS := {
 	"heddle": {"name": "The Heddle", "class": "capital", "hp": 36000.0, "armor": 4.0, "speed": 14.0, "radius": 85.0, "strike": false, "weapons": [_FLAK, _FLAK, _FLAK, _TURRET]},
 	"spindle": {"name": "The Spindle", "class": "capital", "hp": 80000.0, "armor": 8.0, "speed": 10.0, "radius": 130.0, "strike": false, "weapons": [_ION, _ION, _CANNON, _CANNON, _CANNON, _CANNON, _FLAK, _FLAK, _FLAK]},
 }
+
+## Catalog ships that count as a story hull when the player builds them
+## ("build three corvettes" is met by gunships too).
+const COUNTS_AS := {"gunship": "corvette", "flak_frigate": "frigate", "missile_destroyer": "destroyer", "dreadnought": "cruiser"}
 
 static var _resolved := {}
 

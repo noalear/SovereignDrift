@@ -4,6 +4,7 @@
 ## the director (SD2Story) run it on the sim clock.
 ##
 ## options: {fleet: Array (a core fleet snapshot to carry in), ru: float,
+## research: Array of tech ids, exotics: float,
 ## flags: Dictionary (campaign choices so far), record: bool (write the
 ## campaign save on a win, default true)}
 class_name SD2MissionScenario
@@ -103,4 +104,5 @@ func _on_choice_made(_id: String, _option: String) -> void:
 func _on_mission_ended(won: bool, id: String) -> void:
 	if won and bool(options.get("record", true)):
 		var snap: Array = world.fleet_snapshot(adapter.player_id)
-		SD2Campaign.record_win(id, story.flags, snap, world.team(adapter.player_id).ru)
+		var team := world.team(adapter.player_id)
+		SD2Campaign.record_win(id, story.flags, snap, team.ru, team.research.keys(), adapter.exotics())

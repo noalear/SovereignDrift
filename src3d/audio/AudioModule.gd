@@ -80,6 +80,60 @@ func _on_world_ready(w: SD2World) -> void:
 	audio.set_mood("calm")
 	for u in w.units:
 		_on_unit_spawned(u)
+	_hook_fleet()
+	_ru_seen = -1.0
+
+
+## The fleet module's own signals (shields, mines, cloaks): hooked once,
+## when it is there.
+func _hook_fleet() -> void:
+	var fleet = Game.modules.get("fleet")
+	if fleet == null or _fleet_hooked:
+		return
+	_fleet_hooked = true
+	if fleet.has_signal("shield_hit"):
+		fleet.connect("shield_hit", func(u, _absorbed): _at_unit("shield", u))
+	if fleet.has_signal("shot_deflected"):
+		fleet.connect("shot_deflected", func(u): _at_unit("hit_armor", u))
+	if fleet.has_signal("torpedo_intercepted"):
+		fleet.connect("torpedo_intercepted", func(pos): SD2Audio.play_at("explode", pos, 0.5, 0.7))
+	if fleet.has_signal("mine_exploded"):
+		fleet.connect("mine_exploded", func(pos, radius): SD2Audio.play_at("explode", pos, clampf(float(radius) / 60.0, 0.8, 2.0)))
+	if fleet.has_signal("ability_toggled"):
+		fleet.connect("ability_toggled", _on_ability)
+	Bus.resources_changed.connect(_on_resources)
+
+
+func _on_ability(u, kind, on) -> void:
+	if not SD2Unit.ok(u) or not u.seen:
+		return
+	match str(kind):
+		"cloak", "cloak_field", "self_cloak":
+			SD2Audio.play_at("cloak" if on else "uncloak", u.pos, 1.5)
+		"gravwell":
+			SD2Audio.play_at("anchor_wind" if on else "dock_clamp", u.pos, 0.6, 0.6)
+		_:
+			if _mine(u):
+				SD2Audio.ui("ui_tab")
+
+
+## Ore coming aboard: the hopper sound at the Sovereign, not more than
+## once every few seconds.
+func _on_resources(team_id, amount) -> void:
+	if team_id != Game.player_team_id or world == null:
+		return
+	var now := float(amount)
+	if _ru_seen >= 0.0 and now > _ru_seen + 15.0 and world.time - _ore_at > 4.0:
+		_ore_at = world.time
+		var ms := world.mothership(Game.player_team_id)
+		if ms != null:
+			SD2Audio.play_at("ore_drop", ms.pos, 1.5)
+	_ru_seen = now
+
+
+var _fleet_hooked := false
+var _ru_seen := -1.0
+var _ore_at := -99.0
 
 
 func _on_world_closing(_w: SD2World) -> void:
@@ -153,6 +207,29 @@ func _on_unit_captured(u, _old_team) -> void:
 # -------------------------------------------------------------------- combat
 
 ## Which sample a weapon fires with, from its kind and who carries it.
+## Weapon id (SD2FleetCatalog) -> [sounds to try in order, size].
+const WEAPON_SOUNDS := {
+	"light_gun": [["w_autocannon", "rapid"], 0.9],
+	"autocannon": [["w_autocannon", "rapid"], 1.0],
+	"pdc": [["w_pulse", "rapid"], 0.8],
+	"gun_turret": [["w_pulse", "rapid"], 1.0],
+	"turret": [["w_pulse", "rapid"], 1.3],
+	"cannon": [["w_kinetic", "cannon"], 1.0],
+	"mass_driver": [["w_heavy", "battery"], 1.2],
+	"flak": [["w_flak", "cannon"], 1.0],
+	"laser": [["beam"], 1.0],
+	"drone_laser": [["beam"], 0.7],
+	"lance": [["w_ion", "beam"], 1.2],
+	"heavy_lance": [["w_ion", "beam"], 1.5],
+	"siege_lance": [["w_ion", "beam"], 2.4],
+	"plasma_bomb": [["missile", "torpedo"], 1.0],
+	"light_bomb": [["missile", "torpedo"], 0.9],
+	"torpedo": [["torpedo", "missile"], 1.4],
+	"seeker": [["missile", "torpedo"], 0.9],
+	"web": [["w_skethra", "beam"], 1.2],
+}
+
+
 func shot_sound(weapon: Dictionary, from) -> Array:
 	var kind: String = weapon.get("kind", "gun")
 	var klass := "fighter"
@@ -164,6 +241,16 @@ func shot_sound(weapon: Dictionary, from) -> Array:
 			race = t.race
 	var names: Array = []
 	var pitch_size := 1.0
+	var wid: String = weapon.get("id", "")
+	if WEAPON_SOUNDS.has(wid):
+		names = (WEAPON_SOUNDS[wid][0] as Array).duplicate()
+		pitch_size = float(WEAPON_SOUNDS[wid][1])
+		# the other peoples' small arms and beams have their own voices
+		if race == "skethra" and kind in ["gun", "flak"] and wid not in ["cannon", "mass_driver"]:
+			names.push_front("w_skethra")
+		elif race == "ephyri" and (kind == "beam" or wid in ["light_gun", "autocannon", "gun_turret", "pdc"]):
+			names.push_front("w_ephyri")
+		return [names, pitch_size]
 	match kind:
 		"gun":
 			if race == "skethra":

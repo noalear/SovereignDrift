@@ -31,7 +31,7 @@ func info() -> Dictionary:
 			"stand_off": {"text": "Hold position. Do not interfere."},
 			"core": {"text": "Salvage the data core from the brood wreck"},
 			"hunters": {"text": "Destroy the Loom hunters"},
-			"ions": {"text": "Research ion cannons", "kind": "secondary"},
+			"ions": {"text": "Research lance weapons", "kind": "secondary"},
 		},
 	}
 
@@ -104,11 +104,11 @@ func lines() -> Array:
 		["m07_open_3", "tenn", "We know the Unspun. They stopped the killing of one sea. Only one. But they stopped."],
 		["m07_open_4", "marrow", "Or we wait ten minutes and take what we want from the wrecks. Four brood ships is a great deal of salvage, and a dead weaver's computer tells no lies. I only mention it."],
 		["m07_choice", "hale", "It is a hard sum either way. Lantern, your call. Do we shelter them?"],
-		["m07_ions", "voss", "Ion cannon research is complete. Mount them on a frigate and you have a blade that will open a capital ship from end to end."],
+		["m07_ions", "voss", "Lance research is complete. Mount one on a frigate and you have a blade that will open a capital ship from end to end."],
 		["m07_shelter_1", "hale", "Thess, this is Admiral Hale of the Sovereign. Bring your brood ships in behind my line. Fleet, those hulls are ours now. Defend them."],
 		["m07_shelter_2", "thess", "Then we are in your web, Solborn. Strange. It does not pull."],
 		["m07_shelter_3", "marrow", "Second hunting group, coming around the moon. Bombers. They want the brood ships, not us."],
-		["m07_shelter_4", "kettle", "More of them, and heavy. I count ion frigates. Do not let those get a line on the broods."],
+		["m07_shelter_4", "kettle", "More of them, and heavy. I count lance frigates. Do not let those get a line on the broods."],
 		["m07_shelter_5", "thess", "She has sent a destroyer for forty thousand eggs. That is how much she fears a cut thread. This is the last of them, Solborn. Hold."],
 		["m07_brood_lost", "thess", "A brood ship is gone. Ten thousand, unhatched. I felt them go."],
 		["m07_fail", "thess", "The broods are dead. There is nothing left to shelter. You should have stood aside, Solborn."],
