@@ -112,6 +112,13 @@ func run() -> void:
 					print("    difficulty %d side %d: lost %.1f, wanted %.1f" % [d, pair[1], before - u.hp, want])
 		check(ok, "on %s a hit costs the fleet x%.2f and the enemy x%.2f" % [SD2Campaign.DIFFICULTIES[d], SD2Campaign.DIFFICULTY_DAMAGE[d][0], SD2Campaign.DIFFICULTY_DAMAGE[d][1]])
 		Game.stop()
+	# --- a lost mission tells the end screen why
+	var wl := start("m05_tidewrack", {"record": false})
+	advance(wl, 3.0)
+	wl.scenario.adapter.sim_kill("sovereign")
+	advance(wl, 3.0)
+	check(wl.ended and not bool(Game.last_result.get("won", true)) and str(Game.last_result.get("reason", "")) == "Mission failed: the Sovereign was destroyed", "a lost mission says why (%s)" % str(Game.last_result.get("reason", "")))
+	Game.stop()
 	SD2Comms.instant = false
 
 
