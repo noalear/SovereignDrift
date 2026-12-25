@@ -27,6 +27,7 @@ var ended := false
 var data: Dictionary = {}
 
 var _grid: Dictionary = {}
+var _big: Array = []                  # hulls worth steering around
 var _by_team: Array = []              # team id -> Array of units
 var _enemies: Array = []              # team id -> Array of hostile units
 var _vis_t := 0.0
@@ -128,6 +129,27 @@ func remove_unit(u: SD2Unit) -> void:
 		_by_team[u.team_id].erase(u)
 
 
+## Hand a unit to another side (capture, defection).
+func set_unit_team(u: SD2Unit, new_team: int) -> void:
+	if not SD2Unit.ok(u) or new_team == u.team_id or new_team < 0 or new_team >= teams.size():
+		return
+	var old := u.team_id
+	_by_team[old].erase(u)
+	u.team_id = new_team
+	_by_team[new_team].append(u)
+	u.clear_orders()
+	u.target = null
+	u._auto = null
+	for item in u.build_queue:
+		teams[old].add_ru(float(item["cost"]))
+	u.build_queue.clear()
+	if u.selected and Game.input != null and new_team != Game.player_team_id:
+		Game.input.deselect(u)
+	_rebuild_enemies()
+	_update_visibility()
+	Bus.unit_captured.emit(u, old)
+
+
 func unit(uid: int) -> SD2Unit:
 	var u = by_uid.get(uid)
 	return u if SD2Unit.ok(u) else null
@@ -180,17 +202,62 @@ func mothership(team_id: int) -> SD2Unit:
 	return null
 
 
+## Nearest hostile within reach.  A unit def may list "prefers": classes
+## it would rather shoot (they count as 45% closer).
 func nearest_enemy(u: SD2Unit, reach: float) -> SD2Unit:
 	var best: SD2Unit = null
 	var best_d := reach * reach
 	var p := u.pos
+	var prefers: Array = u.def.get("prefers", [])
+	var fussy := not prefers.is_empty()
 	for e in _enemies[u.team_id]:
+		if e.untargetable:
+			continue
 		var r: float = e.radius
 		var d: float = p.distance_squared_to(e.pos) - r * r
+		if d >= reach * reach:
+			continue
+		if fussy and prefers.has(e.klass):
+			d *= 0.3
 		if d < best_d:
 			best_d = d
 			best = e
 	return best
+
+
+## Bend a course around big hulls in the way.  dir is the wanted heading
+## toward dest; returns the heading to fly.
+func steer_around(u: SD2Unit, dir: Vector3, dest: Vector3) -> Vector3:
+	if _big.is_empty():
+		return dir
+	var to_dest := u.pos.distance_to(dest)
+	for b in _big:
+		if b == u or b.radius <= u.radius * 1.5:
+			continue
+		var rel: Vector3 = b.pos - u.pos
+		var ahead := rel.dot(dir)
+		var clear: float = b.radius * 0.85 + u.radius + 6.0
+		if ahead < -clear or ahead > minf(to_dest, clear * 4.0 + u.speed * 2.0):
+			continue
+		# heading for a point inside the hull (docking, guarding): let it
+		if dest.distance_to(b.pos) < clear:
+			continue
+		var closest: Vector3 = u.pos + dir * maxf(ahead, 0.0)
+		var miss: Vector3 = closest - b.pos
+		var md := miss.length()
+		if md >= clear:
+			continue
+		if md < 0.5:
+			miss = dir.cross(Vector3.UP)
+			if miss.length_squared() < 0.01:
+				miss = Vector3.RIGHT
+			md = miss.length()
+		# aim for the rim on the side we already lean to
+		var rim: Vector3 = b.pos + miss / md * (clear * 1.25)
+		var out := (rim - u.pos)
+		if out.length_squared() > 0.01:
+			return out.normalized()
+	return dir
 
 
 func units_in_sphere(center: Vector3, r: float, team_id := -1) -> Array:
@@ -236,7 +303,10 @@ func separation(u: SD2Unit) -> Vector3:
 
 func _rebuild_grid() -> void:
 	_grid.clear()
+	_big.clear()
 	for u in units:
+		if u.radius >= 16.0:
+			_big.append(u)
 		var c := Vector3i((u.pos / CELL).floor())
 		if u.radius > CELL * 0.5:
 			var span := int(ceil(u.radius / CELL))
@@ -316,7 +386,7 @@ func fire(from: SD2Unit, w: Dictionary, target: SD2Unit) -> void:
 		shots.beam(muzzle, hit_at, w, from.team_id)
 		Bus.shot_fired.emit(w, from, muzzle, target, hit_at)
 		Bus.shot_hit.emit(w, hit_at, target)
-		target.take_damage(float(w.get("damage", 1.0)) * mult * from.damage_mult, from)
+		target.take_damage(float(w.get("damage", 1.0)) * mult * from.damage_mult * Game.damage_scale, from)
 		return
 	Bus.shot_fired.emit(w, from, muzzle, target, target.pos)
 
@@ -330,10 +400,14 @@ func step(dt: float) -> void:
 	_rebuild_grid()
 	_rebuild_enemies()
 	# iterate over a copy: units die and spawn during the tick
-	for u in units.duplicate():
+	var all := units.duplicate()
+	for u in all:
 		if u.alive:
 			u.step(dt)
 	shots.step(dt)
+	for u in all:
+		if u.alive and not u.weapons.is_empty():
+			u.step_fire(dt)
 	for r in resources:
 		r.rotation += r.spin * dt
 	_income_t += dt
@@ -352,6 +426,7 @@ func step(dt: float) -> void:
 		if _end_t <= 0.0:
 			_end_t = 1.0
 			scenario.check_end()
+	Bus.sim_tick.emit(self, dt)
 
 
 func _update_visibility() -> void:
@@ -364,6 +439,8 @@ func _update_visibility() -> void:
 	for u in units:
 		if not hostile(u.team_id, pid):
 			u.seen = true
+		elif u.untargetable:
+			u.seen = false
 		elif reveal:
 			u.seen = true
 		else:

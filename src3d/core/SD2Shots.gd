@@ -80,7 +80,7 @@ func launch(from: SD2Unit, w: Dictionary, muzzle: Vector3, target: SD2Unit) -> v
 	var dir := (aim - muzzle).normalized()
 	if float(w.get("homing", 0.0)) <= 0.0:
 		# a little scatter so not every round lands
-		var spread: float = w.get("spread", 0.012)
+		var spread: float = w.get("spread", 0.008)
 		dir = (dir + Vector3(randf_range(-spread, spread), randf_range(-spread, spread), randf_range(-spread, spread))).normalized()
 	list.append({"p": muzzle, "v": dir * sp, "life": float(w.get("range", 300.0)) / sp * 1.35 + 0.2,
 		"dmg": float(w.get("damage", 1.0)) * from.damage_mult, "t": target, "w": w,
@@ -116,12 +116,12 @@ func step(dt: float) -> void:
 			var seg := np - p
 			var tl := clampf((t.pos - p).dot(seg) / maxf(seg.length_squared(), 0.0001), 0.0, 1.0)
 			var close := p + seg * tl
-			var hit_r: float = t.radius * 0.8 + float(w.get("blast", 0.0))
+			var hit_r: float = t.radius * 1.1 + 1.5 + float(w.get("blast", 0.0))
 			if close.distance_squared_to(t.pos) <= hit_r * hit_r:
 				var mult: float = (w.get("vs", {}) as Dictionary).get(t.klass, 1.0)
 				var from = s["from"]
 				Bus.shot_hit.emit(w, close, t)
-				t.take_damage(float(s["dmg"]) * mult, from if SD2Unit.ok(from) else null)
+				t.take_damage(float(s["dmg"]) * mult * Game.damage_scale, from if SD2Unit.ok(from) else null)
 				dead = true
 			s["p"] = np
 		elif not dead:

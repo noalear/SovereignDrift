@@ -13,6 +13,9 @@ signal match_ended(winner_team_id, reason)
 signal world_closing(world)
 signal paused_changed(paused)
 signal speed_changed(speed)
+## End of every sim step (30 per second at speed 1).  For module logic that
+## must advance with the sim clock (research, regen, docked ships).
+signal sim_tick(world, dt)
 
 # -- units -----------------------------------------------------------------
 signal unit_spawned(unit)

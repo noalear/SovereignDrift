@@ -60,6 +60,8 @@ var model: Node3D
 var frozen := false
 ## Damage multiplier modules may tune (tech upgrades).
 var damage_mult := 1.0
+## Hidden from enemy guns, scans and eyes (docked, cloaked).  Module-owned.
+var untargetable := false
 
 var _want_move := false
 var _want_pos := Vector3.ZERO
@@ -74,6 +76,8 @@ var _sep := Vector3.ZERO
 var _sep_tick := 0
 var _alert_time := -100.0
 var _bank := 0.0
+## Where an idle ship was parked before it went after something.
+var _post := Vector3.INF
 
 
 func setup(p_world: SD2World, p_def: Dictionary, p_team: int) -> void:
@@ -98,6 +102,10 @@ func setup(p_world: SD2World, p_def: Dictionary, p_team: int) -> void:
 		attack_range = maxf(attack_range, float(w.get("range", 0.0)))
 	_think = randf() * 0.5
 	_sep_tick = randi() % 3
+	if is_strike:
+		# no two pilots fly alike: breaks the endless mirror-image circling
+		turn_rate *= randf_range(0.88, 1.12)
+		max_speed *= randf_range(0.96, 1.04)
 
 
 static func ok(u) -> bool:
@@ -133,6 +141,7 @@ func order_type() -> String:
 func give_order(order: Dictionary, queued := false) -> void:
 	if not alive:
 		return
+	_post = Vector3.INF
 	if not queued:
 		clear_orders()
 	orders.append(order)
@@ -192,9 +201,15 @@ func step(dt: float) -> void:
 	if not frozen:
 		_run_orders(dt)
 		_integrate(dt)
-		_fire(dt)
 	if not build_queue.is_empty():
 		_build_tick(dt)
+
+
+## Second pass of the tick, after every unit has moved, so both sides aim
+## at where the other really is.
+func step_fire(dt: float) -> void:
+	if alive and not frozen:
+		_fire(dt)
 
 
 func _scan() -> void:
@@ -219,7 +234,7 @@ func _run_orders(dt: float) -> void:
 				done = true    # waypoints: do not slow to a stop at each one
 		"attack":
 			var t: SD2Unit = o.get("target")
-			if not ok(t) or not world.hostile(team_id, t.team_id):
+			if not ok(t) or t.untargetable or not world.hostile(team_id, t.team_id):
 				done = true
 			else:
 				_engage(t)
@@ -248,10 +263,20 @@ func _run_orders(dt: float) -> void:
 
 func _idle(_dt: float) -> void:
 	if weapons.is_empty() or not ok(_auto):
+		# nothing to shoot: drift back to where we were parked
+		if _post != Vector3.INF:
+			if steer_to(_post, radius + 6.0):
+				_post = Vector3.INF
 		return
-	if stance == Stance.AGGRESSIVE:
+	if stance == Stance.AGGRESSIVE and klass != "mothership":
+		if _post == Vector3.INF:
+			_post = pos
+		# a leash, so a parked fleet is not dragged across the map
+		if _post.distance_to(_auto.pos) > sensor * 0.9 + 200.0:
+			_auto = null
+			return
 		_engage(_auto)
-	elif stance == Stance.NEUTRAL and not is_strike:
+	elif not is_strike:
 		face(_auto.pos - pos)
 
 
@@ -262,7 +287,23 @@ func _engage(t: SD2Unit) -> void:
 	if weapons.is_empty():
 		return
 	var reach := attack_range * 0.85
-	if is_strike:
+	if is_strike and t.is_strike:
+		# dogfight: stay on the target, lead it, only jink to avoid a ram
+		var lead := clampf(d / 640.0, 0.0, 0.6)
+		if _run_phase == 0:
+			steer_to(t.pos + t.vel * lead, 0.0)
+			if d < radius + t.radius + 7.0:
+				_run_phase = 1
+				var side := heading.cross(Vector3.UP)
+				if side.length_squared() < 0.01:
+					side = Vector3.RIGHT
+				var sgn := 1.0 if uid % 2 == 0 else -1.0
+				_break_point = pos + (heading + side.normalized() * sgn * 0.9 + Vector3.UP * sgn * 0.35).normalized() * 60.0
+		else:
+			steer_to(_break_point, 0.0)
+			if pos.distance_to(_break_point) < 18.0 or d > 70.0:
+				_run_phase = 0
+	elif is_strike:
 		if _run_phase == 0:
 			steer_to(t.pos + t.vel * 0.4, 0.0)
 			if d < maxf(reach * 0.3, t.radius + radius + 14.0):
@@ -314,6 +355,8 @@ func _integrate(dt: float) -> void:
 			desired = _want_face
 	elif _want_face != Vector3.ZERO:
 		desired = _want_face
+	if target_speed > 0.0:
+		desired = world.steer_around(self, desired, _want_pos)
 	# keep clear of neighbours (staggered; the push is reused between scans)
 	_sep_tick += 1
 	if _sep_tick >= 3:
@@ -368,7 +411,7 @@ func _fire(dt: float) -> void:
 		var t: SD2Unit = null
 		if ordered != null and _in_reach(ordered, reach, d):
 			t = ordered
-		elif stance != Stance.PASSIVE and ok(_auto) and _in_reach(_auto, reach, d):
+		elif stance != Stance.PASSIVE and ok(_auto) and not _auto.untargetable and _in_reach(_auto, reach, d):
 			t = _auto
 		if t == null:
 			w["cd"] = 0.12
@@ -521,7 +564,7 @@ func to_dict() -> Dictionary:
 		"speed": speed, "orders": os, "stance": stance, "formation": formation,
 		"queue": build_queue.duplicate(true), "group": group, "kills": kills,
 		"rally": [rally.x, rally.y, rally.z] if rally != Vector3.INF else null,
-		"extra": extra, "frozen": frozen, "damage_mult": damage_mult,
+		"extra": extra, "frozen": frozen, "damage_mult": damage_mult, "untargetable": untargetable,
 		"max_hp": max_hp, "max_speed": max_speed,
 	}
 
@@ -537,6 +580,7 @@ func from_dict(d: Dictionary) -> void:
 	kills = int(d.get("kills", 0))
 	frozen = bool(d.get("frozen", false))
 	damage_mult = float(d.get("damage_mult", 1.0))
+	untargetable = bool(d.get("untargetable", false))
 	extra = d.get("extra", {})
 	build_queue = d.get("queue", [])
 	var r = d.get("rally")

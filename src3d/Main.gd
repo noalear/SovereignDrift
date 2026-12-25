@@ -1,5 +1,5 @@
 ## Entry point.  Loads the modules, then either runs a headless test
-## (-- --sd2-test=name), opens the UI module's title screen, or drops
+## (-- --sd2-test=name) or a windowed tool (-- --sd2-tool=name), opens the UI module's title screen, or drops
 ## straight into a skirmish.
 extends Node
 
@@ -9,9 +9,12 @@ func _ready() -> void:
 	DisplayServer.window_set_title("Sovereign Drift II")
 	var test := ""
 	var scenario := ""
+	var tool_name := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sd2-test="):
 			test = a.trim_prefix("--sd2-test=")
+		elif a.begins_with("--sd2-tool="):
+			tool_name = a.trim_prefix("--sd2-tool=")
 		elif a.begins_with("--sd2-scenario="):
 			scenario = a.trim_prefix("--sd2-scenario=")
 	if test != "":
@@ -27,6 +30,17 @@ func _ready() -> void:
 		add_child(node)
 		return
 	Game.load_modules()
+	if tool_name != "":
+		# a windowed helper (screenshots...): tools/sd2/<name>.gd, a Node
+		var tp := "res://tools/sd2/%s.gd" % tool_name
+		if not ResourceLoader.exists(tp):
+			push_error("SD2: no tool at %s" % tp)
+			get_tree().quit(2)
+			return
+		var tn: Node = load(tp).new()
+		tn.name = "Tool"
+		add_child(tn)
+		return
 	if scenario != "":
 		Game.start(scenario)
 	elif Game.menu_factory.is_valid():
