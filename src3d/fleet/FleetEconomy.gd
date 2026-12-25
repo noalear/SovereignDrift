@@ -436,7 +436,9 @@ func _tick_harvest(u: SD2Unit, o: Dictionary, dt: float) -> bool:
 			var r2 := _current(u, o)
 			if r2 == null:
 				state = SEEK
-			elif u.steer_to(r2.position, r2.radius + u.radius + 3.0):
+			# the drawn hull is longer than its radius: stand off far enough
+			# that the bow is clear of the rock and the mining beam shows
+			elif u.steer_to(r2.position, r2.radius + u.radius * (1.0 if r2.kind == NEBULA else 2.0) + 6.0):
 				state = MINING
 				u.extra["ck"] = r2.kind
 		MINING:
