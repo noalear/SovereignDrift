@@ -99,6 +99,9 @@ func _run() -> void:
 			await _hero(faction)
 	if only.has("dbg"):
 		await _dbg()
+	for sky: String in SD2SpaceEnv.ROTATION:
+		if _want("sky_" + sky):
+			await _sky(sky)
 	if _want("trails"):
 		await _trails()
 	if _want("explosion"):
@@ -333,3 +336,19 @@ func _dbg() -> void:
 			for p in m.plumes: p.visible = false
 		look(Vector3(40, 30, 110), Vector3(0, 0, 0))
 		await snap("dbg_%d" % mode)
+
+
+## A small fleet seen from the game camera's default angle, to judge each sky as a backdrop.
+func _sky(preset: String) -> void:
+	await new_stage(preset)
+	cam.fov = 55.0
+	var faction: String = {"ember": "skethra", "verdant": "ephyri", "violet": "ephyri", "abyss": "skethra"}.get(preset, "solborn")
+	ship(faction, "mothership", Vector3(0, 0, 0), 110.0, 0.5)
+	for i in 4:
+		ship(faction, "frigate", Vector3(-150 + i * 60, 10, 160 + (i % 2) * 40), 18.0, 0.5)
+	for i in 3:
+		ship(faction, "destroyer", Vector3(160 + i * 70, -10, -60 + i * 50), 30.0, 0.5)
+	var off := Vector3(sin(0.6) * cos(0.55), sin(0.55), cos(0.6) * cos(0.55)) * 640.0
+	look(off, Vector3.ZERO)
+	await frames(4)
+	await snap("sky_" + preset)

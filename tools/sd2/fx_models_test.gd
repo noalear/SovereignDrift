@@ -28,6 +28,15 @@ func run() -> void:
 		check(fm != null and fm.hardpoints("engine").size() > 0, "%s mothership builds with engines" % faction)
 		if fm != null:
 			fm.free()
+	var skies_missing := 0
+	for sky: String in SD2SpaceEnv.PRESETS.keys():
+		var file: String = SD2SpaceEnv.PRESETS[sky][0]
+		if file != "" and not ResourceLoader.exists(SD2SpaceEnv.NEBULA_DIR + file):
+			skies_missing += 1
+			print("    missing sky: ", file)
+	check(skies_missing == 0, "every sky preset has its nebula panorama")
+	check(SD2SpaceEnv.preset_for("m01_slipway") == SD2SpaceEnv.preset_for("m01_slipway")
+			and SD2SpaceEnv.PRESETS.has(SD2SpaceEnv.preset_for("skirmish")), "maps get a stable default sky")
 	var bad_files := 0
 	var no_engine := 0
 	var fat := 0

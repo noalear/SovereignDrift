@@ -141,8 +141,12 @@ func build_environment(w: Node) -> Node:
 	env = SD2SpaceEnv.new()
 	env.name = "Environment"
 	var preset := "azure"
-	if w != null and w.get("data") is Dictionary:
-		preset = str((w.data as Dictionary).get("sky", preset))
+	if w != null:
+		var sc: Variant = w.get("scenario")
+		if sc != null and sc is Object:
+			preset = SD2SpaceEnv.preset_for(str((sc as Object).get("scenario_id")))
+		if w.get("data") is Dictionary:
+			preset = str((w.data as Dictionary).get("sky", preset))
 	env.preset = preset
 	return env
 
