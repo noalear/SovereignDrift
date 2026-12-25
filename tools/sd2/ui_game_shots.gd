@@ -175,6 +175,17 @@ func _run() -> void:
 		Game.end_match(me, "The enemy Mothership is destroyed.")
 		await frames(60)
 		await snap("end")
+		# the same screen for a scored campaign win
+		if ui.screen != null:
+			ui.screen.close_now()
+			await frames(4)
+		Bus.objectives_changed.emit([{"id": "a", "text": "Build two resource collectors", "state": "done", "kind": "primary"},
+			{"id": "b", "text": "Hold the slipway until the tugs are clear", "state": "done", "kind": "primary"},
+			{"id": "c", "text": "Keep the yard tugs alive", "state": "done", "kind": "secondary"},
+			{"id": "d", "text": "Lose no collectors", "state": "failed", "kind": "secondary"}])
+		ui.open_screen("end", {"victory": true, "reason": "The slipway holds.", "stars": 1, "difficulty": "Captain", "can_continue": true})
+		await frames(30)
+		await snap("end_campaign")
 		Game.stop()
 		await frames(10)
 		var story: Node = Game.modules.get("story")

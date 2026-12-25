@@ -934,7 +934,23 @@ func ui_stats() -> Dictionary:
 		lines.append({"name": "Enemy ships destroyed", "value": str(int(t.stats.get("kills", 0)))})
 		lines.append({"name": "Resources mined", "value": SD2UI.amount(float(t.stats.get("mined", 0.0)))})
 		lines.append({"name": "Resources spent", "value": SD2UI.amount(float(t.stats.get("spent", 0.0)))})
-	return {"title": ui_clock().get("mission", ""), "victory": bool(res.get("won", false)), "reason": str(res.get("reason", "")), "lines": lines}
+	var out := {"title": ui_clock().get("mission", ""), "victory": bool(res.get("won", false)), "reason": str(res.get("reason", "")), "lines": lines}
+	# a won campaign mission is scored in stars by the story module
+	var scored: Variant = world.scenario.get("result") if world != null and world.scenario != null else null
+	if scored is Dictionary and int(scored.get("stars", 0)) > 0:
+		out["stars"] = clampi(int(scored["stars"]), 0, 3)
+		out["difficulty"] = _campaign_difficulty(int(scored.get("difficulty", -1)))
+		if int(scored.get("bonus_of", 0)) > 0:
+			lines.append({"name": "Bonus objectives", "value": "%d of %d" % [int(scored.get("bonus", 0)), int(scored["bonus_of"])]})
+	return out
+
+
+func _campaign_difficulty(i: int) -> String:
+	var path := "res://src3d/story/Campaign.gd"
+	if i < 0 or not ResourceLoader.exists(path):
+		return ""
+	var names: Variant = (load(path) as Script).get_script_constant_map().get("DIFFICULTIES", [])
+	return str(names[i]) if names is Array and i < names.size() else ""
 
 
 ## Keys the 3D input has wired in.  The HUD has already acted on the ones
