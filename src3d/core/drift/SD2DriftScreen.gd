@@ -239,6 +239,7 @@ func _draw_chart() -> void:
 			var nm: String = "YOU ARE HERE" if id == at else str(SD2Drift.KINDS[kind]["name"])
 			var ns := _font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 			c.draw_string(_font, p + Vector2(-ns.x * 0.5, r + 30.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(col.r, col.g, col.b, 0.95))
+	_draw_legend(c, sz)
 	# the sector under the cursor (or the chosen one)
 	var show := _hover if _hover >= 0 else _selected
 	if show >= 0 and nodes[show]["kind"] != "start":
@@ -290,3 +291,30 @@ func _draw_chart() -> void:
 		var head := "CHOOSE AN IMPROVEMENT"
 		var hs := _title_font.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
 		c.draw_string(_title_font, Vector2(sz.x * 0.5 - hs.x * 0.5, sz.y * 0.5 - 190.0), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.6, 1.0, 0.75))
+
+
+## What each chart symbol means, in one row under the buttons.
+func _draw_legend(c: Control, sz: Vector2) -> void:
+	var total := 0.0
+	var widths: Array = []
+	for kind in SD2Drift.KINDS:
+		var w := 34.0 + _font.get_string_size(str(SD2Drift.KINDS[kind]["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 30.0
+		widths.append(w)
+		total += w
+	var k := clampf((sz.x - 420.0) / maxf(total, 1.0), 0.55, 1.0)
+	var x := sz.x * 0.5 - total * k * 0.5
+	var y := sz.y - 24.0
+	var i := 0
+	for kind in SD2Drift.KINDS:
+		var col: Color = KIND_COLORS.get(kind, Color.WHITE)
+		var dim := Color(col.r, col.g, col.b, 0.8)
+		var at := Vector2(x + 12.0 * k, y - 6.0 * k)
+		c.draw_arc(at, 11.0 * k, 0, TAU, 24, dim, 1.5, true)
+		var icon: String = SD2Drift.KINDS[kind]["icon"]
+		var fs := int(15.0 * k)
+		var isz := _title_font.get_string_size(icon, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		c.draw_string(_title_font, at + Vector2(-isz.x * 0.5, 5.0 * k), icon, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, dim)
+		c.draw_string(_font, Vector2(x + 34.0 * k, y), str(SD2Drift.KINDS[kind]["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(18.0 * k), Color(0.6, 0.72, 0.84))
+		x += widths[i] * k
+		i += 1
+
