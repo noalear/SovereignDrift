@@ -47,9 +47,11 @@ func beats() -> Array:
 			["ping", "ta", "tether_a", "Tether"], ["ping", "tb", "tether_b", "Tether"], ["ping", "tc", "tether_c", "Tether"], ["ping", "ls", "loomship", "Loom carrier"]]},
 		# the Loom does not wait to be besieged: sorties until the shield falls
 		{"id": "sortie_1", "when": {"after": ["open_2", 210.0], "not_beat": "t3"}, "do": [
-			["spawn", {"tag": "sortie1", "side": "enemy", "people": "skethra", "ships": {"interceptor": 10, "bomber": 6}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}]]},
+			["spawn", {"tag": "sortie1", "side": "enemy", "people": "skethra", "ships": {"interceptor": 10, "bomber": 6}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}],
+			["say", "m09_sortie_1"]]},
 		{"id": "sortie_2", "when": {"after": ["sortie_1", 240.0], "not_beat": "t3"}, "do": [
-			["spawn", {"tag": "sortie2", "side": "enemy", "people": "skethra", "ships": {"interceptor": 12, "bomber": 8, "corvette": 4}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}]]},
+			["spawn", {"tag": "sortie2", "side": "enemy", "people": "skethra", "ships": {"interceptor": 12, "bomber": 8, "corvette": 4}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}],
+			["say", "m09_sortie_2"]]},
 		{"id": "sortie_3", "when": {"after": ["sortie_2", 260.0], "not_beat": "t3"}, "do": [
 			["spawn", {"tag": "sortie3", "side": "enemy", "people": "skethra", "ships": {"interceptor": 12, "bomber": 8, "frigate": 3}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}]]},
 		{"id": "destroyer_built", "when": {"researched": "capital_hulls", "built": ["destroyer", 1]}, "do": [["complete", "destroyers"], ["say", "m09_destroyer"]]},
@@ -97,6 +99,8 @@ func lines() -> Array:
 		["m09_destroyer", "voss", "Admiral, the destroyer Resolute is clear of the bay. First capital ship ever built in the drift. She is yours."],
 		["m09_loomship_1", "marrow", "Salvage teams have the carrier. Crew have abandoned her. She is ours, web marks and all."],
 		["m09_loomship_2", "voss", "A Loom carrier. Give me a week and a great deal of paint."],
+		["m09_sortie_1", "kettle", "Strike craft coming off the Loom yards, straight for the Sovereign. They are not going to sit and watch us cut their strings."],
+		["m09_sortie_2", "marrow", "Another sortie, bigger than the last. They will keep coming until that shield is down."],
 		["m09_t1", "marrow", "First tether is down. The anchor's shield just flickered."],
 		["m09_t2", "marrow", "Second tether is gone. One left. The anchor is drawing harder on it, and it is showing the strain."],
 		["m09_relief", "kettle", "Jump signatures behind us. A relief force, and they have a destroyer with them. Somebody watch the Sovereign."],

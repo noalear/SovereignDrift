@@ -32,9 +32,9 @@ Each mission keeps its best result as stars on the campaign screen: one for the 
 | Voice | Who | Kokoro voice | Lines |
 |---|---|---|---|
 | **Admiral Hale** | Fleet Command. The voice the player hears most. She put the Hammer into the Sun herself and carries that. Dry, exact, never raises her voice. | `af_heart`, command | 118 |
-| **Ilsa Marrow** | Fleet Intelligence. Used to sell secrets at Jupiter. Reads the enemy, delivers the bad news, enjoys being right less than she pretends. | `bf_alice`, command | 88 |
+| **Ilsa Marrow** | Fleet Intelligence. Used to sell secrets at Jupiter. Reads the enemy, delivers the bad news, enjoys being right less than she pretends. | `bf_alice`, command | 89 |
 | **Yardmaster Voss** | Fabrication. Everything the Sovereign builds goes through him. Calls the yard hands "my people". | `am_adam`, intercom | 55 |
-| **Strike Lead Kettle** | Leads Lantern wing. The fleet's morale, and its mouth. Names a star after his squadron. | `am_michael`, radio | 44 |
+| **Strike Lead Kettle** | Leads Lantern wing. The fleet's morale, and its mouth. Names a star after his squadron. | `am_michael`, radio | 45 |
 | **Captain Ruiz** | Senior frigate captain. Laconic. Speaks for the line ships. | `bm_daniel`, radio | 2 |
 | **Speaker Tenn** | The Ephyri guide aboard the tide ship. Formal, kind, immeasurably old. Dies shielding the Sovereign in mission 8. | `af_nicole`, ephyri | 28 |
 | **Tenn, reborn** | The same Ephyri, begun again as a child. Remembers a lantern. Hears stars. Tells the truth because she has not learned not to. | `af_nicole`, ephyri_young | 15 |
@@ -43,7 +43,7 @@ Each mission keeps its best result as stars on the campaign screen: one for the 
 | **Mags Corrigan** | Wrecker queen of the Shoals. Owns the only charts of the outer dark. Fair, in her way, if paid. | `bf_isabella`, radio | 12 |
 | **The Chronicler** | Narrates the storyboards between missions, looking back from long after. | `bf_emma`, narrator | 46 |
 
-Ship crews answer orders in eleven more voices (two per ship class, one for the Sovereign). Altogether 588 recorded lines.
+Ship crews answer orders in eleven more voices (two per ship class, one for the Sovereign). Altogether 590 recorded lines.
 
 ## Shape
 
@@ -696,7 +696,7 @@ _Anchor over the star Kettle named Lantern. Drift day 104._
 
 ### How it plays
 
-The first attack the Sovereign chooses to make. A working anchor hangs over a living gold star that Kettle names Lantern. Three tethers carry its shield: cut all three, in any order, then the anchor. The yards launch their first destroyer. A half crewed Loom carrier sits at the anchor's yard, and salvage corvettes can take it whole. When the anchor breaks, the star gets brighter. It can be undone. Not for the Sun, which is eleven years deep and three months behind. For the next one.
+The first attack the Sovereign chooses to make. A working anchor hangs over a living gold star that Kettle names Lantern. Three tethers carry its shield: cut all three, in any order, then the anchor. The yards launch their first destroyer. A half crewed Loom carrier sits at the anchor's yard, and salvage corvettes can take it whole. The Loom does not wait to be besieged: it sends three sorties at the Sovereign until the shield falls. When the anchor breaks, the star gets brighter. It can be undone. Not for the Sun, which is eleven years deep and three months behind. For the next one.
 
 ### Objectives
 
@@ -709,7 +709,7 @@ The first attack the Sovereign chooses to make. A working anchor hangs over a li
 
 `loomship = taken`: the prize carrier and its wing join the player in mission 12.
 
-<details><summary>Full script (24 lines)</summary>
+<details><summary>Full script (26 lines)</summary>
 
 - `m09_brief_1` **The Chronicler:** For three months the Sovereign had run. From the Sun, from the wreckers, from the web. Her people had learned to sleep through alarms.
 - `m09_brief_2` **The Chronicler:** Now she came out of the long drift before a living star, small and gold, with a ring of black iron hung in front of it like a hand across a lamp. For the first time, the Sovereign had not come to hide.
@@ -722,6 +722,8 @@ The first attack the Sovereign chooses to make. A working anchor hangs over a li
 - `m09_destroyer` **Yardmaster Voss:** Admiral, the destroyer Resolute is clear of the bay. First capital ship ever built in the drift. She is yours.
 - `m09_loomship_1` **Ilsa Marrow:** Salvage teams have the carrier. Crew have abandoned her. She is ours, web marks and all.
 - `m09_loomship_2` **Yardmaster Voss:** A Loom carrier. Give me a week and a great deal of paint.
+- `m09_sortie_1` **Strike Lead Kettle:** Strike craft coming off the Loom yards, straight for the Sovereign. They are not going to sit and watch us cut their strings.
+- `m09_sortie_2` **Ilsa Marrow:** Another sortie, bigger than the last. They will keep coming until that shield is down.
 - `m09_t1` **Ilsa Marrow:** First tether is down. The anchor's shield just flickered.
 - `m09_t2` **Ilsa Marrow:** Second tether is gone. One left. The anchor is drawing harder on it, and it is showing the strain.
 - `m09_relief` **Strike Lead Kettle:** Jump signatures behind us. A relief force, and they have a destroyer with them. Somebody watch the Sovereign.
