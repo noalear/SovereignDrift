@@ -107,8 +107,8 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
 
 ## Not done
 
-- The Compatibility fallback works but is plainer: darker, no bloom on some drivers, and the
-  nebula backdrop did not show under software OpenGL here.
+- The Compatibility fallback works (exposure and nebula are lifted to match) but is plainer:
+  little or no bloom under software OpenGL here.
 
 - Turrets are part of the hull mesh and do not turn to track.
 - No hand-painted textures or normal maps; close-ups show procedural plating.

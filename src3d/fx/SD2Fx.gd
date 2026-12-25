@@ -382,7 +382,7 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 			clampf(r * 0.07, 0.25, 1.6), spark_c)
 	if final or r >= 5.0:
 		if final and r >= 6.0:
-			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.17)
+			ring(pos, r * 8.0, tint.lerp(Color.WHITE, 0.3), 0.5 + slow * 0.08, 0.1)
 		light(pos, tint, 2.0 + r * 0.06, r * 8.0 + 30.0, 0.5 + slow * 0.05)
 	if final:
 		debris(pos, r, int(clampf(r * 1.5, 6.0, 70.0) * detail), drift, spark_c)

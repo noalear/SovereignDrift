@@ -52,6 +52,7 @@ var bodies := true
 var world_env: WorldEnvironment
 var environment: Environment
 var sun: DirectionalLight3D
+var _compat := false
 var fill: DirectionalLight3D
 var sky_material: ShaderMaterial
 ## Shadow reach in metres; raise it for battles spread over a wide area.
@@ -73,7 +74,9 @@ func _init() -> void:
 	environment.ambient_light_energy = 1.6
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
-	environment.tonemap_exposure = 1.0
+	# the Compatibility renderer (fallback without Vulkan) comes out about a stop darker
+	_compat = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	environment.tonemap_exposure = 1.55 if _compat else 1.0
 	environment.tonemap_white = 6.0
 	# bloom: tight core plus a wide soft halo
 	environment.glow_enabled = true
@@ -140,7 +143,7 @@ func set_preset(p: String) -> void:
 	sky_material.set_shader_parameter("has_nebula", has)
 	if has:
 		sky_material.set_shader_parameter("nebula", load(NEBULA_DIR + file))
-	sky_material.set_shader_parameter("nebula_energy", cfg[4])
+	sky_material.set_shader_parameter("nebula_energy", float(cfg[4]) * (1.8 if _compat else 1.0))
 	if BAKED_BAND.has(p):
 		var q := Quaternion((WORLD_BAND as Vector3).normalized(), (BAKED_BAND[p] as Vector3).normalized())
 		sky_material.set_shader_parameter("nebula_basis", Basis(q))
