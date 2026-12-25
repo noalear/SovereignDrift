@@ -41,7 +41,9 @@ func _ready() -> void:
 		tn.name = "Tool"
 		add_child(tn)
 		return
-	if scenario != "":
+	if scenario == "drift":
+		Game.drift.open(self)
+	elif scenario != "":
 		Game.start(scenario)
 	elif Game.menu_factory.is_valid():
 		var menu: Node = Game.menu_factory.call()
