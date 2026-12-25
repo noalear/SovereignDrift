@@ -100,6 +100,7 @@ func _init() -> void:
 	out.append("")
 	for i in SD2Campaign.DIFFICULTIES.size():
 		out.append("- **%s.** %s (fleet takes x%.2f, the enemy x%.2f)" % [SD2Campaign.DIFFICULTIES[i], SD2Campaign.DIFFICULTY_NOTES[i], SD2Campaign.DIFFICULTY_DAMAGE[i][0], SD2Campaign.DIFFICULTY_DAMAGE[i][1]])
+	out.append("Each mission keeps its best result as stars on the campaign screen: one for the win, a second for doing every bonus objective, a third for doing that on %s." % SD2Campaign.DIFFICULTIES[SD2Campaign.DIFFICULTIES.size() - 1])
 	out.append("")
 	out.append("## Cast")
 	out.append("")

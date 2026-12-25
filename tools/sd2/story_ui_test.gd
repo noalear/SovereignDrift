@@ -109,6 +109,23 @@ func _campaign(story) -> void:
 	scr.watch.connect(func(a: String): watched[0] = a)
 	scr._watch("anim_02")
 	check(watched[0] == "anim_02", "the screen asks for a storyboard replay")
+	# stars: the win, every bonus objective, and that on the hardest setting
+	check(SD2Campaign.stars_for(1, 1, 2) == 1 and SD2Campaign.stars_for(0, 2, 2) == 2 and SD2Campaign.stars_for(2, 2, 2) == 3 and SD2Campaign.stars_for(2, 1, 2) == 1 and SD2Campaign.stars_for(1, 0, 0) == 2, "stars count the win, the bonus objectives and the hardest setting")
+	var keep: Dictionary = SD2Campaign.load_state().duplicate(true)
+	SD2Campaign.state["won"]["m01_slipway"] = true
+	SD2Campaign.state["record"] = {}
+	SD2Campaign.record_result("m01_slipway", 1, 2, 2, 300.0)
+	SD2Campaign.record_result("m01_slipway", 1, 1, 2, 100.0)
+	check(int(SD2Campaign.result("m01_slipway").get("stars", 0)) == 2 and float(SD2Campaign.result("m01_slipway").get("time", 0.0)) == 300.0, "a worse result does not replace the best")
+	SD2Campaign.record_result("m01_slipway", 1, 2, 2, 250.0)
+	SD2Campaign.record_result("m01_slipway", 2, 2, 2, 400.0)
+	check(int(SD2Campaign.result("m01_slipway").get("stars", 0)) == 3 and int(SD2Campaign.result("m01_slipway").get("difficulty", 0)) == 2, "a better result does")
+	scr._fill_list()
+	scr.select("m01_slipway")
+	await get_tree().process_frame
+	check(scr._stars.has("m01_slipway") and scr._stars["m01_slipway"].count == 3 and SD2CampaignScreen.best_text(SD2Campaign.result("m01_slipway")) == "WON ON ADMIRAL   -   BONUS 2 OF 2   -   6:40", "the screen shows a won mission's stars and best result")
+	SD2Campaign.state = keep
+	SD2Campaign.save_state()
 	# difficulty: three settings, kept in the save, and a reset keeps it
 	var was := SD2Campaign.difficulty()
 	check(scr._diff_buttons.size() == 3 and scr._diff_buttons[was].button_pressed, "the screen shows the three difficulties")

@@ -59,6 +59,18 @@ func _campaign() -> void:
 	await snap("campaign_start")
 	scr.select("m07_cutstrand")
 	await snap("campaign_m07")
+	# part-way through, with results on the missions won (the save is put back)
+	var keep: Dictionary = SD2Campaign.load_state().duplicate(true)
+	var marks := [[1, 2, 2, 412.0], [1, 1, 2, 903.0], [2, 2, 2, 655.0], [1, 2, 3, 1180.0]]
+	SD2Campaign.state["record"] = {}
+	for i in marks.size():
+		var mid: String = SD2Campaign.order()[i]
+		SD2Campaign.state["won"][mid] = true
+		SD2Campaign.state["record"][mid] = {"stars": SD2Campaign.stars_for(marks[i][0], marks[i][1], marks[i][2]), "difficulty": marks[i][0], "bonus": marks[i][1], "bonus_of": marks[i][2], "time": marks[i][3]}
+	scr._fill_list()
+	scr.select(SD2Campaign.order()[2])
+	await snap("campaign_stars")
+	SD2Campaign.state = keep
 	layer.queue_free()
 	# the run-up to a mission
 	var intro: SD2MissionIntro = story.launch("m03_hammerfall")
