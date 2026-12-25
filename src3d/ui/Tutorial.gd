@@ -196,6 +196,11 @@ func _finish(completed: bool) -> void:
 	queue_free()
 
 
+const SPOKEN_KEYS := {".": "the period key", ",": "the comma key", "`": "the backtick key", "'": "the apostrophe key",
+	";": "the semicolon key", "/": "the slash key", "\\": "the backslash key", "-": "the minus key", "=": "the equals key",
+	"[": "the [ key", "]": "the ] key"}
+
+
 static func fill_keys(text: String) -> String:
 	var out := text
 	var from := out.find("{")
@@ -207,6 +212,11 @@ static func fill_keys(text: String) -> String:
 		var key := SD2Keys.hint(action, SD2KeyCap.pad_mode)
 		if key.is_empty():
 			key = SD2Keys.hint(action, false)
+		# a bare mark reads as punctuation in a sentence, so name it
+		if SPOKEN_KEYS.has(key):
+			key = str(SPOKEN_KEYS[key])
+			if from == 0 or out.substr(maxi(from - 2, 0), 2) in [". ", "? ", "! "] or out.substr(from - 1, 1) == "\n":
+				key = key.substr(0, 1).to_upper() + key.substr(1)
 		out = out.substr(0, from) + (key if not key.is_empty() else "(unbound)") + out.substr(to + 1)
 		from = out.find("{", from + 1)
 	return out

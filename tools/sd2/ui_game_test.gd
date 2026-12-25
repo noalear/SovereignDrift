@@ -322,6 +322,9 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 		var used := SD2UI.used_rect(pic)
 		check(used.size.x >= 4.0 and used.size.y >= 4.0 and Rect2(Vector2.ZERO, (pic as Texture2D).get_size()).grow(0.5).encloses(used), "a portrait's used part lies inside the picture")
 		check(SD2UI.used_rect(pic) == used, "and is found once")
+	# a punctuation key is named in a sentence
+	var said := SD2Tutorial.fill_keys("{sd2_select_idle} finds one, and so does {sd2_select_idle}.")
+	check(said == "The period key finds one, and so does the period key.", "punctuation keys are named in prose: " + said)
 	# standing notes from a mode (the hunt, the holds) are not goals
 	Bus.objectives_changed.emit([{"id": "drive", "text": "Drift drive 40%", "done": false},
 		{"id": "hold", "text": "Holds carry 5000 RU", "done": false, "optional": true, "warn": true},
