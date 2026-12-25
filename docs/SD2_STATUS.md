@@ -1,0 +1,38 @@
+# Sovereign Drift II: status
+
+State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5, Forward+ 3D.
+
+## What you can play
+
+- **Title screen** with Continue, Campaign, The Endless Drift, Skirmish, Onslaught, Tutorial, Load, Settings, Controls.
+- **Tutorial**: a 14-step interactive lesson.
+- **Campaign "Sunfall"**: 12 voiced missions (`docs/SD2_STORY.md`).
+- **Skirmish**: five maps (Crossing, Belt, Deep, Triad, Shoals), three peoples (Solborn, Ephyri, Skethra) plus pirates, three difficulties, against a computer commander that mines, researches, raids and attacks in waves.
+- **Onslaught**: hold out against growing waves; best wave is recorded.
+- **The Endless Drift**: a run across a chart of sectors (patrols, rich fields, ambushes, outposts, derelicts, havens, the Gate) with fleet improvements between jumps. The fleet you bring carries on; so does the danger.
+- Homeworld-style play throughout: a mothership that builds everything, 3D movement with a height disc, formations, stances, control groups, sensors manager, hyperspace jumps, veterancy, mining with collectors and refineries, a 49-project tech tree, support ships (repair, salvage and capture, mines, cloak, gravity wells, drones), save and load anywhere.
+
+## How it was checked
+
+- `tools/sd2/run_tests.sh`: 18 headless test files, all green on the merged branch.
+- `core_everything_test`: every scenario starts, saves, loads back identical and runs on.
+- Soak runs (`--sd2-tool=soak`, `drift_soak`): computer-vs-computer matches on all five maps end in 15 to 26 minutes; an idle Onslaught falls on wave 10, a computer-played one on wave 22; a computer-played Endless Drift run clears two loops.
+- Every mode opened windowed from the title screen and from the exported pack with no script errors (software Vulkan in the cloud session).
+- **Not checked:** the Windows .exe has not been run on a real Windows PC or a real graphics card. Frame rate, sound output and mouse feel need a play-test there.
+
+## Known gaps
+
+- No music yet (by request).
+- Balance is first-pass. On Normal the enemy commander out-researches an equal commander on the player's side; worth a look before calling Normal fair.
+- The Endless Drift gets harder slowly for a strong player; later loops want sharper teeth.
+- One stutter of about 0.1 s the first time research is started in a match.
+- No multiplayer.
+- Old 2D game assets are still in the repository (left out of the build).
+
+## Build
+
+`tools/sd2/build_windows.sh <out-dir>` exports and zips the Windows build. The current zip is in the project files under `sd2-build/`.
+
+## Where things are
+
+`docs/SD2_ARCHITECTURE.md` (core, hooks, tests, controls), `docs/SD2_FLEET.md`, `docs/SD2_UI.md`, `docs/SD2_STORY.md`.
