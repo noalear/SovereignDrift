@@ -21,6 +21,18 @@ var _brief_wait := 0.0
 
 var _stars := {}
 var _progress: Label
+## the bonus objectives listed on the page now showing
+var shown_bonus: Array = []
+
+
+## The texts of a mission's bonus objectives, in script order.
+static func bonus_objectives(info: Dictionary) -> Array:
+	var out: Array = []
+	var defs: Dictionary = info.get("objectives", {})
+	for oid in defs:
+		if str(defs[oid].get("kind", "primary")) == "secondary":
+			out.append(str(defs[oid].get("text", oid)))
+	return out
 
 
 func progress_text() -> String:
@@ -238,6 +250,7 @@ func select(id: String) -> void:
 	_detail.add_child(SD2UI.caption("%s   -   %s" % [str(info.get("place", "")), str(info.get("date", ""))], SD2UI.AMBER, 17))
 	_detail.add_child(SD2UI.para(str(info.get("summary", "")), 21, SD2UI.DIM))
 	var best: Dictionary = SD2Campaign.result(id)
+	shown_bonus = []
 	if not best.is_empty():
 		var brow := SD2UI.hbox(12)
 		var st := Stars.new()
@@ -248,6 +261,12 @@ func select(id: String) -> void:
 		if st.count < 3:
 			brow.add_child(SD2UI.caption("Second star: every bonus objective.   Third: the same on Admiral.", SD2UI.MUTE, 13))
 		_detail.add_child(brow)
+		# what the second star asks for (only once the mission is won: no spoilers)
+		shown_bonus = bonus_objectives(info)
+		if not shown_bonus.is_empty() and st.count < 3:
+			_detail.add_child(SD2UI.caption("BONUS OBJECTIVES", SD2UI.MUTE, 13))
+			for t in shown_bonus:
+				_detail.add_child(SD2UI.label("-  " + str(t), 16, SD2UI.DIM))
 	_detail.add_child(SD2UI.hsep())
 	# the briefing
 	var brief := SD2UI.vbox(10)

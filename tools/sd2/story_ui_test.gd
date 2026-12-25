@@ -117,6 +117,10 @@ func _campaign(story) -> void:
 	SD2Campaign.record_result("m01_slipway", 1, 2, 2, 300.0)
 	SD2Campaign.record_result("m01_slipway", 1, 1, 2, 100.0)
 	check(int(SD2Campaign.result("m01_slipway").get("stars", 0)) == 2 and float(SD2Campaign.result("m01_slipway").get("time", 0.0)) == 300.0, "a worse result does not replace the best")
+	scr.select("m01_slipway")
+	check(not scr.shown_bonus.is_empty() and scr.shown_bonus == SD2CampaignScreen.bonus_objectives(SD2Campaign.load_mission("m01_slipway").info()), "a won mission short of three stars lists its bonus objectives %s" % str(scr.shown_bonus))
+	scr.select("m02_last_convoy")
+	check(scr.shown_bonus.is_empty(), "a mission not yet won does not")
 	SD2Campaign.record_result("m01_slipway", 1, 2, 2, 250.0)
 	SD2Campaign.record_result("m01_slipway", 2, 2, 2, 400.0)
 	check(int(SD2Campaign.result("m01_slipway").get("stars", 0)) == 3 and int(SD2Campaign.result("m01_slipway").get("difficulty", 0)) == 2, "a better result does")
@@ -133,6 +137,7 @@ func _campaign(story) -> void:
 	scr.set_difficulty(2)
 	check(SD2Campaign.difficulty() == 2 and scr._diff_buttons[2].button_pressed and not scr._diff_buttons[was if was != 2 else 0].button_pressed and scr._diff_note.text == SD2Campaign.DIFFICULTY_NOTES[2], "a difficulty can be picked and is kept")
 	scr.set_difficulty(was)
+	check(SD2Campaign.level_of({"difficulty": 7}) == 2 and SD2Campaign.level_of({"difficulty": -1}) == 0 and SD2Campaign.level_of({}) == was, "a mission's difficulty option is kept in range")
 	scr.close()
 	await get_tree().process_frame
 	check(not is_instance_valid(scr) or scr.is_queued_for_deletion(), "the screen closes")
