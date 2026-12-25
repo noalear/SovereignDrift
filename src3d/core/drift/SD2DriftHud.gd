@@ -57,7 +57,10 @@ func _process(_delta: float) -> void:
 	_bar.visible = c < 1.0
 	_btn.visible = d.can_jump()
 	var e: SD2DriftEncounter = d.encounter()
-	if e.leaving >= 0.0:
+	if e.kind == "boss":
+		_bar.visible = false
+		_label.text = "DRIFT DRIVE JAMMED BY THE GATE"
+	elif e.leaving >= 0.0:
 		_label.text = "JUMPING"
 	elif c < 1.0:
 		_label.text = "DRIFT DRIVE CHARGING  %d%%" % int(c * 100.0)
