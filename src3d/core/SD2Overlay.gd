@@ -278,6 +278,8 @@ func _draw_sensors(pid: int) -> void:
 ## and utility hulls, block for frigates and capitals, boxed block for a
 ## mothership.
 func _glyph(p: Vector2, klass: String, c: Color, k: float) -> void:
+	if k < 0.05 or not (is_finite(p.x) and is_finite(p.y)):
+		return      # nothing to draw, and a flat polygon makes Godot complain
 	var big: int = SD2Defs.CLASS_RANK.get(klass, 0)
 	if big >= 6:
 		draw_rect(Rect2(p - Vector2(7, 7) * k, Vector2(14, 14) * k), c, false, 2.0)
