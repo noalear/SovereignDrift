@@ -330,6 +330,12 @@ func _build_cards() -> void:
 	left.add_child(hull)
 	var hull_num := SD2UI.number("", SD2UI.SIZE_SMALL, SD2UI.DIM)
 	left.add_child(hull_num)
+	# what the group is doing, when they are all doing the same thing
+	var doing := SD2UI.label("", SD2UI.SIZE_SMALL, SD2UI.INK)
+	doing.name = "Doing"
+	doing.clip_text = true
+	left.add_child(doing)
+	_summary["doing"] = doing
 	var breakdown := SD2UI.label("", SD2UI.SIZE_TINY + 1, SD2UI.MUTE)
 	breakdown.clip_text = true
 	breakdown.add_theme_constant_override("line_spacing", -3)
@@ -430,6 +436,7 @@ func _update_cards() -> void:
 	var hp_max := 0.0
 	var by_type := {}
 	var stacks := {}
+	var doing := {}
 	for id in _ids:
 		var u := bridge.unit(id)
 		if u.is_empty():
@@ -438,6 +445,8 @@ func _update_cards() -> void:
 		hp_max += float(u.get("hp_max", 0.0))
 		var type := str(u.get("type", ""))
 		by_type[type] = int(by_type.get(type, 0)) + 1
+		var st := str(u.get("status", ""))
+		doing[st] = int(doing.get(st, 0)) + 1
 		if _mode == "cards":
 			var card: SD2UnitCard = _cards.get(id)
 			if card != null:
@@ -460,13 +469,31 @@ func _update_cards() -> void:
 		var parts := []
 		for type in by_type:
 			parts.append("%d %s" % [by_type[type], str(bridge.unit_type(type).get("name", type))])
-		# three short lines at most: the biggest groups, then how many more
+		# two short lines at most: the biggest groups, then how many more
 		var lines := []
-		for i in mini(parts.size(), 3):
+		for i in mini(parts.size(), 2):
 			lines.append(str(parts[i]))
-		if parts.size() > 3:
-			lines[2] = "%s  +%d more" % [lines[2], parts.size() - 3]
+		if parts.size() > 2:
+			lines[1] = "%s  +%d more" % [lines[1], parts.size() - 2]
+		var what := group_status(doing)
+		var dl := _summary["doing"] as Label
+		dl.text = what
+		dl.add_theme_color_override("font_color", SD2UI.RED if what == "Under attack" else SD2UI.INK)
 		(_summary["breakdown"] as Label).text = "\n".join(lines)
+
+
+## One line for what several ships are doing: trouble first, then the
+## shared order, else that they are split.  `counts` is status -> ships.
+static func group_status(counts: Dictionary) -> String:
+	var names := counts.keys().filter(func(k): return not str(k).is_empty())
+	if names.is_empty():
+		return ""
+	for k in names:
+		if str(k).to_lower().contains("under attack"):
+			return "Under attack"
+	if names.size() == 1:
+		return str(names[0])
+	return "Mixed orders"
 
 
 func card(id: Variant) -> Control:
