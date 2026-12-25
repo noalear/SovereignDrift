@@ -73,6 +73,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SD2Defs.ensure_base()
 	SD2Hyperspace.install()
+	SD2Orders.install()
 	_load_records()
 	drift = SD2Drift.new()
 	drift.name = "Drift"
