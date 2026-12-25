@@ -69,9 +69,9 @@ void fragment() {
 		vec3 ramp = fire_ramp(heat);
 		if (kind == 4) {
 			ramp = mix(v_col.rgb * 0.25, v_col.rgb, smoothstep(0.0, 0.5, heat));
-			ramp = mix(ramp, vec3(1.0), smoothstep(0.6, 1.0, heat) * 0.85);
+			ramp = mix(ramp, vec3(1.0), smoothstep(0.7, 1.0, heat) * 0.35);
 		}
-		add = ramp * m * inten * (0.22 + heat * 0.85) * (1.0 - age * age);
+		add = ramp * m * inten * (0.14 + heat * 0.46) * (1.0 - age * age);
 		// the cooling shell turns to dark smoke that hides what is behind it
 		float smoke = m * smoothstep(0.25, 0.7, age) * (1.0 - age) * 0.55 * (1.0 - heat);
 		alpha = smoke;

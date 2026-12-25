@@ -16,7 +16,11 @@ void vertex() {
 	vec3 side = cross(dir, to_cam);
 	float sl = length(side);
 	side = sl > 1e-4 ? side / sl : vec3(1.0, 0.0, 0.0);
-	// keep it at least a pixel-ish wide when far away, and never thinner end-on
+	// far away a round would shrink to nothing: hold it at a couple of pixels wide and a short dash long
+	float depth = max(-(VIEW_MATRIX * vec4(origin, 1.0)).z, 0.1);
+	float px = 2.0 * depth / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	width = max(width, px * 2.6);
+	len = max(len, px * 16.0);
 	vec3 wp = origin + dir * (VERTEX.y * max(len, width)) + side * (VERTEX.x * width);
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz;
 	NORMAL = (VIEW_MATRIX * vec4(to_cam, 0.0)).xyz;

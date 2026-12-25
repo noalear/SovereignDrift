@@ -260,7 +260,13 @@ func _on_unit_destroyed(unit: Variant, _killer: Variant) -> void:
 	if fx == null or unit == null or not is_instance_valid(unit):
 		return
 	var team: SD2Team = unit.team()
-	fx.explosion(unit.pos, unit.radius, team.race if team != null else "solborn", unit.vel * 0.5)
+	fx.explosion(unit.pos, maxf(unit.radius, _view_dist(unit.pos) * 0.016), team.race if team != null else "solborn", unit.vel * 0.5)
+
+
+## Distance from the camera to a point: far effects are drawn oversized so a fight still reads.
+func _view_dist(pos: Vector3) -> float:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam.global_position.distance_to(pos) if cam != null else 0.0
 
 
 # ------------------------------------------------------------------ hyperspace

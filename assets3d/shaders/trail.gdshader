@@ -12,7 +12,10 @@ void vertex() {
 	vec3 to_cam = normalize(CAMERA_POSITION_WORLD - wp);
 	vec3 side = normalize(cross(dir, to_cam));
 	float age = UV.y;
-	float w = width * mix(1.0, 0.25, age);
+	float depth = max(-(VIEW_MATRIX * vec4(wp, 1.0)).z, 0.1);
+	float px = 2.0 * depth / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	// never thinner than a few pixels, so a fighter's wake still reads from the far camera
+	float w = max(width, px * 4.5) * mix(1.0, 0.25, age);
 	wp += side * (UV.x - 0.5) * w;
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz;
 	NORMAL = (VIEW_MATRIX * vec4(to_cam, 0.0)).xyz;

@@ -302,7 +302,7 @@ func _battle() -> void:
 	for i in int(9.0 / STEP):
 		w.step(STEP)
 	var c := Game.camera
-	for shot in 3:
+	for shot in 4:
 		for i in 26:
 			w.step(STEP)
 			if i == 20:
@@ -313,9 +313,9 @@ func _battle() -> void:
 						mid += u.pos
 						n += 1
 				if n > 0:
-					c.jump_to(mid / n, [260.0, 150.0, 420.0][shot])
-					c.yaw = [0.5, 2.4, -0.9][shot]
-					c.pitch = [0.32, 0.2, 0.5][shot]
+					c.jump_to(mid / n, [260.0, 150.0, 420.0, 800.0][shot])
+					c.yaw = [0.5, 2.4, -0.9, 0.6][shot]
+					c.pitch = [0.32, 0.2, 0.5, 0.55][shot]
 					c.from_dict(c.to_dict())
 			await get_tree().process_frame
 		await snap("battle_%d" % shot)
