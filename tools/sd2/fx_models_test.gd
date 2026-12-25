@@ -28,6 +28,13 @@ func run() -> void:
 		check(fm != null and fm.hardpoints("engine").size() > 0, "%s mothership builds with engines" % faction)
 		if fm != null:
 			fm.free()
+	var no_icon := 0
+	for key: String in man.keys():
+		if SD2ShipModel.icon(key.get_slice("/", 0), key.get_slice("/", 1)) == null:
+			no_icon += 1
+			print("    no portrait: ", key)
+	check(no_icon == 0, "every ship has an interface portrait")
+	check(SD2ShipModel.icon("pirate", "frigate") != null, "pirates have their own portraits")
 	var skies_missing := 0
 	for sky: String in SD2SpaceEnv.PRESETS.keys():
 		var file: String = SD2SpaceEnv.PRESETS[sky][0]
@@ -83,6 +90,7 @@ func run() -> void:
 	check(fxm.model_for("solborn", "battlecruiser", "capital")[1] == "battlecruiser", "longest alias wins")
 	check(fxm.model_for("solborn", "mystery", "frigate")[1] == "frigate", "unknown hint falls back by class")
 	check(fxm.model_for("pirate", "bomber", "fighter") == ["pirate", "bomber"], "pirates reuse solborn hulls")
+	check(fxm.icon_for("skethra", "heavy_cruiser", "capital") != null, "icon_for resolves a def to a portrait")
 	for race in ["ephyri", "skethra"]:
 		var pick: Array = fxm.model_for(race, "mothership", "mothership")
 		check(SD2ShipModel.has_ship(SD2ShipModel.mesh_faction(pick[0]), pick[1]), "%s mothership resolves to a mesh" % race)
@@ -110,6 +118,17 @@ func run() -> void:
 	fxm.jump_out(ms)
 	fxm.jump_in(ms)
 	fxm.shield_hit(ms, ms.pos + Vector3(50, 0, 0))
+	# fleet-life signals reach the module without a display
+	Bus.build_finished.emit(ms, ms)
+	Bus.unit_promoted.emit(ms, 2)
+	Bus.unit_captured.emit(ms, 1)
+	Bus.unit_launched.emit(ms, ms)
+	fxm.fx.debris(Vector3.ZERO, 10.0, 8)
+	fxm.fx.promotion(Vector3.ZERO, 10.0, Color.RED)
+	fxm.fx.damage_smoke(Vector3.ZERO, 10.0, Vector3.ZERO, 0.9)
+	var dust := SD2SpaceEnv.make_dust(32)
+	check(dust.multimesh.instance_count == 32, "space dust builds its motes")
+	dust.free()
 	advance(w, 3.0)
 	await get_tree().process_frame
 	check(true, "effects calls survive headless")

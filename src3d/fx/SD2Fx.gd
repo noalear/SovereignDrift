@@ -12,11 +12,13 @@ extends Node3D
 const PUFF_SHADER := "res://assets3d/shaders/fx_puff.gdshader"
 const STREAK_SHADER := "res://assets3d/shaders/fx_streak.gdshader"
 const BEAM_SHADER := "res://assets3d/shaders/fx_beam.gdshader"
+const DEBRIS_SHADER := "res://assets3d/shaders/debris.gdshader"
 
 const MAX_PUFFS := 2600
 const MAX_STREAKS := 4096
 const MAX_BEAMS := 256
 const MAX_LIGHTS := 6
+const MAX_DEBRIS := 700
 
 const FIRE := 0
 const SMOKE := 1
@@ -74,6 +76,17 @@ var _lights: Array[OmniLight3D] = []
 var _light_t: PackedFloat32Array = []
 var _light_e: PackedFloat32Array = []
 
+# hull debris: struct-of-arrays
+var _dp: PackedVector3Array = []
+var _dv: PackedVector3Array = []
+var _dax: PackedVector3Array = []
+var _dsp: PackedFloat32Array = []
+var _da: PackedFloat32Array = []
+var _dl: PackedFloat32Array = []
+var _ds: PackedVector3Array = []
+var _dc: PackedColorArray = []
+var _debris_mm: MultiMesh
+
 var _puff_mm: MultiMesh
 var _streak_mm: MultiMesh
 var _beam_mm: MultiMesh
@@ -89,6 +102,7 @@ func _ready() -> void:
 	_puff_mm = _make_mm(PUFF_SHADER, MAX_PUFFS, true)
 	_streak_mm = _make_mm(STREAK_SHADER, MAX_STREAKS, false)
 	_beam_mm = _make_mm(BEAM_SHADER, MAX_BEAMS, true)
+	_make_debris()
 	for i in MAX_LIGHTS:
 		var l := OmniLight3D.new()
 		l.visible = false
@@ -120,6 +134,110 @@ func _make_mm(shader_path: String, count: int, custom: bool) -> MultiMesh:
 	mmi.custom_aabb = AABB_ALL
 	add_child(mmi)
 	return mm
+
+
+func _make_debris() -> void:
+	# one irregular shard, reused at different scales and spins
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := [Vector3(-0.5, -0.12, -0.3), Vector3(0.55, -0.06, -0.2), Vector3(0.1, 0.1, 0.5), Vector3(-0.1, 0.22, -0.05)]
+	for f: Array in [[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]]:
+		var a: Vector3 = pts[f[0]]
+		var b: Vector3 = pts[f[1]]
+		var c: Vector3 = pts[f[2]]
+		var n := (b - a).cross(c - a).normalized()
+		for v: Vector3 in [a, b, c]:
+			st.set_normal(n)
+			st.add_vertex(v)
+	var mesh := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load(DEBRIS_SHADER)
+	mesh.surface_set_material(0, mat)
+	_debris_mm = MultiMesh.new()
+	_debris_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_debris_mm.use_colors = true
+	_debris_mm.mesh = mesh
+	_debris_mm.instance_count = MAX_DEBRIS
+	_debris_mm.visible_instance_count = 0
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = _debris_mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB_ALL
+	add_child(mmi)
+
+
+## Tumbling shards of hull thrown out from a point.
+func debris(pos: Vector3, radius: float, count: int, drift := Vector3.ZERO, glow := Color(1.0, 0.5, 0.15)) -> void:
+	if _headless:
+		return
+	for i in count:
+		if _dp.size() >= MAX_DEBRIS:
+			return
+		var d := _rand_dir()
+		var size := radius * _rng.randf_range(0.08, 0.26)
+		_dp.append(pos + d * radius * _rng.randf_range(0.1, 0.5))
+		_dv.append(drift + d * radius * _rng.randf_range(0.5, 2.4))
+		_dax.append(_rand_dir())
+		_dsp.append(_rng.randf_range(1.0, 6.0))
+		_da.append(0.0)
+		_dl.append(_rng.randf_range(2.5, 6.0))
+		_ds.append(Vector3(size * _rng.randf_range(0.7, 1.8), size * _rng.randf_range(0.4, 1.0), size * _rng.randf_range(0.7, 1.6)))
+		_dc.append(glow)
+
+
+func _step_debris(dt: float) -> void:
+	var i := 0
+	var n := _dp.size()
+	while i < n:
+		var age := _da[i] + dt
+		if age >= _dl[i]:
+			n -= 1
+			_dp[i] = _dp[n]; _dv[i] = _dv[n]; _dax[i] = _dax[n]; _dsp[i] = _dsp[n]
+			_da[i] = _da[n]; _dl[i] = _dl[n]; _ds[i] = _ds[n]; _dc[i] = _dc[n]
+			continue
+		_da[i] = age
+		var p := _dp[i] + _dv[i] * dt
+		_dp[i] = p
+		var t := age / _dl[i]
+		# shrink away over the last fifth of its life instead of popping
+		var k := clampf((1.0 - t) * 5.0, 0.0, 1.0)
+		var b := Basis(_dax[i], age * _dsp[i]).scaled_local(_ds[i] * k)
+		_debris_mm.set_instance_transform(i, Transform3D(b, p))
+		var c := _dc[i]
+		c.a = clampf(1.0 - t * 1.6, 0.0, 1.0)
+		_debris_mm.set_instance_color(i, c)
+		i += 1
+	_dp.resize(n); _dv.resize(n); _dax.resize(n); _dsp.resize(n)
+	_da.resize(n); _dl.resize(n); _ds.resize(n); _dc.resize(n)
+	_debris_mm.visible_instance_count = n
+
+
+## A ship earned a rank: a quick crown of light in its colours.
+func promotion(pos: Vector3, radius: float, color: Color) -> void:
+	if _headless:
+		return
+	var c := Color(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0)).lerp(Color(1.0, 0.9, 0.5), 0.4)
+	ring(pos, radius * 5.0, c, 0.7, 0.35)
+	flash(pos, radius * 3.0, c, 0.3, 0.5)
+	for i in int(8 * detail):
+		var a := TAU * float(i) / 8.0
+		var d := Vector3(cos(a), 0.9, sin(a)).normalized()
+		puff(STAR, pos + d * radius * 0.6, d * radius * 2.2, 0.8, radius * 0.5, radius * 0.1, c, 0.9, 1.5)
+
+
+## Trailing smoke and the odd lick of fire from a badly hurt hull.
+func damage_smoke(pos: Vector3, radius: float, drift: Vector3, damage: float) -> void:
+	if _headless:
+		return
+	var d := _rand_dir()
+	var at := pos + d * radius * 0.45
+	puff(SMOKE, at, drift * 0.3 + d * radius * 0.15, _rng.randf_range(1.2, 2.2), radius * 0.25, radius * 0.9,
+		Color(0.1, 0.09, 0.08), 0.8, 0.5)
+	if damage > 0.6 and _rng.randf() < damage:
+		puff(FIRE, at, drift * 0.3 + d * radius * 0.3, _rng.randf_range(0.35, 0.7), radius * 0.15, radius * 0.45,
+			Color(1.0, 0.6, 0.25), 0.8, 1.5)
+		if _rng.randf() < 0.5:
+			spark(at, d * radius * _rng.randf_range(2.0, 5.0), _rng.randf_range(0.3, 0.7), clampf(radius * 0.03, 0.2, 0.8))
 
 
 # ------------------------------------------------------------------ building blocks
@@ -246,6 +364,7 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.17)
 		light(pos, tint, 2.0 + r * 0.06, r * 8.0 + 30.0, 0.5 + slow * 0.05)
 	if final:
+		debris(pos, r, int(clampf(r * 0.9, 4.0, 46.0) * detail), drift, spark_c)
 		# lingering smoke and embers
 		var m := int(clampf(r * 0.3, 2.0, 12.0) * detail)
 		for i in m:
@@ -319,7 +438,7 @@ func jump_flash(pos: Vector3, radius: float, color := Color(0.5, 0.8, 1.0)) -> v
 
 ## Number of live particles (for tests and budgets).
 func live_count() -> int:
-	return _pp.size() + _sp.size() + _beams.size() + _later.size()
+	return _pp.size() + _sp.size() + _beams.size() + _later.size() + _dp.size()
 
 
 # ------------------------------------------------------------------ per frame
@@ -340,6 +459,7 @@ func _process(delta: float) -> void:
 			_later.remove_at(li)
 		li -= 1
 	_step_puffs(dt)
+	_step_debris(dt)
 	_step_streaks(dt)
 	_step_beams(dt)
 	for i in MAX_LIGHTS:

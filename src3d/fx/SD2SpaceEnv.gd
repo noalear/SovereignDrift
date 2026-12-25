@@ -179,3 +179,29 @@ static func preset_for(key: String) -> String:
 	if key == "":
 		return "azure"
 	return ROTATION[absi(hash(key)) % ROTATION.size()]
+
+
+## Dust motes that wrap round the camera: gives panning and zooming something near to slide past.
+static func make_dust(count := 520, box := 1400.0, color := Color(0.6, 0.75, 1.0)) -> MultiMeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets3d/shaders/space_dust.gdshader")
+	mat.set_shader_parameter("box", box)
+	mat.set_shader_parameter("color", color)
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = quad
+	mm.instance_count = count
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in count:
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY,
+			Vector3(rng.randf() * box, rng.randf() * box, rng.randf() * box)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Dust"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB(Vector3(-40000, -40000, -40000), Vector3(80000, 80000, 80000))
+	return mmi
