@@ -1,0 +1,492 @@
+class_name SD2Fx
+extends Node3D
+## Every short-lived effect in a scene, drawn by three MultiMeshes (puffs, streaks, beams) so a
+## big battle costs three draw calls: explosions, impacts, muzzle flashes, tracer rounds,
+## missiles, beams, shockwaves, sparks and smoke.
+##
+## FxModule owns one per world and feeds it from Bus signals. Anyone may call it:
+##   var fx: SD2Fx = Game.modules["fx"].fx
+##   fx.explosion(pos, 18.0, "solborn")
+##   fx.hold_beam(self, from, to, 2.0, Color(1, 0.6, 0.2), SD2Fx.BEAM_MINING)   # call every frame
+
+const PUFF_SHADER := "res://assets3d/shaders/fx_puff.gdshader"
+const STREAK_SHADER := "res://assets3d/shaders/fx_streak.gdshader"
+const BEAM_SHADER := "res://assets3d/shaders/fx_beam.gdshader"
+
+const MAX_PUFFS := 2600
+const MAX_STREAKS := 4096
+const MAX_BEAMS := 256
+const MAX_LIGHTS := 6
+
+const FIRE := 0
+const SMOKE := 1
+const GLOW := 2
+const RING := 3
+const PLASMA := 4
+const STAR := 5
+
+const BEAM_LASER := 0
+const BEAM_ION := 1
+const BEAM_MINING := 2
+const BEAM_REPAIR := 3
+const BEAM_TRACTOR := 4
+
+## What each race's ships burn like when they die: [burst kind, tint, spark colour]
+const DEATH_LOOK := {
+	"solborn": [FIRE, Color(1.0, 0.6, 0.25), Color(1.6, 1.0, 0.4)],
+	"pirate": [FIRE, Color(1.0, 0.5, 0.2), Color(1.6, 0.85, 0.3)],
+	"ephyri": [PLASMA, Color(0.2, 1.0, 0.8), Color(0.4, 1.6, 1.3)],
+	"skethra": [PLASMA, Color(1.0, 0.22, 0.12), Color(1.7, 0.4, 0.2)],
+}
+const AABB_ALL := AABB(Vector3(-40000, -40000, -40000), Vector3(80000, 80000, 80000))
+
+## > 0 makes every effect advance by this much per frame (screenshot tools on slow renderers).
+static var fixed_delta := -1.0
+
+## The SD2World whose shots this draws (null when used on its own, e.g. in a gallery).
+var world: Node
+## Overall detail 0.25..1: scales particle counts.
+var detail := 1.0
+
+# puffs, struct-of-arrays
+var _pp: PackedVector3Array = []
+var _pv: PackedVector3Array = []
+var _pa: PackedFloat32Array = []
+var _pl: PackedFloat32Array = []
+var _ps0: PackedFloat32Array = []
+var _ps1: PackedFloat32Array = []
+var _pc: PackedColorArray = []
+var _pcd: PackedColorArray = []     # seed, kind, rotation, intensity
+var _pdrag: PackedFloat32Array = []
+# streak sparks
+var _sp: PackedVector3Array = []
+var _sv: PackedVector3Array = []
+var _sa: PackedFloat32Array = []
+var _sl: PackedFloat32Array = []
+var _sw: PackedFloat32Array = []
+var _sc: PackedColorArray = []
+# own beams: {a, b, w, c, kind, life, max}
+var _beams: Array = []
+var _held: Dictionary = {}
+# delayed bursts: {t, pos, r, race}
+var _later: Array = []
+var _lights: Array[OmniLight3D] = []
+var _light_t: PackedFloat32Array = []
+var _light_e: PackedFloat32Array = []
+
+var _puff_mm: MultiMesh
+var _streak_mm: MultiMesh
+var _beam_mm: MultiMesh
+var _headless := false
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_headless = DisplayServer.get_name() == "headless"
+	_rng.seed = 20261225
+	if _headless:
+		return
+	_puff_mm = _make_mm(PUFF_SHADER, MAX_PUFFS, true)
+	_streak_mm = _make_mm(STREAK_SHADER, MAX_STREAKS, false)
+	_beam_mm = _make_mm(BEAM_SHADER, MAX_BEAMS, true)
+	for i in MAX_LIGHTS:
+		var l := OmniLight3D.new()
+		l.visible = false
+		l.shadow_enabled = false
+		l.omni_attenuation = 1.4
+		add_child(l)
+		_lights.append(l)
+		_light_t.append(0.0)
+		_light_e.append(0.0)
+
+
+func _make_mm(shader_path: String, count: int, custom: bool) -> MultiMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	var mat := ShaderMaterial.new()
+	mat.shader = load(shader_path)
+	mat.render_priority = 2
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = custom
+	mm.mesh = quad
+	mm.instance_count = count
+	mm.visible_instance_count = 0
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.custom_aabb = AABB_ALL
+	add_child(mmi)
+	return mm
+
+
+# ------------------------------------------------------------------ building blocks
+
+func puff(kind: int, pos: Vector3, vel: Vector3, life: float, size0: float, size1: float,
+		color := Color.WHITE, intensity := 1.0, drag := 0.0) -> void:
+	if _headless or _pp.size() >= MAX_PUFFS:
+		return
+	_pp.append(pos)
+	_pv.append(vel)
+	_pa.append(0.0)
+	_pl.append(maxf(life, 0.02))
+	_ps0.append(size0)
+	_ps1.append(size1)
+	_pc.append(color)
+	_pcd.append(Color(_rng.randf() * 50.0, float(kind), _rng.randf() * TAU, intensity))
+	_pdrag.append(drag)
+
+
+func spark(pos: Vector3, vel: Vector3, life: float, width: float, color := Color(1.6, 1.0, 0.4)) -> void:
+	if _headless or _sp.size() >= 1500:
+		return
+	_sp.append(pos)
+	_sv.append(vel)
+	_sa.append(0.0)
+	_sl.append(maxf(life, 0.02))
+	_sw.append(width)
+	_sc.append(color)
+
+
+func flash(pos: Vector3, size: float, color := Color(1.0, 0.85, 0.6), life := 0.22, intensity := 3.0) -> void:
+	puff(GLOW, pos, Vector3.ZERO, life, size, size * 1.6, color, intensity)
+
+
+func ring(pos: Vector3, size: float, color := Color(1.0, 0.8, 0.55), life := 0.7, intensity := 1.5) -> void:
+	puff(RING, pos, Vector3.ZERO, life, size, size, color, intensity)
+
+
+## A beam that lasts `life` seconds and fades out.
+func beam(a: Vector3, b: Vector3, width: float, color: Color, kind := BEAM_LASER, life := 0.3) -> void:
+	if _headless:
+		return
+	_beams.append({"a": a, "b": b, "w": width, "c": color, "kind": kind, "life": life, "max": life})
+
+
+## A beam that stays while you keep calling this every frame with the same key
+## (mining cutters, repair streams, tractor beams).
+func hold_beam(key: Variant, a: Vector3, b: Vector3, width: float, color: Color, kind := BEAM_MINING) -> void:
+	if _headless:
+		return
+	_held[key] = {"a": a, "b": b, "w": width, "c": color, "kind": kind, "seen": 2}
+
+
+func light(pos: Vector3, color: Color, energy: float, reach: float, life := 0.5) -> void:
+	if _headless:
+		return
+	var best := 0
+	for i in MAX_LIGHTS:
+		if _light_t[i] <= 0.0:
+			best = i
+			break
+		if _light_t[i] < _light_t[best]:
+			best = i
+	var l := _lights[best]
+	l.position = pos
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = reach
+	l.visible = true
+	_light_t[best] = life
+	_light_e[best] = energy / maxf(life, 0.01)
+
+
+func _rand_dir() -> Vector3:
+	var z := _rng.randf_range(-1.0, 1.0)
+	var a := _rng.randf() * TAU
+	var r := sqrt(maxf(0.0, 1.0 - z * z))
+	return Vector3(r * cos(a), z, r * sin(a))
+
+
+# ------------------------------------------------------------------ recipes
+
+## A ship-killing blast sized to the ship's radius. Big ships break up in stages.
+func explosion(pos: Vector3, radius: float, race := "solborn", drift := Vector3.ZERO) -> void:
+	if _headless:
+		return
+	if radius >= 14.0:
+		# secondaries along the hull, then the main blast
+		var n := int(clampf(radius / 6.0, 3.0, 14.0))
+		var span := clampf(0.5 + radius / 60.0, 0.7, 2.6)
+		for i in n:
+			_later.append({"t": _rng.randf() * span, "pos": pos + _rand_dir() * radius * _rng.randf_range(0.2, 0.75),
+				"r": radius * _rng.randf_range(0.18, 0.35), "race": race, "drift": drift})
+		_later.append({"t": span + 0.08, "pos": pos, "r": radius, "race": race, "drift": drift, "final": true})
+		_burst(pos, radius * 0.4, race, drift, false)
+	else:
+		_burst(pos, radius, race, drift, true)
+
+
+func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -> void:
+	var look: Array = DEATH_LOOK.get(race, DEATH_LOOK["solborn"])
+	var kind: int = look[0]
+	var tint: Color = look[1]
+	var spark_c: Color = look[2]
+	var slow := sqrt(r)
+	flash(pos, r * 4.0, tint.lerp(Color.WHITE, 0.4), 0.16 + slow * 0.03, 0.9)
+	var n := int(clampf(3.0 + r * 0.55, 4.0, 26.0) * detail)
+	for i in n:
+		var d := _rand_dir()
+		var off := d * r * _rng.randf_range(0.0, 0.45)
+		var life := _rng.randf_range(0.55, 1.1) * (0.6 + slow * 0.22)
+		puff(kind, pos + off, drift + d * r * _rng.randf_range(0.25, 0.9) / life, life,
+			r * _rng.randf_range(0.5, 0.9), r * _rng.randf_range(1.6, 2.6), tint, _rng.randf_range(0.7, 1.1), 1.6)
+	var ns := int(clampf(6.0 + r * 1.6, 8.0, 70.0) * detail)
+	for i in ns:
+		var d2 := _rand_dir()
+		var sp := r * _rng.randf_range(2.5, 8.0) / (0.5 + slow * 0.2)
+		spark(pos + d2 * r * 0.2, drift + d2 * sp, _rng.randf_range(0.4, 1.1) * (0.6 + slow * 0.2),
+			clampf(r * 0.07, 0.25, 1.6), spark_c)
+	if final or r >= 5.0:
+		if final:
+			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.3)
+		light(pos, tint, 2.0 + r * 0.06, r * 8.0 + 30.0, 0.5 + slow * 0.05)
+	if final:
+		# lingering smoke and embers
+		var m := int(clampf(r * 0.3, 2.0, 12.0) * detail)
+		for i in m:
+			var d3 := _rand_dir()
+			puff(SMOKE, pos + d3 * r * 0.4, drift + d3 * r * 0.12, _rng.randf_range(2.0, 3.6),
+				r * 1.0, r * 2.6, Color(0.12, 0.1, 0.09), 1.0, 0.4)
+		for i in m:
+			var d4 := _rand_dir()
+			puff(GLOW, pos + d4 * r * 0.5, drift + d4 * r * 0.5, _rng.randf_range(0.8, 2.0),
+				r * 0.3, r * 0.1, spark_c, 0.5, 0.8)
+
+
+## A shot landing. `kind` is the weapon kind: gun, flak, missile, beam or ion.
+func impact(pos: Vector3, kind: String, color: Color, normal := Vector3.ZERO, on_shield := false) -> void:
+	if _headless:
+		return
+	var s := 1.0
+	match kind:
+		"missile":
+			s = 3.4
+		"ion":
+			s = 3.0
+		"beam":
+			s = 1.6
+		"flak":
+			s = 2.0
+	var c := Color(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0))
+	flash(pos, 3.0 * s, c, 0.14 + 0.03 * s, 0.7)
+	if on_shield:
+		return
+	if kind == "missile" or kind == "flak":
+		for i in int(3 * detail) + 1:
+			var d := _rand_dir()
+			puff(FIRE, pos + d * s * 0.3, d * s * 2.0, 0.45 + 0.1 * s, s * 1.2, s * 2.8, Color(1.0, 0.6, 0.25), 1.3, 2.0)
+		ring(pos, s * 5.0, c, 0.35, 0.35)
+	var ns := int((2.0 + s * 2.0) * detail)
+	for i in ns:
+		var d2 := (_rand_dir() + normal * 0.8).normalized()
+		spark(pos, d2 * _rng.randf_range(18.0, 60.0) * (0.6 + s * 0.3), _rng.randf_range(0.2, 0.5), 0.22 + s * 0.06,
+			Color(1.6, 1.0, 0.45) if kind != "ion" else Color(0.6, 1.0, 1.8))
+
+
+func muzzle(pos: Vector3, kind: String, color: Color, size := 1.0) -> void:
+	if _headless:
+		return
+	var s := size
+	match kind:
+		"missile":
+			s *= 1.6
+		"ion":
+			s *= 3.5
+		"beam":
+			s *= 1.6
+	var c := Color(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0))
+	flash(pos, 2.2 * s, c, 0.09 if kind == "gun" or kind == "flak" else 0.3, 0.9)
+
+
+## Light, sparkle and a ring where a ship arrives from or leaves into hyperspace.
+func jump_flash(pos: Vector3, radius: float, color := Color(0.5, 0.8, 1.0)) -> void:
+	flash(pos, radius * 6.0, color, 0.5, 1.0)
+	ring(pos, radius * 9.0, color, 0.8, 0.6)
+	for i in int(14 * detail):
+		var d := _rand_dir()
+		puff(STAR, pos + d * radius, d * radius * 1.5, _rng.randf_range(0.5, 1.1), radius * 0.8, radius * 0.2, color, 0.9, 1.0)
+	light(pos, color, 3.0, radius * 10.0 + 40.0, 0.6)
+
+
+## Number of live particles (for tests and budgets).
+func live_count() -> int:
+	return _pp.size() + _sp.size() + _beams.size() + _later.size()
+
+
+# ------------------------------------------------------------------ per frame
+
+func _process(delta: float) -> void:
+	if _headless:
+		return
+	var dt := delta if fixed_delta <= 0.0 else fixed_delta
+	if world != null and world.get("paused") == true:
+		dt = 0.0
+	# delayed bursts
+	var li := _later.size() - 1
+	while li >= 0:
+		var e: Dictionary = _later[li]
+		e["t"] -= dt
+		if e["t"] <= 0.0:
+			_burst(e["pos"], e["r"], e["race"], e["drift"], e.has("final"))
+			_later.remove_at(li)
+		li -= 1
+	_step_puffs(dt)
+	_step_streaks(dt)
+	_step_beams(dt)
+	for i in MAX_LIGHTS:
+		if _light_t[i] > 0.0:
+			_light_t[i] -= dt
+			if _light_t[i] <= 0.0:
+				_lights[i].visible = false
+			else:
+				_lights[i].light_energy = _light_e[i] * _light_t[i]
+
+
+func _step_puffs(dt: float) -> void:
+	var i := 0
+	var n := _pp.size()
+	while i < n:
+		var age := _pa[i] + dt
+		if age >= _pl[i]:
+			n -= 1
+			_pp[i] = _pp[n]; _pv[i] = _pv[n]; _pa[i] = _pa[n]; _pl[i] = _pl[n]
+			_ps0[i] = _ps0[n]; _ps1[i] = _ps1[n]; _pc[i] = _pc[n]; _pcd[i] = _pcd[n]; _pdrag[i] = _pdrag[n]
+			continue
+		_pa[i] = age
+		var v := _pv[i]
+		if _pdrag[i] > 0.0:
+			v *= maxf(0.0, 1.0 - _pdrag[i] * dt)
+			_pv[i] = v
+		var p := _pp[i] + v * dt
+		_pp[i] = p
+		var t := age / _pl[i]
+		var s := lerpf(_ps0[i], _ps1[i], 1.0 - (1.0 - t) * (1.0 - t))
+		_puff_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), p))
+		var c := _pc[i]
+		c.a = t
+		_puff_mm.set_instance_color(i, c)
+		_puff_mm.set_instance_custom_data(i, _pcd[i])
+		i += 1
+	if n != _pp.size():
+		_pp.resize(n); _pv.resize(n); _pa.resize(n); _pl.resize(n)
+		_ps0.resize(n); _ps1.resize(n); _pc.resize(n); _pcd.resize(n); _pdrag.resize(n)
+	_puff_mm.visible_instance_count = n
+
+
+func _step_streaks(dt: float) -> void:
+	var k := 0
+	# projectiles from the sim
+	if world != null and is_instance_valid(world) and world.get("shots") != null:
+		var shots: Node = world.shots
+		var list: Array = shots.list
+		var count := mini(list.size(), MAX_STREAKS - 1600)
+		for j in count:
+			var s: Dictionary = list[j]
+			var v: Vector3 = s["v"]
+			var p: Vector3 = s["p"]
+			var w: Dictionary = s["w"]
+			var col: Color = SD2Shots.color_of(w) * 0.5
+			var kind: String = w.get("kind", "gun")
+			var sp := v.length()
+			var dir := v / maxf(sp, 0.001)
+			var width := 0.9
+			var length := clampf(sp * 0.04, 6.0, 26.0)
+			if kind == "missile":
+				width = 1.7
+				length = 9.0
+				# exhaust glow trail
+				var ft: float = s.get("fx_t", 0.0) - dt
+				if ft <= 0.0:
+					ft = 0.045
+					puff(GLOW, p - dir * 3.0, -dir * 6.0, 0.55, 2.6, 0.6, Color(col.r * 0.5, col.g * 0.5, col.b * 0.5), 0.9)
+				s["fx_t"] = ft
+			elif kind == "flak":
+				width = 0.7
+				length = 7.0
+			elif float(w.get("damage", 1.0)) > 30.0:
+				width = 1.5
+				length = clampf(sp * 0.05, 10.0, 30.0)
+			# head at p, tail behind: the quad is centred, so shift back half a length
+			var basis := Basis(Vector3(width, 0, 0), Vector3(0, 1, 0), dir * length)
+			_streak_mm.set_instance_transform(k, Transform3D(basis, p - dir * length * 0.5))
+			col.a = 1.0
+			_streak_mm.set_instance_color(k, col)
+			k += 1
+	# sparks
+	var i := 0
+	var n := _sp.size()
+	while i < n:
+		var age := _sa[i] + dt
+		if age >= _sl[i]:
+			n -= 1
+			_sp[i] = _sp[n]; _sv[i] = _sv[n]; _sa[i] = _sa[n]; _sl[i] = _sl[n]; _sw[i] = _sw[n]; _sc[i] = _sc[n]
+			continue
+		_sa[i] = age
+		var v2 := _sv[i] * maxf(0.0, 1.0 - 1.1 * dt)
+		_sv[i] = v2
+		var p2 := _sp[i] + v2 * dt
+		_sp[i] = p2
+		var sp2 := v2.length()
+		var dir2 := v2 / maxf(sp2, 0.001)
+		var len2 := maxf(sp2 * 0.07, _sw[i] * 1.5)
+		var b2 := Basis(Vector3(_sw[i], 0, 0), Vector3(0, 1, 0), dir2 * len2)
+		_streak_mm.set_instance_transform(k, Transform3D(b2, p2 - dir2 * len2 * 0.5))
+		var c := _sc[i]
+		var f := 1.0 - age / _sl[i]
+		c.a = f * f
+		_streak_mm.set_instance_color(k, c)
+		k += 1
+		i += 1
+	if n != _sp.size():
+		_sp.resize(n); _sv.resize(n); _sa.resize(n); _sl.resize(n); _sw.resize(n); _sc.resize(n)
+	_streak_mm.visible_instance_count = k
+
+
+func _put_beam(k: int, a: Vector3, b: Vector3, width: float, col: Color, fade: float, kind: int, seed_v: float) -> void:
+	var axis := b - a
+	if axis.length_squared() < 0.0001:
+		axis = Vector3(0, 0, 0.01)
+	_beam_mm.set_instance_transform(k, Transform3D(Basis(Vector3(width, 0, 0), Vector3(0, 1, 0), axis), a))
+	col.a = fade
+	_beam_mm.set_instance_color(k, col)
+	_beam_mm.set_instance_custom_data(k, Color(seed_v, float(kind), 0, 0))
+
+
+func _step_beams(dt: float) -> void:
+	var k := 0
+	if world != null and is_instance_valid(world) and world.get("shots") != null:
+		for bm: Dictionary in world.shots.beams:
+			if k >= MAX_BEAMS:
+				break
+			var w: Dictionary = bm["w"]
+			var ion: bool = w.get("kind", "beam") == "ion"
+			var total: float = w.get("beam_time", 0.35)
+			var fade := clampf(float(bm["life"]) / maxf(total, 0.01), 0.0, 1.0)
+			var col: Color = SD2Shots.color_of(w)
+			col = Color(minf(col.r, 1.2), minf(col.g, 1.2), minf(col.b, 1.5))
+			var a: Vector3 = bm["a"]
+			var b: Vector3 = bm["b"]
+			_put_beam(k, a, b, 9.0 if ion else 3.2, col, sqrt(fade), BEAM_ION if ion else BEAM_LASER, a.x * 0.13 + a.z * 0.07)
+			k += 1
+	var i := _beams.size() - 1
+	while i >= 0:
+		var e: Dictionary = _beams[i]
+		e["life"] -= dt
+		if e["life"] <= 0.0:
+			_beams.remove_at(i)
+		elif k < MAX_BEAMS:
+			_put_beam(k, e["a"], e["b"], e["w"], e["c"], sqrt(float(e["life"]) / float(e["max"])), e["kind"], float(i) * 1.7)
+			k += 1
+		i -= 1
+	for key: Variant in _held.keys():
+		var h: Dictionary = _held[key]
+		h["seen"] -= 1
+		if h["seen"] <= 0:
+			_held.erase(key)
+		elif k < MAX_BEAMS:
+			_put_beam(k, h["a"], h["b"], h["w"], h["c"], 1.0, h["kind"], float(hash(key) % 100))
+			k += 1
+	_beam_mm.visible_instance_count = k

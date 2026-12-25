@@ -1,0 +1,95 @@
+## Art checks: every ship in the manifest loads, has engines and stays inside its triangle budget;
+## the model factory resolves every unit def; effects run without a display.
+extends SD2Test
+
+const TRI_BUDGET := {"fighter": 2500, "default": 20000}
+
+
+func run() -> void:
+	var man := SD2ShipModel.manifest()
+	check(man.size() >= 23, "manifest lists the ship meshes (%d)" % man.size())
+	var solborn := SD2ShipModel.classes("solborn")
+	for need in ["mothership", "scout", "interceptor", "bomber", "corvette", "frigate", "destroyer", "collector",
+			"carrier", "cruiser", "battleship", "refinery", "research", "repair", "salvager", "probe"]:
+		check(solborn.has(need), "solborn has a %s mesh" % need)
+	var bad_files := 0
+	var no_engine := 0
+	var fat := 0
+	for key: String in man.keys():
+		var e: Dictionary = man[key]
+		if not ResourceLoader.exists(SD2ShipModel.SHIP_DIR + key + ".glb"):
+			bad_files += 1
+		var hp: Dictionary = e.get("hardpoints", {})
+		if not hp.has("engine") and e.get("role", "") != "structure":
+			no_engine += 1
+			print("    no engine: ", key)
+		var budget: int = TRI_BUDGET["fighter"] if e.get("role", "") == "strike" else TRI_BUDGET["default"]
+		if int(e.get("tris", 0)) > budget:
+			fat += 1
+			print("    over budget: ", key, " ", e.get("tris"))
+	check(bad_files == 0, "every manifest entry has its .glb")
+	check(no_engine == 0, "every ship has engine hardpoints")
+	check(fat == 0, "every ship is inside its triangle budget")
+
+	# a real model, built without a display
+	var m := SD2ShipModel.create("solborn", "frigate", Color(1, 0, 0), 2)
+	add_child(m)
+	check(m.mesh != null and m.mesh.mesh != null, "frigate mesh instantiates")
+	check(m.hardpoints("engine").size() >= 2, "frigate has engine nodes")
+	check(m.hardpoints("turret").size() >= 2, "frigate has turret nodes")
+	m.fit_radius(18.0)
+	var longest: float = maxf(m.data["length"], m.data["width"]) * m.scale.x
+	check(absf(longest - 36.0) < 0.5, "fit_radius scales the hull to the unit's diameter")
+	m.thrust = 1.0
+	m.damage = 0.5
+	m.hit_flash()
+	m.shield_hit(Vector3(10, 0, 0))
+	m.play_wipe(0.5, true)
+	check(m.shield != null, "shield shell is created on the first hit")
+	m.queue_free()
+
+	var fxm: Node = Game.modules.get("fx")
+	check(fxm != null, "fx module is loaded")
+	if fxm == null:
+		return
+	check(fxm.model_for("solborn", "heavy_cruiser", "capital") == ["solborn", "cruiser"], "model hint 'heavy_cruiser' -> cruiser")
+	check(fxm.model_for("solborn", "battlecruiser", "capital")[1] == "battlecruiser", "longest alias wins")
+	check(fxm.model_for("solborn", "mystery", "frigate")[1] == "frigate", "unknown hint falls back by class")
+	check(fxm.model_for("pirate", "bomber", "fighter") == ["pirate", "bomber"], "pirates reuse solborn hulls")
+	for race in ["ephyri", "skethra"]:
+		var pick: Array = fxm.model_for(race, "mothership", "mothership")
+		check(SD2ShipModel.has_ship(SD2ShipModel.mesh_faction(pick[0]), pick[1]), "%s mothership resolves to a mesh" % race)
+
+	# real models in a headless world
+	fxm.force_models = true
+	var w := start("sandbox", {"targets": true})
+	var built := 0
+	for u in w.units:
+		if u.model is SD2ShipModel and (u.model as SD2ShipModel).mesh != null:
+			built += 1
+	check(built == w.units.size() and built > 0, "every unit got a ship model (%d of %d)" % [built, w.units.size()])
+	check(fxm.fx != null, "an effects node exists for the world")
+	var rocks := 0
+	for r in w.resources:
+		if r.model is MeshInstance3D:
+			rocks += 1
+	check(rocks == w.resources.size() and rocks > 0, "every resource got an asteroid model")
+	# effects are safe to call with no display
+	fxm.fx.explosion(Vector3.ZERO, 20.0, "solborn")
+	fxm.fx.impact(Vector3.ZERO, "missile", Color.WHITE)
+	fxm.fx.beam(Vector3.ZERO, Vector3(10, 0, 0), 1.0, Color.WHITE)
+	fxm.hold_beam("t", Vector3.ZERO, Vector3(5, 0, 0), "mining")
+	var ms := w.mothership(Game.player_team_id)
+	fxm.jump_out(ms)
+	fxm.jump_in(ms)
+	fxm.shield_hit(ms, ms.pos + Vector3(50, 0, 0))
+	advance(w, 3.0)
+	await get_tree().process_frame
+	check(true, "effects calls survive headless")
+	var field := SD2Asteroid.field(Vector3.ZERO, Vector3(100, 20, 100), 50, 1.0, 6.0, 3)
+	var n := 0
+	for c in field.get_children():
+		n += (c as MultiMeshInstance3D).multimesh.instance_count
+	check(n == 50, "asteroid field places every rock")
+	field.free()
+	fxm.force_models = false
