@@ -79,6 +79,33 @@ static func reset() -> void:
 	save_state()
 
 
+## Stars for a win: one for the win, a second with every bonus objective
+## done, a third for doing that on the hardest setting.
+static func stars_for(level: int, bonus: int, bonus_of: int) -> int:
+	var all := bonus >= bonus_of
+	return 1 + (1 if all else 0) + (1 if all and level >= DIFFICULTIES.size() - 1 else 0)
+
+
+## Keeps the best result on a mission (more stars, then the quicker win)
+## and returns this one: {stars, difficulty, bonus, bonus_of, time}.
+static func record_result(id: String, level: int, bonus: int, bonus_of: int, time: float) -> Dictionary:
+	var s := load_state()
+	if not (s.get("record") is Dictionary):
+		s["record"] = {}
+	var res := {"stars": stars_for(level, bonus, bonus_of), "difficulty": level, "bonus": bonus, "bonus_of": bonus_of, "time": snappedf(time, 1.0)}
+	var old: Dictionary = s["record"].get(id, {})
+	if old.is_empty() or res.stars > int(old.get("stars", 0)) or (res.stars == int(old.get("stars", 0)) and res.time < float(old.get("time", 0.0))):
+		s["record"][id] = res
+		save_state()
+	return res
+
+
+## The best result on a mission, {} when there is none.
+static func result(id: String) -> Dictionary:
+	var rec = load_state().get("record")
+	return rec.get(id, {}) if rec is Dictionary else {}
+
+
 static func difficulty() -> int:
 	return clampi(int(load_state().get("difficulty", 1)), 0, DIFFICULTIES.size() - 1)
 

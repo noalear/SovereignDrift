@@ -248,6 +248,12 @@ func _settings(mod: SD2UIModule, w: SD2World) -> void:
 	var hints: SD2Hints = ui.hints
 	hints.show_hint("build")
 	check(hints.current == "build" and hints._toast.visible and SD2Settings.hint_seen("build"), "a hint shows under the top bar")
+	check(is_equal_approx(hints.toast_y(40.0), 54.0), "a hint sits under the top bar")
+	ui.open_screen("research")
+	await _frames(3)
+	check(hints.toast_y(40.0) > hints.size.y * 0.8 and hints._toast.position.y > hints.size.y * 0.8, "and under the window when a screen is open")
+	ui.close_screen()
+	await _frames(12)
 	hints._age = SD2Hints.SHOW_TIME
 	await _frames(2)
 	hints.show_hint("build")
