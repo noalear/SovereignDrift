@@ -426,7 +426,7 @@ func _muzzle_point(u: SD2Unit, kind: String, fallback: Vector3) -> Vector3:
 		return fallback
 	var turn: int = _muzzle_turn.get(u.uid, 0)
 	_muzzle_turn[u.uid] = turn + 1
-	return m.global_transform * (pts[turn % pts.size()] as Vector3)
+	return m.global_transform * m.muzzle_tip(kind, turn)
 
 
 ## Tell the drawing of the shot just fired to start at `at`. Only the picture moves: a round
