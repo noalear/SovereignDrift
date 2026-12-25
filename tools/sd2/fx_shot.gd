@@ -126,6 +126,8 @@ func _run() -> void:
 		await _resources()
 	if _want("battle"):
 		await _battle()
+	if _want("play"):
+		await _play()
 	if _want("racefire"):
 		await _battle("racefire", "ephyri", "skethra")
 
@@ -353,6 +355,36 @@ func _jump() -> void:
 	fx.jump_flash(a.position + Vector3(-22, 0, -22), 10.0)
 	await frames(22)
 	await snap("jump")
+
+
+## The opening of a real skirmish as each of the other two peoples, on two more maps: the
+## mothership close up, then the whole base from the default camera.
+func _play() -> void:
+	if stage != null:
+		stage.queue_free()
+		stage = null
+	for pick: Array in [["ephyri", "belt"], ["skethra", "deep"], ["solborn", "triad"]]:
+		var w := Game.start("skirmish", {"seed": 7, "force_view": true, "race": pick[0], "map": pick[1]})
+		w.auto_step = false
+		Game.reveal_all = false
+		for i in int(8.0 / STEP):
+			w.step(STEP)
+		var ms := w.mothership(Game.player_team_id)
+		var c := Game.camera
+		c.jump_to(ms.pos, 240.0)
+		c.yaw = 0.9
+		c.pitch = 0.35
+		c.from_dict(c.to_dict())
+		await frames(3)
+		await snap("play_%s_close" % pick[0])
+		for i in int(50.0 / STEP):
+			w.step(STEP)
+		c.jump_to(ms.pos, 620.0)
+		c.yaw = 0.6
+		c.pitch = 0.55
+		c.from_dict(c.to_dict())
+		await frames(3)
+		await snap("play_%s_wide" % pick[0])
 
 
 ## A running fight filmed from four angles. With races given, the two sides are re-raced first,
