@@ -86,6 +86,17 @@ const COMMON := [
 ## The narrator's storyboards.  One animatic plays before each mission
 ## (and anim_13 after the last).  Each shot: [line id, text, scene, pan].
 ## scene names a sketch in SD2Animatic; pan is [from zoom, to zoom, drift x, drift y].
+## Why a mission was lost, for the end screen, by the line that says so.
+const LOSS_REASONS := {
+	"cmd_sovereign_lost": "the Sovereign was destroyed",
+	"m02_fail": "four arks were lost",
+	"m05_fail": "the tide ship was destroyed",
+	"m07_fail": "three Unspun broods were destroyed",
+	"m11_fail": "the bloom ship was destroyed",
+	"m12_fail": "the Loom drank Aurelia's sun before the thread was cut",
+}
+
+
 const ANIMATICS := {
 	"anim_01": {"title": "Hammerfall", "shots": [
 		["anim_01_1", "Eleven years ago, in the last hour of the Frontier War, the flagship of the Skethra overlord fell burning into the Sun. The Solborn called it victory, and went home.", "hammer_fall", [1.0, 1.15, 0.0, 0.04]],

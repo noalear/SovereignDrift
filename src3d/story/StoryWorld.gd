@@ -29,6 +29,8 @@ var hazards := {}
 var events: Array = []       # custom events since the last pop
 var log: Array = []          # what the story asked for, for the tests
 var cinematic := false
+## why the mission was lost, in a few plain words for the end screen
+var end_reason := ""
 var dragged := 0
 
 
