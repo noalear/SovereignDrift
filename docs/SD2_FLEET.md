@@ -164,7 +164,7 @@ stepped by the scenario. It uses the same calls as the player.
   frigates and capital ships that come near their mothership; the hard one
   also takes them in front of its own attack.
 - **Difficulty** (scenario option `difficulty`, 0 to 2): thinks every 3.5,
-  2.5 or 1.2 seconds, mines at 70%, 90% or 120%, grows to 5, 7 or 10
+  2.5 or 1.2 seconds, mines at 70%, 80% or 120%, grows to 5, 6 or 10
   collectors, first raid at about 5.5, 3 or 1.5 minutes, first probe at about
   7, 5 or 3 minutes. A raiding party turns for home when the guns near it or
   its prey are worth more than 2.2 times (normal) or 1 times (hard) its own
@@ -175,12 +175,16 @@ stepped by the scenario. It uses the same calls as the player.
   off. Easy and normal commanders that share a side each run a smaller
   economy (78% of the mining rate and collectors with one ally, 68% with
   more) and size up only the side they are about to attack.
-  Normal is meant to lose to an attentive new player. With a hard commander
-  standing in for the player (`fleet_soak --player-difficulty=2`), it beat
-  one normal enemy in 9 headless matches of 9 across the five maps, in 16 to
-  25 minutes. Against two normal enemies it won 1, lost 1 and was far ahead
-  in 3 that were still going at 30 minutes. Hard plays level and a little
-  richer.
+  Before a wave it counts the target's mothership guns as part of the fleet
+  it must match.
+  Normal is meant to lose to an attentive new player. It was judged with a
+  commander standing in for the player at a person's plain mining rate
+  (`fleet_soak --player-difficulty=2 --player-income=1.0`), no human
+  play-test. A hard-thinking stand-in beat one normal enemy in 5 headless
+  matches of 5, one per map, in 17 to 23 minutes; a normal-thinking one won 3
+  of 3 and beat an easy enemy in the one match run. Against two normal
+  enemies the hard-thinking stand-in lost the one match run (Triad, 18
+  minutes): two enemies are still a hard fight. Hard plays level and richer.
 
 Its saved state is the plain record `team.data["fleet_ai"]`.
 
