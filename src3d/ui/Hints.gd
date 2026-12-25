@@ -18,8 +18,8 @@ const HINTS := {
 	"research": {"on": "screen:research", "text": "Pick a project and press Enter. You can line up several: they run one after another."},
 	"fleet": {"on": "screen:fleet", "text": "Tick ships here to select them. Double-click one to fly the camera to it."},
 	"sensors": {"on": "sensors_on", "text": "You can select and give orders in the sensors view. {sd2_sensors} drops back to where you were."},
-	"harvest": {"on": "built:collector", "text": "{sd2_select_idle} finds a support ship with nothing to do. {sd2_order_harvest} sends collectors to the nearest field."},
-	"attacked": {"on": "alert:under_attack", "text": "{sd2_last_alert} jumps the camera to the last alert."},
+	"harvest": {"on": "built:collector", "text": "{sd2_order_harvest} sends collectors to the nearest field. The amber count in the top bar is support ships with nothing to do: click it, or press {sd2_select_idle}, to find them."},
+	"attacked": {"on": "alert:under_attack", "text": "{sd2_last_alert} jumps the camera to the last alert. The arrow at the edge of the screen points at it: click it to fly there."},
 	"stance": {"on": "order:attack", "after": 2.0, "text": "Tactics change how ships fight: {sd2_stance_aggressive} chases what it sees, {sd2_stance_neutral} returns fire and keeps formation, {sd2_stance_passive} never fires."},
 }
 
