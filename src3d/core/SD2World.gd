@@ -211,7 +211,7 @@ func nearest_enemy(u: SD2Unit, reach: float) -> SD2Unit:
 	var prefers: Array = u.def.get("prefers", [])
 	var fussy := not prefers.is_empty()
 	for e in _enemies[u.team_id]:
-		if e.untargetable or not e.alive:
+		if e.untargetable or e.in_hyperspace or not e.alive:
 			continue
 		var r: float = e.radius
 		var d: float = p.distance_squared_to(e.pos) - r * r
@@ -274,6 +274,8 @@ func units_in_sphere(center: Vector3, r: float, team_id := -1) -> Array:
 ## A gentle push away from overlapping neighbours.
 func separation(u: SD2Unit) -> Vector3:
 	var push := Vector3.ZERO
+	if u.in_hyperspace:
+		return push
 	var c := Vector3i((u.pos / CELL).floor())
 	var span := 1 if u.radius < CELL else int(ceil(u.radius / CELL))
 	for dx in range(-span, span + 1):
@@ -283,7 +285,7 @@ func separation(u: SD2Unit) -> Vector3:
 				if cell == null:
 					continue
 				for o in cell:
-					if o == u:
+					if o == u or o.in_hyperspace:
 						continue
 					var away: Vector3 = u.pos - o.pos
 					var need: float = (u.radius + o.radius) * 1.15
@@ -493,7 +495,9 @@ func _update_visibility() -> void:
 			mine.append_array(_by_team[t])
 	var reveal: bool = Game.reveal_all
 	for u in units:
-		if not hostile(u.team_id, pid):
+		if u.in_hyperspace:
+			u.seen = false
+		elif not hostile(u.team_id, pid):
 			u.seen = true
 		elif u.untargetable:
 			u.seen = false

@@ -9,7 +9,7 @@
 ##         focuses a ship, Ctrl+drag attacks everything hostile in the box,
 ##         Alt+right click sets the rally point of selected builders.
 ## Keys:   M move disc (Shift = height, click to confirm), A attack-move,
-##         G guard, S stop, F focus, Home mothership, Space sensors view,
+##         G guard, J hyperspace jump, S stop, F focus, Home mothership, Space sensors view,
 ##         Tab formation, F2/F3/F4 stance, Ctrl+0-9 set group, 0-9 select
 ##         (twice = focus), Ctrl+A all warships, Backspace jump to the last
 ##         alert, F5 quick save, F9 quick load, P pause, arrows pan,
@@ -473,6 +473,10 @@ func _mode_click(at: Vector2, shift: bool) -> void:
 			var g := pick_unit(at)
 			if g != null and not world.hostile(g.team_id, player_id()):
 				SD2Orders.guard(us, g, shift)
+		"hyperspace":
+			var hp = _ground(at)
+			if hp != null:
+				SD2Hyperspace.jump(us, hp, shift)
 		_:
 			var params := mode_params.duplicate()
 			var tu := pick_unit(at)
@@ -549,6 +553,8 @@ func _key(ev: InputEventKey) -> void:
 				begin_mode("attack_move")
 		KEY_G:
 			begin_mode("guard")
+		KEY_J:
+			begin_mode("hyperspace")
 		KEY_S:
 			order_stop()
 		KEY_F:

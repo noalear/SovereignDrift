@@ -82,6 +82,7 @@ API between you.
 | `menu_factory` | `func() -> Node` title screen; it calls `Game.start()` | UI | straight into a skirmish |
 | `build_filters` (Array) | `func(team, def_id, builder) -> String` ("" = allowed) | fleet (tech) | none |
 | `build_speed_mods` (Array) | `func(team, builder) -> float` | fleet | 1.0 |
+| `jump_filters` (Array) | `func(unit, dest) -> String` ("" = may hyperspace) | fleet, story | none |
 | `Game.register_scenario(id, script_path)` | script extends `SD2Scenario` | story | `skirmish`, `sandbox` |
 
 The model the factory returns is added as a child of the unit; the unit node
@@ -177,6 +178,47 @@ When there is no `ui` module, core shows `SD2DebugHUD`. Once
 - `SD2Overlay` (Control under a CanvasLayer at layer 0): selection brackets,
   hull bars, box-select, order lines, sensors blips. Put UI layers above 0.
 
+## Core systems added since the skeleton
+
+- **Sim clock for modules**: `Bus.sim_tick(world, dt)` at the end of every
+  `SD2World.step` (it runs inside `SD2Test.advance`).
+- **Hidden and captured ships**: `unit.untargetable` (skipped by scans and
+  guns, unseen by hostile sides), `world.set_unit_team(unit, team_id)`
+  (emits `Bus.unit_captured`).
+- **Veterancy**: `unit.xp`, `unit.rank` (0..3, `SD2Unit.RANK_NAMES`),
+  `unit.gain_xp(x)`, `unit.set_rank(r)`, `Bus.unit_promoted(unit, rank)`.
+  A kill gives xp equal to the victim's cost; each rank is +12% hull and
+  +10% damage.
+- **A fleet that persists between missions**: `world.fleet_snapshot(team_id)`
+  (plain JSON-safe array) and `world.spawn_fleet(snapshot, team_id, at, facing)`.
+- **Hyperspace** (`SD2Hyperspace`): units whose def lists the ability
+  `"hyperspace"` can jump: `SD2Hyperspace.jump(units, dest)`,
+  `can_jump(unit, dest) -> String`, `cost(unit, dest)`, `cooldown_left(unit)`.
+  Key `J`, or `Game.input.begin_mode("hyperspace")`. Signals:
+  `Bus.hyperspace_charge(unit, dest)` (3.5 s before it leaves),
+  `Bus.hyperspace_out(unit, from_pos, dest)`, `Bus.hyperspace_in(unit, pos)`,
+  `Bus.hyperspace_aborted(unit)`. While `unit.in_hyperspace` the ship is
+  hidden, cannot be hit and takes no orders. Core only pings the overlay;
+  the tunnel effect and sound belong to the fx and audio modules.
+- **Skirmish setup**: `SD2Skirmish.MAPS`, `MAP_ORDER`, `DIFFICULTIES`,
+  `FLEETS`; `Game.start("skirmish", {map, enemies, difficulty, fleet, race, ru})`.
+- **Alerts**: core sends under-attack alerts through `Bus.notify(text, kind, pos)`;
+  `Game.last_event_pos`; Backspace jumps there. `Game.overlay.ping(pos, color)`
+  draws a closing ring on a point in space.
+- **Input extras**: rally points (`Game.input.set_rally(pos)`, Alt+right
+  click), Ctrl+drag box attack, Alt+click focus, Ctrl+A all warships.
+- **Camera extras**: `camera.swing(yaw, pitch, dist)`, `camera.footprint(y)`.
+- **Tuning**: `Game.damage_scale` on every weapon hit; a def may list
+  `"prefers": [classes]`; `Game.autosave_every` (sim seconds, slot `autosave`).
+- **Tools** (windowed or headless helpers, `-- --sd2-tool=<name>` runs
+  `tools/sd2/<name>.gd`): `battle` times a matchup
+  (`--a=bomber:8 --b=frigate:2`), `shot` takes screenshots under software
+  Vulkan (`apt-get install mesa-vulkan-drivers`, then
+  `xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan -- --sd2-tool=shot --out=/tmp/sd2shots`).
+- **Static vars that hold Callables or Resources** must be cleared before
+  exit or Godot crashes on shutdown (`Game._exit_tree` does this for core's;
+  do the same in your module's `_exit_tree`).
+
 ## Bus signals
 
 See `src3d/core/Bus.gd` for the full list with comments. The main ones:
@@ -226,6 +268,7 @@ through space; Shift queues waypoints). Right drag orbits, middle drag pans
 (Shift + middle drag raises), wheel zooms, arrow keys or screen edge pan.
 `M` movement disc (move the mouse for range, hold Shift for height, click to
 go), `A` attack-move, `G` guard, `S` stop, `F` focus, `Home` mothership,
+`J` hyperspace jump, `Backspace` jump to the last alert, `Ctrl+A` all warships,
 `Space` sensors view, `Tab` formation, `F2/F3/F4` passive/neutral/aggressive,
 `Ctrl+0..9` set group, `0..9` select (twice to focus), `F5`/`F9` quick save
 and load, `P` pause, `+`/`-` game speed. Free keys for the UI and fleet

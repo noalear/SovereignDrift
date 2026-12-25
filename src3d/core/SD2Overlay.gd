@@ -13,14 +13,51 @@ var color_select := Color(0.45, 1.0, 0.6)
 var color_enemy := Color(1.0, 0.35, 0.3)
 var show_order_lines := true
 var show_all_bars := false
+var show_pings := true
+## Each: {pos: Vector3, t: seconds left, color}
+var pings: Array = []
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Bus.order_issued.connect(_on_order)
+	Bus.notify.connect(_on_notify)
+	Bus.hyperspace_out.connect(func(_u, from, _dest): ping(from, Color(0.6, 0.8, 1.0), 1.2))
+	Bus.hyperspace_in.connect(func(u, at):
+		if u.seen:
+			ping(at, Color(0.6, 0.8, 1.0), 1.2))
 
 
-func _process(_delta: float) -> void:
+func _on_order(units: Array, order: Dictionary) -> void:
+	if units.is_empty() or not SD2Unit.ok(units[0]) or units[0].team_id != Game.player_team_id:
+		return
+	var pc := _order_point(order)
+	if pc[0] != null:
+		var c: Color = pc[1]
+		c.a = 1.0
+		ping(pc[0], c)
+
+
+func _on_notify(_text, kind, pos) -> void:
+	if pos is Vector3 and (kind == "bad" or kind == "warn"):
+		ping(pos, Color(1.0, 0.3, 0.2), 2.5)
+
+
+## A ring that closes on a point in space: "the order went here".
+func ping(at: Vector3, c: Color, secs := 0.7) -> void:
+	pings.append({"pos": at, "t": secs, "full": secs, "color": c})
+	if pings.size() > 24:
+		pings.pop_front()
+
+
+func _process(delta: float) -> void:
+	var i := pings.size() - 1
+	while i >= 0:
+		pings[i]["t"] -= delta
+		if pings[i]["t"] <= 0.0:
+			pings.remove_at(i)
+		i -= 1
 	queue_redraw()
 
 
@@ -64,6 +101,17 @@ func _draw() -> void:
 			draw_string(ThemeDB.fallback_font, p + Vector2(r + 6.0, -r), str(u.group), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color_select)
 		if show_order_lines and u.selected and not hostile and not u.orders.is_empty():
 			_order_line(u, p)
+	if show_pings:
+		for pg in pings:
+			if camera.is_position_behind(pg["pos"]):
+				continue
+			var q := camera.unproject_position(pg["pos"])
+			var f: float = clampf(float(pg["t"]) / float(pg["full"]), 0.0, 1.0)
+			var pc: Color = pg["color"]
+			pc.a = f
+			draw_arc(q, 6.0 + 26.0 * f, 0, TAU, 28, pc, 2.0)
+			draw_arc(q, 3.0, 0, TAU, 12, pc, 2.0)
+	_draw_hint(pid)
 	if input.box_active:
 		var rect := Rect2(input.box_from, input.box_to - input.box_from).abs()
 		draw_rect(rect, Color(0.4, 1.0, 0.6, 0.08))
@@ -83,6 +131,27 @@ func _draw() -> void:
 			if absf(input.disc_height) > 0.5:
 				txt += "   %s%d m" % ["+" if input.disc_height > 0 else "-", int(absf(input.disc_height) * 10.0)]
 			draw_string(ThemeDB.fallback_font, tp + Vector2(14, -8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
+
+
+## What a right click would do, shown on the thing under the cursor.
+func _draw_hint(pid: int) -> void:
+	if input.mode != "" or input.box_active or input.blocked:
+		return
+	var h := input.hover
+	if not SD2Unit.ok(h) or not h.seen or camera.is_position_behind(h.pos):
+		return
+	if input.commandable().is_empty():
+		return
+	var p := camera.unproject_position(h.pos)
+	var r := maxf(_px(h.radius, h.pos), 9.0) + 9.0
+	if world.hostile(h.team_id, pid):
+		var c := Color(1.0, 0.3, 0.25, 0.9)
+		draw_arc(p, r, 0, TAU, 32, c, 1.5)
+		for a in [0.0, PI * 0.5, PI, PI * 1.5]:
+			var d := Vector2(cos(a), sin(a))
+			draw_line(p + d * (r - 5.0), p + d * (r + 6.0), c, 2.0)
+	elif not h.selected:
+		draw_arc(p, r, 0, TAU, 32, Color(0.4, 1.0, 0.6, 0.6), 1.5)
 
 
 func _brackets(p: Vector2, r: float, c: Color) -> void:

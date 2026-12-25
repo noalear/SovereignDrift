@@ -70,6 +70,8 @@ var frozen := false
 var damage_mult := 1.0
 ## Hidden from enemy guns, scans and eyes (docked, cloaked).  Module-owned.
 var untargetable := false
+## Between jump-out and jump-in: gone from the map, takes no orders.
+var in_hyperspace := false
 
 var _want_move := false
 var _want_pos := Vector3.ZERO
@@ -149,7 +151,7 @@ func order_type() -> String:
 
 
 func give_order(order: Dictionary, queued := false) -> void:
-	if not alive:
+	if not alive or in_hyperspace:
 		return
 	_post = Vector3.INF
 	_park_face = Vector3.ZERO
@@ -159,6 +161,8 @@ func give_order(order: Dictionary, queued := false) -> void:
 
 
 func clear_orders() -> void:
+	if in_hyperspace:
+		return
 	for o in orders:
 		_order_ended(o)
 	orders.clear()
@@ -211,7 +215,8 @@ func step(dt: float) -> void:
 		_scan()
 	if not frozen:
 		_run_orders(dt)
-		_integrate(dt)
+		if not in_hyperspace:
+			_integrate(dt)
 	if not build_queue.is_empty():
 		_build_tick(dt)
 
@@ -219,7 +224,7 @@ func step(dt: float) -> void:
 ## Second pass of the tick, after every unit has moved, so both sides aim
 ## at where the other really is.
 func step_fire(dt: float) -> void:
-	if alive and not frozen:
+	if alive and not frozen and not in_hyperspace:
 		_fire(dt)
 
 
@@ -247,7 +252,7 @@ func _run_orders(dt: float) -> void:
 				done = true    # waypoints: do not slow to a stop at each one
 		"attack":
 			var t: SD2Unit = o.get("target")
-			if not ok(t) or t.untargetable or not world.hostile(team_id, t.team_id):
+			if not ok(t) or t.untargetable or t.in_hyperspace or not world.hostile(team_id, t.team_id):
 				done = true
 			else:
 				_engage(t)
@@ -426,9 +431,9 @@ func _fire(dt: float) -> void:
 		var d: Dictionary = w["d"]
 		var reach: float = d.get("range", 100.0)
 		var t: SD2Unit = null
-		if ordered != null and _in_reach(ordered, reach, d):
+		if ordered != null and not ordered.in_hyperspace and _in_reach(ordered, reach, d):
 			t = ordered
-		elif stance != Stance.PASSIVE and ok(_auto) and not _auto.untargetable and _in_reach(_auto, reach, d):
+		elif stance != Stance.PASSIVE and ok(_auto) and not _auto.untargetable and not _auto.in_hyperspace and _in_reach(_auto, reach, d):
 			t = _auto
 		if t == null:
 			w["cd"] = 0.12
@@ -455,7 +460,7 @@ func _in_reach(t: SD2Unit, reach: float, d: Dictionary) -> bool:
 # -- damage -----------------------------------------------------------------
 
 func take_damage(amount: float, attacker: SD2Unit = null) -> void:
-	if not alive:
+	if not alive or in_hyperspace:
 		return
 	var dealt := maxf(amount - armor, amount * 0.15)
 	hp -= dealt
@@ -603,7 +608,7 @@ func to_dict() -> Dictionary:
 		"speed": speed, "orders": os, "stance": stance, "formation": formation,
 		"queue": build_queue.duplicate(true), "group": group, "kills": kills, "xp": xp, "rank": rank,
 		"rally": [rally.x, rally.y, rally.z] if rally != Vector3.INF else null,
-		"extra": extra, "frozen": frozen, "damage_mult": damage_mult, "untargetable": untargetable,
+		"extra": extra, "frozen": frozen, "damage_mult": damage_mult, "untargetable": untargetable, "in_hyperspace": in_hyperspace,
 		"max_hp": max_hp, "max_speed": max_speed,
 	}
 
@@ -627,5 +632,6 @@ func from_dict(d: Dictionary) -> void:
 	var r = d.get("rally")
 	if r is Array and r.size() == 3:
 		rally = Vector3(r[0], r[1], r[2])
+	in_hyperspace = bool(d.get("in_hyperspace", false))
 	# orders are resolved by the world once every unit exists
 	set_meta("saved_orders", d.get("orders", []))
