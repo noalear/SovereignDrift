@@ -11,6 +11,7 @@ func _ready() -> void:
 	var opts := {"view": false, "seed": 11, "enemies": 1}
 	var auto_player := true
 	var every := 60.0
+	var player_diff := -1    # skill of the commander playing your side (0..2), -1 = the scenario's
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scenario="): scenario = a.trim_prefix("--scenario=")
 		elif a.begins_with("--minutes="): minutes = float(a.trim_prefix("--minutes="))
@@ -19,6 +20,7 @@ func _ready() -> void:
 		elif a.begins_with("--difficulty="): opts["difficulty"] = int(a.trim_prefix("--difficulty="))
 		elif a.begins_with("--seed="): opts["seed"] = int(a.trim_prefix("--seed="))
 		elif a == "--idle-player": auto_player = false
+		elif a.begins_with("--player-difficulty="): player_diff = int(a.trim_prefix("--player-difficulty="))
 		elif a.begins_with("--every="): every = float(a.trim_prefix("--every="))
 	Game.test_mode = true
 	var w: SD2World = Game.start(scenario, opts)
@@ -35,6 +37,8 @@ func _ready() -> void:
 			b.world = w
 			pai = b
 		add_child(pai)
+		if player_diff >= 0 and pai.has_method("set_difficulty"):
+			pai.set_difficulty(player_diff)
 	var t0 := Time.get_ticks_msec()
 	var next_print := 0.0
 	var worst := 0
