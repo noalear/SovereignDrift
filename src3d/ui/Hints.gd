@@ -2,7 +2,7 @@
 ##
 ## Each hint is tied to something the player has just done or seen (a
 ## bridge event), is shown once ever, and comes up as a quiet line under
-## the top bar, above whatever screen is open.  The list is short on purpose: the tutorial teaches,
+## the top bar, or under the window when a screen is open.  The list is short on purpose: the tutorial teaches,
 ## these only catch the things people miss.  Off in Settings > Game.
 class_name SD2Hints
 extends Control
@@ -103,7 +103,7 @@ func _process(delta: float) -> void:
 			var wide := minf(_label.get_theme_font("font").get_string_size(_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _label.get_theme_font_size("font_size")).x + 4.0, minf(size.x - 200.0, 1100.0))
 			_label.custom_minimum_size.x = wide
 			_toast.size = Vector2.ZERO
-			_toast.position = Vector2(((size.x - _toast.size.x) * 0.5), 54.0).round()
+			_toast.position = Vector2((size.x - _toast.size.x) * 0.5, toast_y(_toast.get_combined_minimum_size().y)).round()
 	if _waiting.is_empty():
 		return
 	if not bool(SD2Settings.get_value("tutorial_hints")) or (ui.tutorial != null and is_instance_valid(ui.tutorial)) or not bool(bridge._ask("ui_hints_allowed", true)):
@@ -119,6 +119,14 @@ func _process(delta: float) -> void:
 			_waiting.remove_at(i)
 			show_hint(hid)
 			return
+
+
+## Where the tip sits: under the top bar, or under the open window when a
+## screen is up, so it never lies across a window's title.
+func toast_y(tall: float) -> float:
+	if ui != null and ui.screen != null and is_instance_valid(ui.screen):
+		return size.y - tall - 18.0
+	return 54.0
 
 
 func show_hint(hid: String) -> void:
