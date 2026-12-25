@@ -110,6 +110,11 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
   black cut-out in close-ups.
 - The interface fades a new game in over real time. A screenshot tool that steps the world
   by hand must wait about three real seconds first or it captures a dim frame.
+- Turning turrets: `solborn.turret()` gives the house and barrels a `pivot`; `sdkit` writes it
+  to a second UV set (u = x + 1000, v = y in Blender, which arrives in Godot as v = 1 - z).
+  `solborn_hull.gdshader` turns those vertices by the per-ship `aim` value;
+  `SD2ShipModel.aim_at()` / `aim_rest()` swing it and `FxModule` points it at `unit.target`.
+  A new turret-like part only needs a `pivot` to join in.
 - The core fires every weapon from one point on the nose. The art layer moves only what is
   drawn (`fx_off` on a round, `fx_a` on a beam); never write to the shot's real position.
 
@@ -118,7 +123,9 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
 - The Compatibility fallback works (exposure and nebula are lifted to match) but is plainer:
   little or no bloom under software OpenGL here.
 
-- Turrets are part of the hull mesh and do not turn to track (shots do leave from them).
+- Only Solborn-built hulls (Solborn and pirate) have turrets that turn. All turrets on a hull
+  share one yaw and there is no elevation, so a belly turret can point through its own hull
+  at a target above. Ephyri and Skethra weapons are orbs and thorns with no facing.
 - No hand-painted textures or normal maps; close-ups show procedural plating.
 - Seen only through a software renderer in the cloud, at about one frame a second. Motion,
   frame rate and the look on a real graphics card are unchecked.

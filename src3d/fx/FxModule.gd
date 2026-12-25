@@ -361,6 +361,12 @@ func _process(delta: float) -> void:
 			if absf(want - m.thrust) > 0.04:
 				m.thrust = lerpf(m.thrust, want, 0.5)
 			_sync_field(u)
+			# turrets follow whatever the guns are on, and swing home when there is nothing
+			if m.has_turrets():
+				if SD2Unit.ok(u.target):
+					m.aim_at(u.target.pos)
+				else:
+					m.aim_rest()
 			if u.seen and fx != null:
 				# caught in a web: silk flickers over the hull; held by a gravity well: motes fall inward
 				if float(u.extra.get("web_t", -1.0)) > world.time and randf() < 0.3:

@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform vec3 hull_color : source_color = vec3(0.60, 0.62, 0.66);
 uniform vec3 trim_color : source_color = vec3(0.43, 0.45, 0.50);
+instance uniform vec2 aim = vec2(1.0, 0.0);   // cos, sin of the turret yaw (0 = facing forward)
 uniform float self_light = 0.07;   // raised on the fallback renderer, which has little ambient
 uniform vec3 glow_color : source_color = vec3(0.55, 0.85, 1.0);
 uniform vec3 engine_color : source_color = vec3(0.45, 0.75, 1.0);
@@ -21,6 +22,14 @@ void vertex() {
 	v_nrm = NORMAL;
 	v_mat = UV.x * 8.0;
 	v_flex = UV.y;
+	// turret houses and barrels carry their pivot in the second UV set (u = x + 1000, v = 1 - z):
+	// turn them about the vertical axis. Plating stays put because v_pos keeps the rest pose.
+	if (UV2.x > 500.0) {
+		vec2 pv = vec2(UV2.x - 1000.0, UV2.y - 1.0);
+		vec2 d = VERTEX.xz - pv;
+		VERTEX.xz = pv + vec2(d.x * aim.x - d.y * aim.y, d.x * aim.y + d.y * aim.x);
+		NORMAL.xz = vec2(NORMAL.x * aim.x - NORMAL.z * aim.y, NORMAL.x * aim.y + NORMAL.z * aim.x);
+	}
 }
 
 // Hierarchical plating: big cells, some split into 2x2 or 4x4.

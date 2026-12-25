@@ -45,6 +45,11 @@ var mesh: MeshInstance3D
 ## This ship's own material copies, where the renderer has no room for per-mesh values (SD2Inst).
 var _own: Array = []
 var _muzzles: Dictionary = {}
+## Turret yaw in radians (0 = forward, positive = to starboard). Only Solborn-built hulls have
+## turrets that turn; the hull shader moves them.
+var aim_yaw := 0.0
+var _aim_want := 0.0
+const AIM_RATE := 1.6
 var team_color := Color(0.16, 0.45, 1.0): set = set_team_color
 ## 0 = drifting, 1 = full burn. Drives nozzle glow, plume length and radiators.
 var thrust := 0.35: set = set_thrust
@@ -498,10 +503,42 @@ func play_wipe(seconds: float, arriving: bool, glow := Color(0.4, 0.8, 1.0), fro
 	set_process(true)
 
 
+## True when this hull has turrets that can turn.
+func has_turrets() -> bool:
+	return mesh != null and mesh_faction(faction) == "solborn" and (data.get("hardpoints", {}) as Dictionary).has("turret")
+
+
+## Turns the turrets toward a world point (they swing round over a moment).
+func aim_at(world_point: Vector3) -> void:
+	if mesh == null:
+		return
+	var l := mesh.global_transform.affine_inverse() * world_point
+	if Vector2(l.x, l.z).length_squared() < 0.0001:
+		return
+	_aim(atan2(l.x, -l.z))
+
+
+## Turrets swing back to face forward.
+func aim_rest() -> void:
+	_aim(0.0)
+
+
+func _aim(yaw: float) -> void:
+	_aim_want = yaw
+	if absf(angle_difference(aim_yaw, _aim_want)) > 0.004:
+		set_process(true)
+
+
 func _process(delta: float) -> void:
 	if SD2Fx.fixed_delta > 0.0:
 		delta = SD2Fx.fixed_delta
 	var busy := false
+	var off := angle_difference(aim_yaw, _aim_want)
+	if absf(off) > 0.004:
+		aim_yaw = wrapf(aim_yaw + clampf(off, -AIM_RATE * delta, AIM_RATE * delta), -PI, PI)
+		if mesh:
+			put("aim", Vector2(cos(aim_yaw), sin(aim_yaw)))
+		busy = true
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 5.0)
 		if mesh:
