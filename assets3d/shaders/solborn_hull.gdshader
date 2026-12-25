@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform vec3 hull_color : source_color = vec3(0.60, 0.62, 0.66);
 uniform vec3 trim_color : source_color = vec3(0.43, 0.45, 0.50);
+uniform float self_light = 0.07;   // raised on the fallback renderer, which has little ambient
 uniform vec3 glow_color : source_color = vec3(0.55, 0.85, 1.0);
 uniform vec3 engine_color : source_color = vec3(0.45, 0.75, 1.0);
 uniform vec3 window_color : source_color = vec3(1.0, 0.78, 0.42);
@@ -195,7 +196,7 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	emission += rim_color * fres * 0.22 * ao;
 	// a trace of self-light so the shadowed side keeps its plating
-	emission += albedo * 0.07 * ao;
+	emission += albedo * self_light * ao;
 	emission += vec3(1.0, 0.95, 0.9) * flash * 3.0;
 
 	apply_cloak(p, dot(NORMAL, VIEW), albedo, emission);

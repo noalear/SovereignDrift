@@ -377,6 +377,8 @@ func _play() -> void:
 		c.yaw = 0.9
 		c.pitch = 0.35
 		c.from_dict(c.to_dict())
+		# the interface fades the view in over real time, not game time: wait it out
+		await get_tree().create_timer(3.0).timeout
 		await frames(3)
 		await snap("play_%s_close" % pick[0])
 		for i in int(50.0 / STEP):

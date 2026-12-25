@@ -105,8 +105,11 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
   holder node.
 - Static caches of resources must be cleared in `FxModule._exit_tree`.
 - Space has no bounce light, so `SD2SpaceEnv` adds an ambient floor in the fill colour and the
-  Solborn hull a trace of self-light. Without them the shadowed side of a hull is a black
-  cut-out in close-ups.
+  Solborn hull a trace of self-light (`self_light`, raised on the fallback renderer, where
+  the ambient floor does almost nothing). Without them the shadowed side of a hull is a
+  black cut-out in close-ups.
+- The interface fades a new game in over real time. A screenshot tool that steps the world
+  by hand must wait about three real seconds first or it captures a dim frame.
 - The core fires every weapon from one point on the nose. The art layer moves only what is
   drawn (`fx_off` on a round, `fx_a` on a beam); never write to the shot's real position.
 
