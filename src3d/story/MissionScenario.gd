@@ -13,6 +13,7 @@ extends SD2Scenario
 var mission: SD2Mission = null
 var story: SD2Story = null
 var adapter: SD2StoryWorldGame = null
+var hud: SD2StoryHud = null
 var _pending_state := {}
 
 
@@ -40,6 +41,7 @@ func resume(w: SD2World) -> void:
 	adapter.from_dict(_pending_state.get("world", {}))
 	story.from_dict(_pending_state.get("story", {}))
 	_push_objectives()
+	hud.sync()
 
 
 func _make(w: SD2World) -> void:
@@ -55,6 +57,9 @@ func _make(w: SD2World) -> void:
 	story.choice_offered.connect(_on_choice_offered)
 	story.choice_made.connect(_on_choice_made)
 	story.mission_ended.connect(_on_mission_ended)
+	hud = SD2StoryHud.new()
+	add_child(hud)
+	hud.bind(story)
 	var audio = Game.modules.get("audio")
 	if audio != null and audio.has_method("set_story_running"):
 		audio.set_story_running(true)

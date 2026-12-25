@@ -181,6 +181,10 @@ func _run_threads(delta: float) -> void:
 			i += 1
 			continue
 		th.said = false
+		if th.get("show", false) and world.animatic_busy():
+			i += 1
+			continue
+		th.erase("show")
 		var acts: Array = th.beat.get("do", [])
 		while th.wait <= 0.0 and not th.said and th.i < acts.size() and not over and pending_choice == "":
 			var a: Array = acts[th.i]
@@ -189,6 +193,13 @@ func _run_threads(delta: float) -> void:
 				th.wait = float(a[1])
 			elif a[0] == "wait_said":
 				th.said = comms != null and comms.busy()
+			elif a[0] == "animatic":
+				# a storyboard in the middle of a mission (the epilogue): the
+				# beat waits until it has played or been skipped
+				world.animatic(str(a[1]))
+				if world.animatic_busy():
+					th["show"] = true
+					break
 			else:
 				_act(a)
 		if th.i >= acts.size() and th.wait <= 0.0 and not th.said:
