@@ -43,6 +43,19 @@ func run() -> void:
 				silent.append(id)
 		check(silent.is_empty(), "every tutorial line has a voice clip (%d) %s" % [tut.LINES.size(), str(silent)])
 	check(mod.comms.has_method("speak_clip") and not mod.comms.emitting, "outside speech with a clip is played")
+	# the warm-up finds every recording and the command lines
+	a._warm_list()
+	var banks_listed := 0
+	var clips_listed := 0
+	for job in a._warm_todo:
+		if job[0] == "bank":
+			banks_listed += 1
+			if not a.has_sound(job[1]):
+				missing.append(job[1])
+		else:
+			clips_listed += 1
+	check(banks_listed >= 50 and clips_listed >= 40 and missing.is_empty(), "the warm-up lists the sounds (%d) and command lines (%d)" % [banks_listed, clips_listed])
+	a._warm_todo.clear()
 	var w := start("sandbox")
 	advance(w, 0.5)
 	var me := Game.player_team_id
