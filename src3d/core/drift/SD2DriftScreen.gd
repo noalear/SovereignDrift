@@ -1,4 +1,4 @@
-## The Long Drift chart: pick the next sector, see the fleet, take perks.
+## The Endless Drift chart: pick the next sector, see the fleet, take perks.
 ## A plain, self-contained screen so the mode works without the UI module;
 ## the UI thread may restyle it or replace it (Game.drift.open is the only
 ## entry point).
@@ -186,7 +186,7 @@ func _draw_chart() -> void:
 	if drift == null or not drift.has_run():
 		return
 	var run := drift.run
-	c.draw_string(_title_font, Vector2(48, 78), "THE LONG DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(0.75, 0.92, 1.0))
+	c.draw_string(_title_font, Vector2(48, 78), "THE ENDLESS DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(0.75, 0.92, 1.0))
 	var cur := drift.current()
 	var sub := "Sector %d of %d" % [int(cur["depth"]), SD2Drift.DEPTHS + 1]
 	if int(run.get("loop", 0)) > 0:
