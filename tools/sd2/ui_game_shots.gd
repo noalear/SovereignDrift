@@ -57,7 +57,8 @@ func _run() -> void:
 		menu._show_page("skirmish")
 		await frames(10)
 		await snap("menu_skirmish")
-		for pg: String in ["campaign", "drift", "onslaught"]:
+		# the campaign goes last: its screen (the story module's) covers the menu until it is closed
+		for pg: String in ["drift", "onslaught", "campaign"]:
 			menu._show_page(pg)
 			await frames(10)
 			await snap("menu_" + pg)
