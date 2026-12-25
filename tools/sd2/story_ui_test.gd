@@ -109,6 +109,12 @@ func _campaign(story) -> void:
 	scr.watch.connect(func(a: String): watched[0] = a)
 	scr._watch("anim_02")
 	check(watched[0] == "anim_02", "the screen asks for a storyboard replay")
+	# difficulty: three settings, kept in the save, and a reset keeps it
+	var was := SD2Campaign.difficulty()
+	check(scr._diff_buttons.size() == 3 and scr._diff_buttons[was].button_pressed, "the screen shows the three difficulties")
+	scr.set_difficulty(2)
+	check(SD2Campaign.difficulty() == 2 and scr._diff_buttons[2].button_pressed and not scr._diff_buttons[was if was != 2 else 0].button_pressed and scr._diff_note.text == SD2Campaign.DIFFICULTY_NOTES[2], "a difficulty can be picked and is kept")
+	scr.set_difficulty(was)
 	scr.close()
 	await get_tree().process_frame
 	check(not is_instance_valid(scr) or scr.is_queued_for_deletion(), "the screen closes")

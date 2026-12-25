@@ -30,6 +30,17 @@ const TITLE := "Sunfall"
 
 static var state: Dictionary = {}
 
+## How hard the campaign fights.  It changes how much damage ships take and
+## nothing else, so every mission plays the same story at each setting.
+const DIFFICULTIES := ["Cadet", "Captain", "Admiral"]
+const DIFFICULTY_NOTES := [
+	"Your ships take a third less damage and enemy hulls break sooner. For the story.",
+	"The campaign as written.",
+	"Your ships take a quarter more damage and the enemy's hulls hold longer. For veterans.",
+]
+## [damage the player's ships take, damage hostile ships take]
+const DIFFICULTY_DAMAGE := [[0.67, 1.2], [1.0, 1.0], [1.25, 0.8]]
+
 
 static func order() -> Array:
 	return MISSIONS.keys()
@@ -63,7 +74,17 @@ static func save_state() -> void:
 
 
 static func reset() -> void:
-	state = {"won": {}, "flags": {}, "fleet": [], "ru": 0.0, "research": [], "exotics": 0.0, "last": ""}
+	var keep := difficulty()
+	state = {"won": {}, "flags": {}, "fleet": [], "ru": 0.0, "research": [], "exotics": 0.0, "last": "", "difficulty": keep}
+	save_state()
+
+
+static func difficulty() -> int:
+	return clampi(int(load_state().get("difficulty", 1)), 0, DIFFICULTIES.size() - 1)
+
+
+static func set_difficulty(i: int) -> void:
+	load_state()["difficulty"] = clampi(i, 0, DIFFICULTIES.size() - 1)
 	save_state()
 
 

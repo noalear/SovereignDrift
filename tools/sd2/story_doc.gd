@@ -94,6 +94,13 @@ func _init() -> void:
 	for p in PEOPLES:
 		out.append("- **%s.** %s" % [p[0], p[1]])
 	out.append("")
+	out.append("## Difficulty")
+	out.append("")
+	out.append("Picked on the campaign screen and kept in the save. It changes how much hull damage ships take and nothing else (shields soak the same), so the story, the clocks and the fleets are the same at every setting.")
+	out.append("")
+	for i in SD2Campaign.DIFFICULTIES.size():
+		out.append("- **%s.** %s (fleet takes x%.2f, the enemy x%.2f)" % [SD2Campaign.DIFFICULTIES[i], SD2Campaign.DIFFICULTY_NOTES[i], SD2Campaign.DIFFICULTY_DAMAGE[i][0], SD2Campaign.DIFFICULTY_DAMAGE[i][1]])
+	out.append("")
 	out.append("## Cast")
 	out.append("")
 	out.append("| Voice | Who | Kokoro voice | Lines |")

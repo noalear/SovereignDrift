@@ -19,6 +19,18 @@ var _voice: AudioStreamPlayer
 var _brief_queue: Array = []
 var _brief_wait := 0.0
 
+var _diff_buttons: Array = []
+var _diff_note: Label
+
+
+func set_difficulty(i: int, save := true) -> void:
+	if save:
+		SD2Campaign.set_difficulty(i)
+	for k in _diff_buttons.size():
+		_diff_buttons[k].set_pressed_no_signal(k == i)
+	_diff_note.text = SD2Campaign.DIFFICULTY_NOTES[i]
+
+
 const FLAG_TEXT := {
 	"corrigan": {"deal": "Paid Corrigan's toll. Her wreckers owe you.", "refuse": "Broke Corrigan's gate."},
 	"unspun": {"shelter": "Sheltered the Unspun. Thess flies with you.", "leave": "Left the Unspun to the hunt."},
@@ -61,6 +73,23 @@ func _ready() -> void:
 	var state := SD2Campaign.load_state()
 	var won: Dictionary = state.get("won", {})
 	lcol.add_child(SD2UI.caption("%d of %d missions complete" % [won.size(), SD2Campaign.MISSIONS.size()], SD2UI.AMBER, 16))
+	# how hard it fights
+	var drow := SD2UI.hbox(6)
+	var dcap := SD2UI.caption("DIFFICULTY", SD2UI.MUTE, 13)
+	dcap.custom_minimum_size = Vector2(96, 0)
+	drow.add_child(dcap)
+	for i in SD2Campaign.DIFFICULTIES.size():
+		var b := SD2UI.button(SD2Campaign.DIFFICULTIES[i], set_difficulty.bind(i))
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(108, 34)
+		drow.add_child(b)
+		_diff_buttons.append(b)
+	lcol.add_child(drow)
+	_diff_note = SD2UI.para("", 13, SD2UI.MUTE)
+	_diff_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_diff_note.custom_minimum_size = Vector2(430, 36)
+	lcol.add_child(_diff_note)
+	set_difficulty(SD2Campaign.difficulty(), false)
 	lcol.add_child(SD2UI.hsep())
 	_list = SD2UI.vbox(3)
 	var sc := SD2UI.scroll(_list)
