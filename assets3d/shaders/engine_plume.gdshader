@@ -21,8 +21,8 @@ void fragment() {
 	float along = v_t;                       // 1 at nozzle, 0 at tip
 	vec3 nn = NORMAL / max(length(NORMAL), 1e-5);
 	float ndv = clamp(abs(dot(nn, normalize(VIEW))), 0.0, 1.0);
-	float core = pow(ndv, 1.6);              // bright where we look through the middle
-	float fade = pow(along, 1.7);
+	float core = ndv * sqrt(max(ndv, 0.0));   // bright where we look through the middle
+	float fade = along * along * step(0.01, along);
 	float t = TIME * 26.0;
 	float flick = 0.86 + 0.14 * mix(hash(floor(t)), hash(floor(t) + 1.0), fract(t));
 	float shock = 0.75 + 0.25 * sin(along * 26.0 - TIME * 40.0);

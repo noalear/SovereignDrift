@@ -23,7 +23,7 @@ func info() -> Dictionary:
 			{"tag": "gas", "side": "neutral", "people": "none", "ships": {"gas_cloud": 3}, "at": "gas_a", "spread": 70.0},
 		]},
 		"objectives": {
-			"gas": {"text": "Harvest nebula gas for the long drift"},
+			"gas": {"text": "Harvest the nebula for the long drift"},
 			"repair": {"text": "Research field repair and build two repair corvettes", "kind": "secondary"},
 			"stalkers": {"text": "Destroy the stalking packs"},
 			"survive": {"text": "The Sovereign must survive the Distaff"},

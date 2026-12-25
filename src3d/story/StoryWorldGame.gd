@@ -19,24 +19,28 @@ const RACES := {"solborn": "solborn", "ephyri": "ephyri", "skethra": "skethra", 
 const TEAM_NAMES := {"ally:solborn": "Solborn Yards", "ally:ephyri": "The Ephyri", "ally:unspun": "The Unspun", "ally:wreckers": "Corrigan's Wreckers",
 	"enemy:skethra": "The Loom", "enemy:wreckers": "Wreckers", "enemy:ephyri": "Sentinels", "enemy:none": "Drones",
 	"neutral:wreckers": "Corrigan's Wreckers", "neutral:unspun": "The Unspun", "neutral:ephyri": "Tidewrack", "neutral:skethra": "Wreckage", "neutral:none": "Derelicts"}
-const FIELDS := {"asteroid_field": ["ore", 9, 1500.0], "ice_field": ["ice", 10, 1400.0], "gas_cloud": ["gas", 10, 1600.0],
-	"debris_field": ["salvage", 7, 900.0], "derelict_field": ["salvage", 8, 1300.0]}
+## Resource kinds are the fleet module's: "ore" and "wreck" pay RU,
+## "nebula" pays Exotics.
+const FIELDS := {"asteroid_field": ["ore", 9, 1500.0], "ice_field": ["ore", 10, 1400.0], "gas_cloud": ["nebula", 10, 1200.0],
+	"debris_field": ["wreck", 7, 900.0], "derelict_field": ["wreck", 8, 1300.0]}
 ## A tech is also taken as known once the player owns the hull it unlocks.
 const TECH_HULL := {"corvette_frames": "corvette", "salvage_clamps": "salvager", "bomber_frames": "bomber", "frigate_hulls": "frigate",
 	"ion_cannons": "ion_frigate", "field_repair": "repair_corvette", "capital_hulls": "destroyer", "heavy_cruisers": "cruiser"}
 ## Story tech -> ids the fleet's tech tree might use for it.
 const TECH_ALIASES := {
-	"strike_drives": ["strike_drives", "fighter_drive", "fighter_drives", "fighter_chassis", "interceptor"],
-	"corvette_frames": ["corvette_frames", "corvette_chassis", "corvette_drive", "corvettes"],
-	"salvage_clamps": ["salvage_clamps", "salvage", "salvage_corvette"],
-	"deep_sensors": ["deep_sensors", "sensors", "sensor_array", "sensors_array", "long_range_sensors"],
-	"bomber_frames": ["bomber_frames", "bombers", "plasma_bombs", "bomber"],
-	"frigate_hulls": ["frigate_hulls", "frigate_chassis", "frigates", "capital_drive"],
-	"ion_cannons": ["ion_cannons", "ion_cannon", "ion_weapons"],
-	"field_repair": ["field_repair", "repair", "repair_corvette"],
-	"capital_hulls": ["capital_hulls", "capital_chassis", "destroyers", "super_capital"],
-	"heavy_cruisers": ["heavy_cruisers", "heavy_cruiser", "cruisers"],
+	"strike_drives": ["strike_drive", "strike_drives", "strike_engines"],
+	"corvette_frames": ["corvette_chassis", "heavy_corvette", "corvette_frames"],
+	"salvage_clamps": ["salvage", "salvage_clamps"],
+	"deep_sensors": ["sensors_1", "sensor_array", "proximity_detection", "deep_sensors"],
+	"bomber_frames": ["plasma_bombs", "bomber_frames"],
+	"frigate_hulls": ["frigate_chassis", "frigate_hulls"],
+	"ion_cannons": ["lance_weapons", "ion_cannons"],
+	"field_repair": ["field_repair"],
+	"capital_hulls": ["capital_chassis", "capital_hulls"],
+	"heavy_cruisers": ["battlecruiser", "heavy_cruisers"],
 }
+## What a story gift of knowledge is worth in the fleet's tech tree.
+const TECH_GRANTS := {"ephyri_lattice": ["shields_1"], "web_mines": ["minelaying"], "strand_cutters": ["kinetics_1", "beams_1"]}
 const CARGO_SECONDS := 6.0
 const PRIZE_SECONDS := 14.0
 const REEL_SECONDS := 6.0
@@ -107,7 +111,10 @@ func setup(mission_info: Dictionary) -> void:
 		else:
 			spawn(g)
 	_ensure_buildable()
-	mined_at_start = float(p.stats.get("mined", 0.0))
+	_starting_research(p, options.get("research", []))
+	if float(options.get("exotics", 0.0)) > 0.0:
+		_add_exotics(p, float(options["exotics"]))
+	mined_at_start = _mined()
 	var ms := w.mothership(player_id)
 	if ms != null:
 		ms.rally = ms.pos + Vector3(0, 0, -340)
@@ -146,7 +153,129 @@ func _spawn_carried(g: Dictionary, carried: Array) -> void:
 		_tag(u, "fleet", _hull_of(u.def_id))
 
 
+## The research the fleet starts a mission with: everything carried from
+## the mission before, plus whatever the ships it was given need (a fleet
+## that has frigates knows how to build frigates).
+func _starting_research(team: SD2Team, carried: Array) -> void:
+	var want := {}
+	for id in carried:
+		want[str(id)] = true
+	for u in w.units_of(team.id):
+		for tid in SD2Defs.unit(u.def_id).get("requires", []):
+			want[str(tid)] = true
+	# what the missions before this one asked the labs for
+	var here := str(info.get("id", ""))
+	for mid in SD2Campaign.order():
+		if mid == here:
+			break
+		var m := SD2Campaign.load_mission(mid)
+		if m != null:
+			for tech in _asked_research(m):
+				want[_fleet_tech(tech)] = true
+	for id in want.keys():
+		_with_prereqs(str(id), want)
+	for id in want:
+		_grant_tech(team, id, false)
+	# enough Exotics in the hold for the research this mission asks for
+	if scenario != null and scenario.get("mission") != null:
+		var need := 0.0
+		var seen := want.duplicate()
+		for tech in _asked_research(scenario.mission):
+			var chain := {}
+			_with_prereqs(_fleet_tech(tech), chain)
+			chain[_fleet_tech(tech)] = true
+			for id in chain:
+				if not seen.has(id):
+					seen[id] = true
+					need += _tech_exotics(str(id))
+		if need > 0.0:
+			_add_exotics(team, need * 1.15)
+
+
+func _asked_research(m: SD2Mission) -> Array:
+	var out := {}
+	for b in m.beats():
+		_collect_research(b.get("when", {}), out)
+	return out.keys()
+
+
+func _collect_research(cond: Dictionary, out: Dictionary) -> void:
+	for k in cond:
+		if k == "researched":
+			out[str(cond[k])] = true
+		elif k == "any" or k == "all":
+			for sub in cond[k]:
+				_collect_research(sub, out)
+
+
+## The fleet tech tree's id for a story research name.
+func _fleet_tech(tech: String) -> String:
+	var known := _tech_table()
+	for cand in TECH_ALIASES.get(tech, [tech]):
+		if known.has(cand):
+			return cand
+	return tech
+
+
+func _tech_table() -> Dictionary:
+	var fleet = Game.modules.get("fleet")
+	if fleet == null:
+		return {}
+	var script = load("res://src3d/fleet/FleetTech.gd")
+	return script.TECHS if script != null else {}
+
+
+func _with_prereqs(id: String, into: Dictionary) -> void:
+	var row: Dictionary = _tech_table().get(id, {})
+	for r in row.get("req", []):
+		if not into.has(r):
+			into[str(r)] = true
+			_with_prereqs(str(r), into)
+
+
+func _tech_exotics(id: String) -> float:
+	var cost: Array = _tech_table().get(id, {}).get("cost", [0, 0])
+	return float(cost[1]) if cost.size() > 1 else 0.0
+
+
+func _grant_tech(team: SD2Team, id: String, announce: bool) -> void:
+	if team.research.has(id):
+		return
+	var fleet = Game.modules.get("fleet")
+	if fleet != null and fleet.get("research") != null and fleet.research.has_method("grant"):
+		fleet.research.grant(team, id, announce)
+	else:
+		team.research[id] = true
+		if announce:
+			Bus.research_finished.emit(team.id, id)
+
+
+func _add_exotics(team: SD2Team, amount: float) -> void:
+	var fleet = Game.modules.get("fleet")
+	if fleet != null and fleet.get("economy") != null and fleet.economy.has_method("add_exotics"):
+		fleet.economy.add_exotics(team, amount)
+
+
+func exotics() -> float:
+	var fleet = Game.modules.get("fleet")
+	if fleet != null and fleet.has_method("exotics"):
+		return fleet.exotics(w.team(player_id))
+	return 0.0
+
+
+## Everything the player has mined: RU and Exotics together.
+func _mined() -> float:
+	var t := w.team(player_id)
+	var x := 0.0
+	var st = t.data.get("fleet")
+	if st is Dictionary:
+		x = float(st.get("mined_exotics", 0.0))
+	return float(t.stats.get("mined", 0.0)) + x
+
+
 func _hull_of(def_id: String) -> String:
+	if SD2StoryUnits.COUNTS_AS.has(def_id):
+		return SD2StoryUnits.COUNTS_AS[def_id]
 	for hull in SD2StoryUnits.ALIASES:
 		if SD2StoryUnits.resolve(hull) == def_id:
 			return hull
@@ -424,7 +553,7 @@ func researched(tech: String) -> bool:
 	# a catalog with other names for its research: any project finished
 	# since the story asked counts; with no research in the game at all,
 	# the labs simply take half a minute
-	if _research_events > int(asked[1]) and not TECH_HULL.has(tech):
+	if _research_events > int(asked[1]) and not TECH_HULL.has(tech) and not _tech_table().has(_fleet_tech(tech)):
 		techs[tech] = true
 		return true
 	if not Game.modules.has("fleet") and _time - float(asked[0]) > 30.0:
@@ -435,7 +564,7 @@ func researched(tech: String) -> bool:
 
 
 func collected_total() -> float:
-	return float(w.team(player_id).stats.get("mined", 0.0)) - mined_at_start + collected
+	return _mined() - mined_at_start + collected
 
 
 func banked() -> float:
@@ -448,8 +577,8 @@ func grant(what: Dictionary) -> void:
 		t.add_ru(float(what["resources"]))
 	for tech in what.get("tech", []):
 		techs[tech] = true
-		t.research[tech] = true
-		Bus.research_finished.emit(player_id, tech)
+		for id in TECH_GRANTS.get(tech, [tech]):
+			_grant_tech(t, id, true)
 	log.append(["grant", what])
 
 

@@ -99,7 +99,7 @@ func lines() -> Array:
 		["m11_sea_1", "tenn_young", "I am over the sea. I am singing. It is cold down there, and dark, and they have been waiting so long."],
 		["m11_sea_2", "tenn_young", "Something is answering. Faint. It will take time. Please do not let her stop me."],
 		["m11_hold_1", "hale", "All ships, ring the bloom ship and hold. Five minutes. We have held for longer against worse."],
-		["m11_hold_2", "kettle", "Second counter attack, heavy ships. Ion frigates on the bloom ship. Break them up!"],
+		["m11_hold_2", "kettle", "Second counter attack, heavy ships. Lance frigates on the bloom ship. Break them up!"],
 		["m11_hold_3", "marrow", "Third wave, and this one is coming for the Sovereign. She is trying to make us choose."],
 		["m11_bloom_hurt", "tenn_young", "The ship is hurt. I am still singing. I am frightened, and I am still singing."],
 		["m11_fail", "hale", "The bloom ship is gone. The sea will stay dark. We came all this way to watch it die."],

@@ -78,6 +78,8 @@ func sd2_register() -> void:
 	Bus.build_finished.connect(_on_build_finished)
 	Bus.sim_tick.connect(_on_tick)
 	Bus.saving.connect(_on_saving)
+	if DisplayServer.get_name() != "headless":
+		shield_hit.connect(_on_shield_fx)
 
 
 func _make_ai(team: SD2Team, w: SD2World) -> Node:
@@ -144,6 +146,44 @@ func _on_tick(w: SD2World, dt: float) -> void:
 	if _regen_t >= 0.5:
 		_regen(w, _regen_t)
 		_regen_t = 0.0
+
+
+## Working beams (mining, repair, tow lines) for the art thread's effects
+## module, which wants them re-sent every frame while they are on.
+func _process(_delta: float) -> void:
+	if world == null or DisplayServer.get_name() == "headless" or not is_instance_valid(world):
+		return
+	var fx: Variant = Game.modules.get("fx")
+	if fx == null or not (fx as Node).has_method("hold_beam"):
+		return
+	for u: SD2Unit in world.units:
+		if not u.extra.has("work") or not u.seen:
+			continue
+		var kind := "repair"
+		var to := Vector3.INF
+		match u.order_type():
+			"harvest":
+				kind = "mining"
+				var r: Variant = u.current_order().get("resource")
+				if r != null and is_instance_valid(r):
+					to = (r as SD2Resource).position
+			"salvage":
+				kind = "tractor"
+				var t := world.unit(int(u.extra["work"]))
+				if t != null:
+					to = t.pos
+			_:
+				var t2 := world.unit(int(u.extra["work"]))
+				if t2 != null:
+					to = t2.pos
+		if to != Vector3.INF:
+			(fx as Node).call("hold_beam", "fleet_%d" % u.uid, u.pos, to, kind)
+
+
+func _on_shield_fx(u: SD2Unit, _absorbed: float) -> void:
+	var fx: Variant = Game.modules.get("fx")
+	if fx != null and (fx as Node).has_method("shield_hit") and u.seen:
+		(fx as Node).call("shield_hit", u, u.pos)
 
 
 func _on_saving(data: Dictionary) -> void:

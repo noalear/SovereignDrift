@@ -9,6 +9,31 @@ func run() -> void:
 	var a: SD2Audio = SD2Audio.inst
 	for bus in ["SFX", "World", "WorldFar", "UI", "Voice", "Ambience"]:
 		check(AudioServer.get_bus_index(bus) >= 0, "bus %s exists" % bus)
+	# every sound the game names has a recording
+	var missing := []
+	for sound in SD2Audio.SPEC:
+		if not a.has_sound(sound):
+			missing.append(sound)
+	for klass in SD2Audio.ENGINES:
+		if not a.has_sound(SD2Audio.ENGINES[klass][0][0]):
+			missing.append(SD2Audio.ENGINES[klass][0][0])
+	for m in SD2Audio.MOODS:
+		if not a.has_sound(SD2Audio.MOODS[m][0]):
+			missing.append(SD2Audio.MOODS[m][0])
+	for sound in ["amb_battle", "ui_select", "ui_order", "ui_order_attack", "ui_error", "ui_queue", "ui_tab", "ui_alert", "ui_sensors_on",
+			"ui_sensors_off", "notify_good", "notify_warn", "objective_new", "objective_done", "objective_failed", "mission_won",
+			"mission_lost", "promote", "comms_open", "build_done", "research_start", "research_done"]:
+		if not a.has_sound(sound):
+			missing.append(sound)
+	check(missing.is_empty(), "every sound has a recording %s" % str(missing))
+	check(a.bank("eng_mothership").size() == 1 and a._looped("eng_mothership").loop, "engine recordings loop")
+	if Game.modules.has("fleet"):
+		var unvoiced := []
+		for id in SD2Defs.units:
+			for wpn in SD2Defs.unit(id).get("weapons", []):
+				if not mod.WEAPON_SOUNDS.has(wpn.get("id", "")):
+					unvoiced.append(wpn.get("id", "?"))
+		check(unvoiced.is_empty(), "every fleet weapon has its own sound %s" % str(unvoiced))
 	var w := start("sandbox")
 	advance(w, 0.5)
 	var me := Game.player_team_id

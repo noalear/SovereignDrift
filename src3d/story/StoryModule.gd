@@ -76,6 +76,9 @@ func play(id: String, extra: Dictionary = {}) -> SD2World:
 	if not opts.has("fleet") and i > 0 and s.get("last", "") == order[i - 1]:
 		opts["fleet"] = s.get("fleet", [])
 		opts["ru"] = s.get("ru", 0.0)
+		opts["exotics"] = s.get("exotics", 0.0)
+	if not opts.has("research"):
+		opts["research"] = s.get("research", [])
 	mission_starting.emit(id, mission_info(id))
 	return Game.start(id, opts)
 

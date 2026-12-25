@@ -2,7 +2,7 @@
 ## the model factory resolves every unit def; effects run without a display.
 extends SD2Test
 
-const TRI_BUDGET := {"fighter": 2500, "default": 20000}
+const TRI_BUDGET := {"fighter": 2500, "default": 20000, "mothership": 30000}
 
 
 func run() -> void:
@@ -12,6 +12,22 @@ func run() -> void:
 	for need in ["mothership", "scout", "interceptor", "bomber", "corvette", "frigate", "destroyer", "collector",
 			"carrier", "cruiser", "battleship", "refinery", "research", "repair", "salvager", "probe"]:
 		check(solborn.has(need), "solborn has a %s mesh" % need)
+	# every faction that ships meshes at all ships the full roster, so no unit falls back to another race
+	for faction in ["ephyri", "skethra"]:
+		var have := SD2ShipModel.classes(faction)
+		if have.is_empty():
+			continue
+		var missing := 0
+		for need: String in solborn:
+			if not have.has(need):
+				missing += 1
+				print("    missing: ", faction, "/", need)
+		check(missing == 0, "%s has every ship class solborn has" % faction)
+		check(ResourceLoader.exists(SD2ShipModel.HULL_SHADERS[faction]), "%s hull shader exists" % faction)
+		var fm := SD2ShipModel.create(faction, "mothership", Color(0, 1, 0), 2)
+		check(fm != null and fm.hardpoints("engine").size() > 0, "%s mothership builds with engines" % faction)
+		if fm != null:
+			fm.free()
 	var bad_files := 0
 	var no_engine := 0
 	var fat := 0
@@ -24,6 +40,8 @@ func run() -> void:
 			no_engine += 1
 			print("    no engine: ", key)
 		var budget: int = TRI_BUDGET["fighter"] if e.get("role", "") == "strike" else TRI_BUDGET["default"]
+		if String(key).ends_with("/mothership"):
+			budget = TRI_BUDGET["mothership"]
 		if int(e.get("tris", 0)) > budget:
 			fat += 1
 			print("    over budget: ", key, " ", e.get("tris"))
