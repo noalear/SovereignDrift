@@ -8,7 +8,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - **Tutorial**: a 14-step interactive lesson.
 - **Campaign "Sunfall"**: 12 voiced missions (`docs/SD2_STORY.md`), each opened by a painted storyboard and a spoken briefing, with three choices that change later missions, countdown clocks, and a world behind every battle (winter Earth, the wounded Sun, a broken moon, the Skethra web, Aurelia).
 - **Skirmish**: five maps (Crossing, Belt, Deep, Triad, Shoals), three peoples (Solborn, Ephyri, Skethra) plus pirates, three difficulties, against a computer commander that mines, researches, raids and attacks in waves.
-- **Onslaught**: hold out against growing waves; best wave is recorded.
+- **Onslaught**: hold out against growing waves, with a countdown to the next one; best wave is recorded.
 - **The Endless Drift**: a run across a chart of sectors (patrols, rich fields, ambushes, outposts, derelicts, havens, the Gate) with fleet improvements between jumps. The fleet you bring carries on; so does the danger.
 - Homeworld-style play throughout: a mothership that builds everything, 3D movement with a height disc, formations, stances, patrols, control groups, sensors manager, hyperspace jumps, veterancy, mining with collectors and refineries, a 49-project tech tree, support ships (repair, salvage and capture, mines, cloak, gravity wells, drones), save and load anywhere.
 

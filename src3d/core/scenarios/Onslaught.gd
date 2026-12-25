@@ -16,6 +16,7 @@ var next_in := FIRST_WAVE
 var score := 0
 var raiders := -1
 var _diff := 1
+var _shown_sec := -1
 
 
 func setup(w: SD2World) -> void:
@@ -70,13 +71,24 @@ func tick(dt: float) -> void:
 		next_in = GAP + minf(wave * 2.0, 30.0)
 		_spawn_wave()
 		_announce()
+	elif int(next_in) != _shown_sec:
+		_announce()
 
 
 func _announce() -> void:
-	Bus.objectives_changed.emit([
+	_shown_sec = int(next_in)
+	var left := 0
+	if world != null:
+		left = world.units_of(raiders).size()
+	var secs := maxi(_shown_sec, 0)
+	var rows: Array = [
 		{"id": "survive", "text": "Protect the mothership", "done": false},
-		{"id": "wave", "text": "Wave %d survived. Best: %d" % [maxi(wave - 1, 0), int(Game.records.get("onslaught_best", 0))], "done": false},
-	])
+		{"id": "wave", "text": "Waves survived: %d. Best: %d" % [maxi(wave - 1, 0), int(Game.records.get("onslaught_best", 0))], "done": false},
+		{"id": "next", "text": "Wave %d arrives in %d:%02d" % [wave + 1, secs / 60, secs % 60], "done": false, "warn": secs <= 15},
+	]
+	if left > 0:
+		rows.append({"id": "left", "text": "Raiders in the field: %d" % left, "done": false})
+	Bus.objectives_changed.emit(rows)
 
 
 ## What a wave may bring: every armed, mobile ship in the catalog, cheap
