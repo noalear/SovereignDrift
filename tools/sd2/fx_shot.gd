@@ -97,6 +97,8 @@ func _run() -> void:
 			await _lineup(faction)
 		if _want("hero_" + faction):
 			await _hero(faction)
+	if only.has("dbg"):
+		await _dbg()
 	if _want("trails"):
 		await _trails()
 	if _want("explosion"):
@@ -314,3 +316,20 @@ func _battle() -> void:
 					c.from_dict(c.to_dict())
 			await get_tree().process_frame
 		await snap("battle_%d" % shot)
+
+
+func _dbg() -> void:
+	for mode in 4:
+		await new_stage("void")
+		var m := SD2ShipModel.create("solborn", "collector")
+		m.thrust = 0.7
+		stage.add_child(m)
+		if mode == 1:
+			for f in m.flares: f.visible = false
+		if mode == 2:
+			for p in m.plumes: p.visible = false
+		if mode == 3:
+			for f in m.flares: f.visible = false
+			for p in m.plumes: p.visible = false
+		look(Vector3(40, 30, 110), Vector3(0, 0, 0))
+		await snap("dbg_%d" % mode)
