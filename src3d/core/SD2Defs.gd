@@ -93,12 +93,12 @@ static func ensure_base() -> void:
 		return
 	_base_done = true
 	var gun := {"id": "autocannon", "kind": "gun", "damage": 7.0, "cooldown": 0.22,
-		"range": 190.0, "speed": 520.0, "arc": 0.92, "vs": {"capital": 0.5, "mothership": 0.4}}
-	var bomb := {"id": "plasma_bomb", "kind": "missile", "damage": 85.0, "cooldown": 3.2,
+		"range": 200.0, "speed": 640.0, "arc": 0.88, "vs": {"fighter": 1.5, "capital": 0.5, "mothership": 0.4}}
+	var bomb := {"id": "plasma_bomb", "kind": "missile", "damage": 150.0, "cooldown": 3.2,
 		"range": 240.0, "speed": 170.0, "arc": 0.9, "homing": 0.6,
 		"vs": {"fighter": 0.15, "corvette": 0.35}}
 	var turret := {"id": "turret", "kind": "gun", "damage": 16.0, "cooldown": 0.5,
-		"range": 300.0, "speed": 420.0, "arc": -1.0, "vs": {"fighter": 0.7}}
+		"range": 300.0, "speed": 420.0, "arc": -1.0, "vs": {"fighter": 0.55}}
 	var cannon := {"id": "mass_driver", "kind": "gun", "damage": 46.0, "cooldown": 1.3,
 		"range": 480.0, "speed": 380.0, "arc": -1.0, "vs": {"fighter": 0.3}}
 	var ion := {"id": "ion_beam", "kind": "ion", "damage": 300.0, "cooldown": 5.0,
@@ -121,7 +121,7 @@ static func ensure_base() -> void:
 			"hp": 130.0, "speed": 150.0, "accel": 130.0, "turn": 3.0, "radius": 2.6,
 			"cost": 55.0, "build_time": 7.0, "weapons": [gun]},
 		{"id": "bomber", "name": "Bomber", "class": "fighter", "role": "strike",
-			"hp": 190.0, "speed": 105.0, "accel": 80.0, "turn": 2.1, "radius": 3.2,
+			"hp": 300.0, "speed": 105.0, "accel": 80.0, "turn": 2.1, "radius": 3.2, "prefers": ["frigate", "capital", "mothership", "platform"],
 			"cost": 85.0, "build_time": 10.0, "weapons": [bomb]},
 		{"id": "corvette", "name": "Heavy Corvette", "class": "corvette", "role": "escort",
 			"hp": 620.0, "armor": 1.0, "speed": 85.0, "accel": 50.0, "turn": 1.7, "radius": 6.0,

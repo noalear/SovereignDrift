@@ -25,6 +25,8 @@ var modules: Dictionary = {}
 var player_team_id := 0
 var speed := 1.0
 var reveal_all := false
+## One knob on every weapon hit, for time-to-kill tuning.
+var damage_scale := 0.5
 var last_result: Dictionary = {}
 var test_mode := false
 
