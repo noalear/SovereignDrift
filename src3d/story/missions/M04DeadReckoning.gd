@@ -26,8 +26,8 @@ func info() -> Dictionary:
 		]},
 		"objectives": {
 			"ice": {"text": "Harvest ice from the shoals to refuel the drive"},
-			"refinery": {"text": "Build a refinery ship to shorten the haul", "kind": "secondary"},
-			"sensors": {"text": "Research the deep sensor array"},
+			"refinery": {"text": "Build a mobile refinery to shorten the haul", "kind": "secondary"},
+			"sensors": {"text": "Research long range sensors"},
 			"corrigan": {"text": "Settle with Mags Corrigan"},
 			"toll": {"text": "Pay the toll: have the ore in the bank when her barge docks"},
 			"break_gate": {"text": "Destroy the toll gate and take the charts from the wreck"},

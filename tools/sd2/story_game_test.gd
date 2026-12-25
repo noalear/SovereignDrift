@@ -19,6 +19,7 @@ func run() -> void:
 			continue
 		var sc: SD2MissionScenario = w.scenario
 		check(w.mothership(Game.player_team_id) != null, "%s has the Sovereign" % mid)
+		_check_fleet_fit(mid, w, sc)
 		advance(w, 20.0)
 		check(sc.story.fired.has("open"), "%s opens (%d units, %d rocks)" % [mid, w.units.size(), w.resources.size()])
 		check(not sc.story.objective_list().is_empty() or sc.story.pending_choice != "", "%s shows objectives or a choice" % mid)
@@ -43,8 +44,13 @@ func run() -> void:
 	check(_state(st, "ore") == "done" and _state(st, "research") == "active", "first ore opens research")
 	_build(w, ms, "research_ship", 1)
 	advance(w, 1.0)
-	Bus.research_finished.emit(me, "strike_drives")
-	advance(w, 1.0)
+	var fleet = Game.modules.get("fleet")
+	if fleet != null:
+		check(fleet.start_research(me, "strike_drive") == "", "the labs take the strike drive project")
+		advance(w, 30.0)
+	else:
+		Bus.research_finished.emit(me, "strike_drives")
+		advance(w, 1.0)
 	check(_state(st, "drives") == "done" and _state(st, "wing") == "active", "research opens the wing")
 	_build(w, ms, "interceptor", 5)
 	advance(w, 1.0)
@@ -71,6 +77,62 @@ func run() -> void:
 	var saved: Dictionary = sc.save_state()
 	check(JSON.stringify(saved).length() > 100 and JSON.parse_string(JSON.stringify(saved)) is Dictionary, "the story state is plain JSON")
 	SD2Comms.instant = false
+
+
+## What a mission asks the player to build and research must exist in the
+## fleet's catalog and tech tree, and be within reach.
+func _check_fleet_fit(mid: String, w: SD2World, sc: SD2MissionScenario) -> void:
+	var fleet = Game.modules.get("fleet")
+	if fleet == null:
+		return
+	var me := Game.player_team_id
+	var team := w.team(me)
+	var ms := w.mothership(me)
+	var hulls := {}
+	var techs := {}
+	for b in sc.mission.beats():
+		_asks(b.get("when", {}), hulls, techs)
+	var bad := []
+	for hull in hulls:
+		var def_id := SD2StoryUnits.resolve(hull)
+		var d := SD2Defs.unit(def_id)
+		if d.is_empty() or def_id.begins_with("story_"):
+			bad.append("%s has no catalog ship" % hull)
+			continue
+		if ms != null and not ms.def.get("builds", []).has(def_id):
+			bad.append("%s is not on the Sovereign's build list" % def_id)
+		for tid in d.get("requires", []):
+			if not SD2FleetTech.TECHS.has(tid):
+				bad.append("%s needs unknown research %s" % [def_id, tid])
+	var exotics_needed := 0.0
+	for tech in techs:
+		var id: String = sc.adapter._fleet_tech(tech)
+		if not SD2FleetTech.TECHS.has(id):
+			bad.append("%s is not in the tech tree" % tech)
+			continue
+		if team.research.has(id):
+			continue
+		var chain := {id: true}
+		sc.adapter._with_prereqs(id, chain)
+		for c in chain:
+			if not team.research.has(c):
+				exotics_needed += float(SD2FleetTech.TECHS[c]["cost"][1])
+		if int(SD2FleetTech.TECHS[id]["labs"]) > 3:
+			bad.append("%s needs too many labs" % id)
+	check(bad.is_empty(), "%s asks only for ships and research the fleet has %s" % [mid, str(bad)])
+	# the fleet module adds its own starting Exotics when the world is ready
+	check(fleet.exotics(team) + 150.0 >= exotics_needed, "%s can pay for its research (%d Exotics needed, %d aboard)" % [mid, int(exotics_needed), int(fleet.exotics(team))])
+
+
+func _asks(cond: Dictionary, hulls: Dictionary, techs: Dictionary) -> void:
+	for k in cond:
+		if k == "built":
+			hulls[cond[k][0]] = true
+		elif k == "researched":
+			techs[cond[k]] = true
+		elif k == "any" or k == "all":
+			for sub in cond[k]:
+				_asks(sub, hulls, techs)
 
 
 func _state(st: SD2Story, oid: String) -> String:

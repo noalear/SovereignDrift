@@ -292,6 +292,16 @@ func has_sound(sound: String) -> bool:
 	return not bank(sound).is_empty()
 
 
+## A sound that plays round and round (engines, beds).  The files are cut
+## to loop cleanly; the flag is set here so the import settings do not
+## have to carry it.
+func _looped(sound: String) -> AudioStream:
+	var st := _stream(sound)
+	if st is AudioStreamOggVorbis and not st.loop:
+		st.loop = true
+	return st
+
+
 func _stream(sound: String) -> AudioStream:
 	var b := bank(sound)
 	if b.is_empty():
@@ -499,7 +509,7 @@ func _update_loops() -> void:
 					break
 			if slot.is_empty():
 				continue
-			var st := _stream(_emitters[key].name)
+			var st := _looped(_emitters[key].name)
 			if st == null:
 				continue
 			slot.key = key
@@ -522,9 +532,9 @@ func set_mood(mood_name: String) -> void:
 	_mood = mood_name
 	if silent:
 		return
-	var st := _stream(MOODS[mood_name][0])
+	var st := _looped(MOODS[mood_name][0])
 	if st == null:
-		st = _stream("amb_space")
+		st = _looped("amb_space")
 	# swap the two bed players so the old mood fades under the new one
 	var t := _amb
 	_amb = _amb_b
@@ -549,7 +559,7 @@ func _update_ambience(delta: float) -> void:
 	_fade(_amb_b, 0.0, delta, 0.6)
 	# the distant-battle bed follows the heat of the fight
 	if _battle.stream == null:
-		_battle.stream = _stream("amb_battle")
+		_battle.stream = _looped("amb_battle")
 	var heat := clampf((_intensity - 0.15) * 1.4, 0.0, 1.0)
 	if _mood == "":
 		heat = 0.0

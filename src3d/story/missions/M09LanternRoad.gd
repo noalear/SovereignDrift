@@ -27,7 +27,7 @@ func info() -> Dictionary:
 			{"tag": "loom_guard", "side": "enemy", "people": "skethra", "ships": {"interceptor": 12, "corvette": 4}, "at": "yard", "spread": 8.0, "order": ["guard", "loomship"]},
 		]},
 		"objectives": {
-			"destroyers": {"text": "Research capital hulls and build a destroyer", "kind": "secondary"},
+			"destroyers": {"text": "Research the capital chassis and build a destroyer", "kind": "secondary"},
 			"tethers": {"text": "Destroy the three tethers that shield the anchor (0 of 3)"},
 			"anchor": {"text": "Destroy the anchor"},
 			"loomship": {"text": "Capture the Loom carrier with salvage corvettes", "kind": "secondary"},
@@ -94,7 +94,7 @@ func lines() -> Array:
 		["m09_t2", "marrow", "Second tether is gone. One left. The anchor is drawing harder on it, and it is showing the strain."],
 		["m09_relief", "kettle", "Jump signatures behind us. A relief force, and they have a destroyer with them. Somebody watch the Sovereign."],
 		["m09_t3", "marrow", "Third tether is down! Shield has collapsed. The anchor is open."],
-		["m09_anchor_1", "hale", "All ships, all guns, the anchor. Ion frigates, cut it in half."],
+		["m09_anchor_1", "hale", "All ships, all guns, the anchor. Lance frigates, cut it in half."],
 		["m09_ashka_1", "ashka", "Stop. You do not know what you unpick. Ten thousand years of weaving. The brood beyond the death of stars. You would end eternity for one small sun."],
 		["m09_anchor_2", "hale", "For every small sun. Keep firing."],
 		["m09_end_1", "marrow", "The anchor is breaking up. The strand is going dark, all the way down the line."],
