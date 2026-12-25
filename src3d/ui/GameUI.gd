@@ -464,6 +464,9 @@ func _camera_keys(delta: float) -> void:
 func set_sensors(on: bool) -> void:
 	_sensors_frame.visible = on
 	_sensors_frame.queue_redraw()
+	# the frame's title sits where the objectives do: move them under it
+	if objectives != null:
+		objectives.position.y = 126.0 if on else 62.0
 	top.set_screen_lit("sensors", on)
 
 
