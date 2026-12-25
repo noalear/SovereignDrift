@@ -287,6 +287,9 @@ func separation(u: SD2Unit) -> Vector3:
 				for o in cell:
 					if o == u or o.in_hyperspace:
 						continue
+					if o.radius * 4.0 < u.radius:
+						# a collector unloading does not shove its mothership along
+						continue
 					var away: Vector3 = u.pos - o.pos
 					var need: float = (u.radius + o.radius) * 1.15
 					var d2 := away.length_squared()
