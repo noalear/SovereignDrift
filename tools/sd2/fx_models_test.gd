@@ -186,6 +186,24 @@ func run() -> void:
 		res.take(300.0)
 		check(ok and body.scale == before and res.model.scale.x < 1.0, "a %s resource has its own look and shrinks as it is mined" % kind)
 		w.remove_resource(res)
+	# shots leave from the hull's own turrets in turn, not from the single point the core fires from
+	var gunner := w.spawn_unit("destroyer", Game.player_team_id, Vector3(900, 0, 900), Vector3.FORWARD)
+	var mark := w.spawn_unit("frigate", 1, Vector3(900, 0, 500), Vector3.BACK)
+	var gm: SD2ShipModel = gunner.model
+	var gpts: Array = gm.muzzle_points("gun")
+	var nose: Vector3 = gunner.pos + gunner.heading * gunner.radius * 0.6
+	var first: Vector3 = fxm._muzzle_point(gunner, "gun", nose)
+	var second: Vector3 = fxm._muzzle_point(gunner, "gun", nose)
+	check(gpts.size() >= 2 and first != second and first.distance_to(gunner.pos) < gunner.radius * 1.6,
+		"a destroyer's guns fire from its turrets in turn (%d muzzles)" % gpts.size())
+	var gun := {"id": "t", "kind": "gun", "damage": 1.0, "speed": 300.0, "range": 600.0}
+	w.shots.launch(gunner, gun, nose, mark)
+	Bus.shot_fired.emit(gun, gunner, nose, mark, mark.pos)
+	var last_shot: Dictionary = w.shots.list[-1]
+	check(last_shot.has("fx_off") and (last_shot["p"] as Vector3).is_equal_approx(nose), "the round is drawn from the turret while its true path is untouched")
+	w.shots.beam(nose, mark.pos, {"kind": "beam"}, gunner.team_id)
+	Bus.shot_fired.emit({"kind": "beam"}, gunner, nose, mark, mark.pos)
+	check(gm.muzzle_points("beam").is_empty() or (w.shots.beams[-1] as Dictionary).has("fx_a"), "a beam is drawn from its emitter")
 	# weapon fire: a race hue for weapons with no colour of their own, the fleet's colour kept but drawn hot
 	var plain := {"kind": "gun"}
 	check(SD2Fx.shot_color(plain, "ephyri") != SD2Fx.shot_color(plain, "skethra") and SD2Fx.shot_color(plain, "solborn") == SD2Shots.color_of(plain), "each race's plain guns fire their own colour")

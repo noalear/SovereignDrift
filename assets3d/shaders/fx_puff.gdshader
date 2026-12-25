@@ -90,10 +90,12 @@ void fragment() {
 		add = (v_col.rgb * (g * 0.35 + st) + vec3(1.0) * core * 0.5) * f * f * inten;
 	} else if (kind == 3) {
 		float rr = mix(0.08, 0.92, sqrt(age));
-		float w = mix(0.028, 0.01, age);
-		float ring = exp(-pow((r - rr) / w, 2.0));
-		float inner = smoothstep(rr, rr - 0.25, r) * smoothstep(0.0, rr, r) * 0.05;
-		add = v_col.rgb * (ring + inner) * pow(1.0 - age, 1.5) * inten;
+		// a thin bright front with a soft wake behind it, thinning as it spreads
+		float w = mix(0.018, 0.006, age);
+		float d = r - rr;
+		float ring = exp(-(d / w) * (d / w)) + (d < 0.0 ? 0.3 * exp(d / (w * 6.0)) : 0.0);
+		float inner = smoothstep(rr, rr - 0.25, r) * smoothstep(0.0, rr, r) * 0.04;
+		add = v_col.rgb * (ring + inner) * (1.0 - age) * (1.0 - age) * inten;
 	} else {
 		// spark star: four thin rays
 		float a = max(pow(max(0.0, 1.0 - abs(p.x) * 18.0), 2.0) * max(0.0, 1.0 - abs(p.y)),

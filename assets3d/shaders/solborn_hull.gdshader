@@ -194,6 +194,8 @@ void fragment() {
 
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	emission += rim_color * fres * 0.22 * ao;
+	// a trace of self-light so the shadowed side keeps its plating
+	emission += albedo * 0.07 * ao;
 	emission += vec3(1.0, 0.95, 0.9) * flash * 3.0;
 
 	apply_cloak(p, dot(NORMAL, VIEW), albedo, emission);

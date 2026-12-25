@@ -382,7 +382,7 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 			clampf(r * 0.07, 0.25, 1.6), spark_c)
 	if final or r >= 5.0:
 		if final and r >= 6.0:
-			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.17)
+			ring(pos, r * 8.0, tint.lerp(Color.WHITE, 0.3), 0.5 + slow * 0.08, 0.1)
 		light(pos, tint, 2.0 + r * 0.06, r * 8.0 + 30.0, 0.5 + slow * 0.05)
 	if final:
 		debris(pos, r, int(clampf(r * 1.5, 6.0, 70.0) * detail), drift, spark_c)
@@ -544,6 +544,16 @@ func _step_streaks(dt: float) -> void:
 			var race: String = s["fx_race"]
 			var col: Color = shot_color(w, race) * 0.5
 			var kind: String = w.get("kind", "gun")
+			# a round drawn from a turret starts off its true path and settles onto it in flight
+			if s.has("fx_off"):
+				var off: Vector3 = s["fx_off"]
+				p += off
+				v -= off * 3.0
+				off *= maxf(0.0, 1.0 - 3.0 * dt)
+				if off.length_squared() < 0.04:
+					s.erase("fx_off")
+				else:
+					s["fx_off"] = off
 			var sp := v.length()
 			var dir := v / maxf(sp, 0.001)
 			var width := 0.9
@@ -625,7 +635,7 @@ func _step_beams(dt: float) -> void:
 			var fade := clampf(float(bm["life"]) / maxf(total, 0.01), 0.0, 1.0)
 			var col: Color = shot_color(w, _race_of_team(int(bm.get("team", -1))))
 			col = Color(minf(col.r, 1.2), minf(col.g, 1.2), minf(col.b, 1.5))
-			var a: Vector3 = bm["a"]
+			var a: Vector3 = bm.get("fx_a", bm["a"])
 			var b: Vector3 = bm["b"]
 			_put_beam(k, a, b, 9.0 if ion else 3.2, col, sqrt(fade), BEAM_ION if ion else BEAM_LASER, a.x * 0.13 + a.z * 0.07)
 			k += 1

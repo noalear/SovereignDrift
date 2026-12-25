@@ -43,6 +43,8 @@ var fx: SD2Fx
 var _fields: Dictionary = {}
 ## unit uid -> race of whoever last fired at it (colours the hits it takes)
 var _fire_race: Dictionary = {}
+## unit uid -> how many shots it has fired (walks its muzzle points in turn)
+var _muzzle_turn: Dictionary = {}
 var _field_radii: Dictionary = {}
 var env: SD2SpaceEnv
 var world: SD2World
@@ -256,6 +258,7 @@ func _on_world_closing(_w: Variant) -> void:
 	_charging.clear()
 	_fields.clear()
 	_fire_race.clear()
+	_muzzle_turn.clear()
 	world = null
 	fx = null
 	env = null
@@ -391,6 +394,8 @@ func _on_shot_fired(weapon: Dictionary, from_unit: Variant, from_pos: Vector3, _
 		return
 	var size := 1.0
 	var race := ""
+	var kind := str(weapon.get("kind", "gun"))
+	var at := from_pos
 	if SD2Unit.ok(from_unit):
 		size = clampf(float(from_unit.radius) * 0.12, 0.6, 3.0)
 		var team: SD2Team = world.team(from_unit.team_id) if world != null else null
@@ -398,7 +403,40 @@ func _on_shot_fired(weapon: Dictionary, from_unit: Variant, from_pos: Vector3, _
 		# the hit signal does not say who fired, so remember whose fire each target is under
 		if SD2Unit.ok(_target):
 			_fire_race[_target.uid] = race
-	fx.muzzle(from_pos, str(weapon.get("kind", "gun")), SD2Fx.shot_color(weapon, race), size)
+		at = _muzzle_point(from_unit, kind, from_pos)
+		if at != from_pos:
+			_move_shot_start(from_unit, kind, from_pos, at)
+	fx.muzzle(at, kind, SD2Fx.shot_color(weapon, race), size)
+
+
+## Where on the hull a shot leaves from: the hull's turrets, tubes or emitters, each in turn.
+## The core fires every weapon from one point on the nose.
+func _muzzle_point(u: SD2Unit, kind: String, fallback: Vector3) -> Vector3:
+	if not (u.model is SD2ShipModel) or not u.model.is_inside_tree():
+		return fallback
+	var m: SD2ShipModel = u.model
+	var pts: Array = m.muzzle_points(kind)
+	if pts.is_empty():
+		return fallback
+	var turn: int = _muzzle_turn.get(u.uid, 0)
+	_muzzle_turn[u.uid] = turn + 1
+	return m.global_transform * (pts[turn % pts.size()] as Vector3)
+
+
+## Tell the drawing of the shot just fired to start at `at`. Only the picture moves: a round
+## is drawn offset from its true path and the offset dies away in flight; a beam is drawn from
+## the emitter. The simulation is untouched.
+func _move_shot_start(u: SD2Unit, kind: String, from_pos: Vector3, at: Vector3) -> void:
+	if world == null or world.get("shots") == null:
+		return
+	if kind == "beam" or kind == "ion":
+		var beams: Array = world.shots.beams
+		if not beams.is_empty() and (beams[-1]["a"] as Vector3).is_equal_approx(from_pos):
+			beams[-1]["fx_a"] = at
+	else:
+		var list: Array = world.shots.list
+		if not list.is_empty() and list[-1].get("from") == u and not list[-1].has("fx_off"):
+			list[-1]["fx_off"] = at - from_pos
 
 
 func _on_shot_hit(weapon: Dictionary, pos: Vector3, target: Variant) -> void:
@@ -469,6 +507,7 @@ func _on_unit_destroyed(unit: Variant, _killer: Variant) -> void:
 	if fx == null or unit == null or not is_instance_valid(unit):
 		return
 	_fire_race.erase(unit.uid)
+	_muzzle_turn.erase(unit.uid)
 	var team: SD2Team = unit.team()
 	var blast: float = maxf(unit.radius, _view_dist(unit.pos) * 0.016)
 	if str(unit.def_id) == "mine":

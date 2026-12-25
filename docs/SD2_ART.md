@@ -56,7 +56,7 @@ beams, debris, rings, lights. The module turns game events into calls on it:
 
 | Event | What is drawn |
 |---|---|
-| shot fired / hit | muzzle flash; impact flash, sparks, shield ripple or hull flash |
+| shot fired / hit | muzzle flash at the hull's own turret, emitter or tube (taken in turn, see `SD2ShipModel.muzzle_points`); the round is drawn from there and eases onto its true path; impact flash, sparks, shield ripple or hull flash |
 | projectiles, beams | tracers shaped by people (Solborn tracers, Ephyri bolts, Skethra needles), lasers, ion lances |
 | unit destroyed | blast sized to the hull, secondaries along big ships, shock ring, debris, smoke |
 | damage | scorch on the hull, smoke trail when badly hurt |
@@ -104,13 +104,18 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
 - The core scales a resource's model as it is mined, so the visible body sits inside a
   holder node.
 - Static caches of resources must be cleared in `FxModule._exit_tree`.
+- Space has no bounce light, so `SD2SpaceEnv` adds an ambient floor in the fill colour and the
+  Solborn hull a trace of self-light. Without them the shadowed side of a hull is a black
+  cut-out in close-ups.
+- The core fires every weapon from one point on the nose. The art layer moves only what is
+  drawn (`fx_off` on a round, `fx_a` on a beam); never write to the shot's real position.
 
 ## Not done
 
-- The Compatibility fallback works but is plainer: darker, no bloom on some drivers, and the
-  nebula backdrop did not show under software OpenGL here.
+- The Compatibility fallback works (exposure and nebula are lifted to match) but is plainer:
+  little or no bloom under software OpenGL here.
 
-- Turrets are part of the hull mesh and do not turn to track.
+- Turrets are part of the hull mesh and do not turn to track (shots do leave from them).
 - No hand-painted textures or normal maps; close-ups show procedural plating.
 - Seen only through a software renderer in the cloud, at about one frame a second. Motion,
   frame rate and the look on a real graphics card are unchecked.
