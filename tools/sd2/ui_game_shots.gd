@@ -93,8 +93,31 @@ func _run() -> void:
 		await snap("keys")
 		ui.close_screen()
 		await frames(20)
+	if _want("pad"):
+		SD2KeyCap.pad_mode = true
+		SD2Keys.revision += 1
+		Game.input.select_all_combat()
+		await frames(30)
+		await snap("pad")
+		SD2KeyCap.pad_mode = false
+		SD2Keys.revision += 1
 	if _want("sensors"):
 		Game.camera.set_sensors(true)
 		await frames(50)
 		await snap("sensors")
 		Game.camera.set_sensors(false)
+	if _want("tutorial"):
+		Game.start("tutorial", {"tutorial": true, "seed": 3})
+		await frames(60)
+		await snap("tutorial")
+		var tut: SD2Tutorial = ui_mod.game_ui.tutorial
+		if tut != null:
+			tut.go_to(4)
+			await frames(20)
+			await snap("tutorial_select")
+			tut.go_to(8)
+			await frames(20)
+			await snap("tutorial_build")
+			ui_mod.game_ui.open_screen("build")
+			await frames(30)
+			await snap("tutorial_build_screen")

@@ -29,10 +29,12 @@ const ACTIONS := [
 	["sd2_cam_zoom_in", "Zoom in", "Camera", KEY_PAGEUP, null, "a3-"],
 	["sd2_cam_zoom_out", "Zoom out", "Camera", KEY_PAGEDOWN, null, "a3+"],
 	["sd2_cam_focus", "Focus on selection", "Camera", KEY_F, null, "b9"],
-	["sd2_cam_home", "Jump to the Mothership", "Camera", KEY_HOME, null, null],
+	["sd2_cam_home", "Jump to the Mothership", "Camera", KEY_HOME, null, "b8"],
 
-	["sd2_select_army", "Select all warships", "Selection", [KEY_A, CTRL], null, null],
-	["sd2_select_idle", "Next idle harvester", "Selection", KEY_PERIOD, null, null],
+	["sd2_select_army", "Select all warships", "Selection", [KEY_A, CTRL], null, "b10"],
+	["sd2_pad_select", "Select at the reticle (gamepad)", "Selection", null, null, "b0"],
+	["sd2_pad_order", "Order at the reticle (gamepad)", "Selection", null, null, "b2"],
+	["sd2_select_idle", "Next idle support ship", "Selection", KEY_PERIOD, null, "b7"],
 
 	["sd2_order_move", "Move (movement disc)", "Orders", KEY_M, null, null],
 	["sd2_order_attack", "Attack / attack-move", "Orders", KEY_A, null, null],
@@ -49,7 +51,7 @@ const ACTIONS := [
 	["sd2_stance_neutral", "Tactics: neutral", "Orders", KEY_F3, null, null],
 	["sd2_stance_aggressive", "Tactics: aggressive", "Orders", KEY_F4, null, null],
 	["sd2_formation", "Next formation", "Orders", KEY_TAB, null, null],
-	["sd2_command_wheel", "Command wheel (hold)", "Orders", KEY_QUOTELEFT, null, "b3"],
+	["sd2_command_wheel", "Step into the command bar", "Orders", KEY_QUOTELEFT, null, "b3"],
 
 	["sd2_build", "Build manager", "Screens", KEY_B, null, "b11"],
 	["sd2_research", "Research", "Screens", KEY_R, null, "b14"],
