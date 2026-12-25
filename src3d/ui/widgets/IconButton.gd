@@ -23,6 +23,10 @@ var _rev := -1
 var _key := ""
 
 
+func _ready() -> void:
+	clip_contents = true
+
+
 func _init(icon_id: String = "diamond", size_px: float = 64.0) -> void:
 	icon = icon_id
 	custom_minimum_size = Vector2(size_px, size_px)
@@ -83,9 +87,12 @@ func _draw() -> void:
 		ic = tint.lerp(Color.WHITE, _lit * 0.4)
 		ic.a = lerpf(0.82, 1.0, _lit)
 	if texture != null:
-		var s := minf(ir.size.x / texture.get_width(), ir.size.y / texture.get_height())
+		# a picture fills the button; the glyph it replaces needed the margin
+		var pr := r.grow(-3.0)
+		var s := minf(pr.size.x / texture.get_width(), pr.size.y / texture.get_height()) * 1.18
 		var ts := Vector2(texture.get_size()) * s
-		draw_texture_rect(texture, Rect2(ir.position + (ir.size - ts) * 0.5, ts), false, Color(1, 1, 1, 0.4 if disabled else 1.0))
+		var v := 0.32 if disabled else lerpf(0.86, 1.0, _lit)
+		draw_texture_rect(texture, Rect2(pr.position + (pr.size - ts) * 0.5, ts), false, Color(v, v, v, 0.75 if disabled else 1.0))
 	else:
 		SD2Icons.draw(self, icon, ir, ic, bg)
 	if locked:

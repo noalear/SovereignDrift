@@ -277,6 +277,7 @@ func _make_tile(type: String) -> Dictionary:
 	root.custom_minimum_size = Vector2(132, 0)
 	var b := SD2IconButton.new(str(t.get("icon", "frigate")), 132)
 	b.custom_minimum_size = Vector2(132, 104)
+	b.texture = t.get("portrait") as Texture2D
 	b.set_meta("sd2_type", type)
 	b.gui_input.connect(_tile_input.bind(type))
 	b.pressed.connect(func(): queue(type, 5 if Input.is_key_pressed(KEY_SHIFT) else 1))
@@ -353,7 +354,11 @@ func _refresh_detail(type: String, p: Dictionary) -> void:
 	var t := bridge.unit_type(type)
 	var tip := SD2Tooltip.type_tip(bridge, type, opt)
 	var head := SD2UI.hbox(12)
-	head.add_child(SD2IconRect.new(str(t.get("icon", "frigate")), 56, SD2UI.REL_OWN))
+	var pic := SD2IconRect.new(str(t.get("icon", "frigate")), 56, SD2UI.REL_OWN)
+	if t.get("portrait") is Texture2D:
+		pic.texture = t["portrait"]
+		pic.custom_minimum_size = Vector2(110, 84)
+	head.add_child(pic)
 	var hc := SD2UI.vbox(2)
 	hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nm := SD2UI.heading(str(t.get("name", type)), SD2UI.SIZE_HEAD - 3)
@@ -383,14 +388,15 @@ func _refresh_detail(type: String, p: Dictionary) -> void:
 func _refresh_queue(p: Dictionary) -> void:
 	var q: Array = p.get("queue", [])
 	var qmax := int(p.get("queue_max", 0))
-	_queue_title.text = "QUEUE  %d%s" % [q.size(), (" / %d" % qmax) if qmax > 0 else ""]
+	var lanes := int(p.get("lanes", 1))
+	_queue_title.text = "QUEUE  %d%s%s" % [q.size(), (" / %d" % qmax) if qmax > 0 else "", ("     %d SLIPWAYS" % lanes) if lanes > 1 else ""]
 	_repeat.set_pressed_no_signal(bool(p.get("repeat", false)))
 	_repeat.visible = p.has("repeat")
 	_pause.text = "Resume" if not q.is_empty() and bool(q[0].get("paused", false)) else "Pause"
 	_pause.disabled = q.is_empty()
 	var sig := ""
 	for job in q:
-		sig += str(job.get("uid", job.get("type", ""))) + ","
+		sig += str(job.get("uid", "")) + ":" + str(job.get("type", "")) + ","
 	if sig != _queue_sig:
 		_queue_sig = sig
 		SD2UI.clear(_queue_box)
@@ -410,7 +416,11 @@ func _refresh_queue(p: Dictionary) -> void:
 		(row["bar"] as SD2Bar).color = SD2UI.AMBER if bool(job.get("paused", false)) else SD2UI.CYAN
 		var t := bridge.unit_type(str(job.get("type", "")))
 		var remaining := float(job.get("remaining", (1.0 - float(job.get("progress", 0.0))) * float(t.get("time", 0))))
-		(row["time"] as Label).text = ("Paused" if bool(job.get("paused", false)) else SD2UI.clock(remaining)) if i == 0 else SD2UI.clock(float(t.get("time", 0)))
+		# a yard with several slipways works on the first few at once
+		var active := bool(job.get("active", i == 0))
+		(row["bar"] as SD2Bar).visible = active
+		(row["icon"] as SD2IconRect).color = SD2UI.REL_OWN if active else SD2UI.DIM
+		(row["time"] as Label).text = ("Paused" if bool(job.get("paused", false)) else SD2UI.clock(remaining)) if active else SD2UI.clock(float(t.get("time", 0)))
 
 
 func _make_queue_row(job: Dictionary, index: int, total: int) -> Dictionary:
@@ -419,7 +429,8 @@ func _make_queue_row(job: Dictionary, index: int, total: int) -> Dictionary:
 	var row := SD2UI.hbox(8)
 	root.add_child(row)
 	row.add_child(SD2UI.number(str(index + 1), SD2UI.SIZE_SMALL, SD2UI.MUTE))
-	row.add_child(SD2IconRect.new(str(t.get("icon", "frigate")), 30, SD2UI.REL_OWN if index == 0 else SD2UI.DIM))
+	var ship_icon := SD2IconRect.new(str(t.get("icon", "frigate")), 30, SD2UI.REL_OWN if index == 0 else SD2UI.DIM)
+	row.add_child(ship_icon)
 	var col := SD2UI.vbox(3)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var top_row := SD2UI.hbox(4)
@@ -449,7 +460,7 @@ func _make_queue_row(job: Dictionary, index: int, total: int) -> Dictionary:
 		_t = 0.0)
 	SD2Tooltip.attach(x, {"title": "Cancel", "body": "Takes it out of the queue and returns what it cost."})
 	row.add_child(x)
-	return {"root": root, "bar": bar, "time": time}
+	return {"root": root, "bar": bar, "time": time, "icon": ship_icon}
 
 
 func handle_key(ev: InputEvent) -> bool:
