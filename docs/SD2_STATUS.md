@@ -10,13 +10,14 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - **Skirmish**: five maps (Crossing, Belt, Deep, Triad, Shoals), three peoples (Solborn, Ephyri, Skethra) plus pirates, three difficulties, against a computer commander that mines, researches, raids and attacks in waves.
 - **Onslaught**: hold out against growing waves; best wave is recorded.
 - **The Endless Drift**: a run across a chart of sectors (patrols, rich fields, ambushes, outposts, derelicts, havens, the Gate) with fleet improvements between jumps. The fleet you bring carries on; so does the danger.
-- Homeworld-style play throughout: a mothership that builds everything, 3D movement with a height disc, formations, stances, control groups, sensors manager, hyperspace jumps, veterancy, mining with collectors and refineries, a 49-project tech tree, support ships (repair, salvage and capture, mines, cloak, gravity wells, drones), save and load anywhere.
+- Homeworld-style play throughout: a mothership that builds everything, 3D movement with a height disc, formations, stances, patrols, control groups, sensors manager, hyperspace jumps, veterancy, mining with collectors and refineries, a 49-project tech tree, support ships (repair, salvage and capture, mines, cloak, gravity wells, drones), save and load anywhere.
 
 ## How it was checked
 
-- `tools/sd2/run_tests.sh`: 18 headless test files, all green on the merged branch.
+- `tools/sd2/run_tests.sh`: 19 headless test files, all green on the merged branch.
 - `core_everything_test`: every scenario starts, saves, loads back identical and runs on.
-- Soak runs (`--sd2-tool=soak`, `drift_soak`): computer-vs-computer matches on all five maps end in 15 to 26 minutes; an idle Onslaught falls on wave 10, a computer-played one on wave 22; a computer-played Endless Drift run clears two loops.
+- Soak runs (`--sd2-tool=soak`, `drift_soak`): computer-vs-computer matches on all five maps end in 15 to 26 minutes; an idle Onslaught falls on wave 10, a computer-played one on wave 22. In the Endless Drift a strong computer player clears three loops at a rising cost (Gate fights of 9, 13 and 16 minutes) and a weak one reaches the first Gate and falls there.
+- `click_check` (windowed): real mouse events reach the game under the HUD (box select, right-click order, click select, wheel zoom).
 - Every mode opened windowed from the title screen and from the exported pack with no script errors (software Vulkan in the cloud session).
 - `story_playthrough_test`: a scripted player wins all twelve campaign missions in the real game (`--all`; three of them in the regular suite). It proves each winning path holds together, not that each mission is well balanced.
 - **Art checked by eye, on a software renderer only:** every hull, effect and sky was rendered at 1080p and looked at (`--sd2-tool=fx_shot`), at about one frame a second. Motion, frame rate and the look on a real graphics card are not checked.
@@ -28,8 +29,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 
 - No music yet (by request).
 - Balance has had two passes with the matchup report (`docs/SD2_FLEET.md`, "Who beats what") but no human play-test. Normal is tuned to lose to an attentive new player: in headless matches a hard commander on the player's side beat a normal enemy in all ten matches across the five maps, in 18 to 25 minutes. Whether Normal feels fair to a person is not checked.
-- The Endless Drift gets harder slowly for a strong player; later loops want sharper teeth.
-- One stutter of about 0.1 s the first time research is started in a match.
+- The Endless Drift's difficulty has only been judged from computer-played runs.
 - Turrets are part of the hull and do not turn to track; hulls have procedural plating, no painted textures (`docs/SD2_ART.md`).
 - No multiplayer.
 - Old 2D game assets are still in the repository (left out of the build).
