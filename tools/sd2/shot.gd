@@ -45,7 +45,37 @@ func _want(n: String) -> bool:
 	return only == "" or only == n
 
 
+func _drift_shots() -> void:
+	Game.test_mode = true
+	var d: SD2Drift = Game.drift
+	d.new_run({"seed": 5})
+	d.open(self)
+	await snap("10_drift_chart")
+	d.screen._selected = int(d.choices()[0]["id"])
+	d.screen._hover = int(d.choices()[0]["id"])
+	d.screen._update_buttons()
+	await snap("11_drift_choice")
+	d.run["perks"] = {"hulls": 2, "gunnery": 1}
+	d.offer_perks(3)
+	await snap("12_drift_perks")
+	d.take_perk(d.pending_perks[0])
+	var n: Dictionary = d.choices()[0]
+	n["kind"] = "ambush"
+	d.travel(int(n["id"]))
+	var w := Game.world
+	w.auto_step = false
+	Game.reveal_all = true
+	await sim(34.0)
+	var ms := w.mothership(Game.player_team_id)
+	Game.camera.jump_to(ms.pos, 900.0)
+	await snap("13_drift_ambush")
+	d.abandon()
+
+
 func _run() -> void:
+	if only == "drift":
+		await _drift_shots()
+		return
 	var w := Game.start(scenario, {"seed": 7, "force_view": true})
 	w.auto_step = false
 	var cam := Game.camera

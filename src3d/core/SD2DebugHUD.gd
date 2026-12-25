@@ -26,7 +26,9 @@ func _ready() -> void:
 	Bus.selection_changed.connect(_on_selection)
 	Bus.notify.connect(func(text, _kind, _pos): _say(text))
 	Bus.match_ended.connect(func(_w, reason): _say(("VICTORY: " if Game.last_result.get("won", false) else "DEFEAT: ") + reason, 600.0))
-	Bus.build_refused.connect(func(_b, _id, why): _say(why))
+	Bus.build_refused.connect(func(b, _id, why):
+		if SD2Unit.ok(b) and b.team_id == Game.player_team_id:
+			_say(why))
 
 
 func _say(t: String, secs := 3.0) -> void:
