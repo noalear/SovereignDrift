@@ -14,6 +14,8 @@ var _res_box: HBoxContainer
 var _supply_label: Label
 var _supply_bar: SD2Bar
 var _supply_chip: Control
+var _idle_chip: Button
+var _idle_label: Label
 var _clock: Label
 var _speed: Label
 var _pause_btn: SD2IconButton
@@ -47,6 +49,8 @@ func _init(b: SD2UIBridge) -> void:
 	row.add_child(VSeparator.new())
 	_supply_chip = _make_supply()
 	row.add_child(_supply_chip)
+	_idle_chip = _make_idle()
+	row.add_child(_idle_chip)
 
 	row.add_child(SD2UI.spacer())
 
@@ -136,6 +140,31 @@ func _screen_button(icon: String, title: String, action: String, body: String) -
 	b.custom_minimum_size.x = row.get_combined_minimum_size().x + 20.0
 	SD2Tooltip.attach(b, {"title": title, "key": action, "body": body})
 	return b
+
+
+## Support ships with nothing to do: shown only while there are some.
+func _make_idle() -> Button:
+	var b := SD2UI.button("", func(): bridge.send("select_idle", {"kind": "harvester"}), "FlatButton")
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(66, 34)
+	var row := SD2UI.hbox(6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(SD2IconRect.new("idle", 18, SD2UI.AMBER))
+	_idle_label = SD2UI.number("0", SD2UI.SIZE_BODY, SD2UI.AMBER)
+	row.add_child(_idle_label)
+	var m := SD2UI.margin(0, row)
+	m.add_theme_constant_override("margin_left", 10)
+	m.add_theme_constant_override("margin_right", 10)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(m)
+	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	b.visible = false
+	SD2Tooltip.attach(b, {"title": "Idle support ships", "key": "sd2_select_idle", "body": "Collectors and other support ships with nothing to do. Click to go to the next one."})
+	return b
+
+
+func idle_chip() -> Control:
+	return _idle_chip
 
 
 func _make_supply() -> Control:
@@ -245,6 +274,9 @@ func _process(delta: float) -> void:
 	_supply_label.add_theme_color_override("font_color", SD2UI.RED if frac >= 1.0 else (SD2UI.AMBER if frac >= 0.9 else SD2UI.INK))
 	_supply_bar.value = frac
 	_supply_bar.color = SD2UI.RED if frac >= 1.0 else (SD2UI.AMBER if frac >= 0.9 else SD2UI.CYAN)
+	var idle := int(s.get("idle", 0))
+	_idle_chip.visible = idle > 0
+	_idle_label.text = str(idle)
 	var clk := bridge.clock()
 	_clock.text = SD2UI.clock(float(clk.get("time", 0.0)))
 	var paused := bool(clk.get("paused", false))

@@ -116,3 +116,18 @@ out, so nothing is offered that does nothing.
   without one they draw the vector glyph.
 - Build queues: a producer row has `lanes`, and each queued job `active` and
   its own `progress`, so every slipway shows its bar.
+
+## Small things on the HUD
+
+- `SD2HoverCard`: name, owner and hull of the ship the mouse rests on
+  (`ui_hover()` on the provider, which reads `SD2Input.hover`).
+- `SD2EdgePings`: an alert with a place and a warn or danger severity gets an
+  arrow at the screen edge while that place is out of view; clicking it flies
+  there.
+- Top bar: a count of idle support ships (`supply()["idle"]`), shown only when
+  there are some; clicking it is the "next idle support ship" key.
+- Hold the "health bars on every ship" key (Alt) to see every bar.
+- A new mission fades up from black with its name (`ui_show_intro`,
+  `ui_intro_title`; the campaign and the tutorial introduce themselves).
+- End screen: figures on the left, the objectives and how they ended on the
+  right.

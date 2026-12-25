@@ -68,6 +68,7 @@ const ACTIONS := [
 	["sd2_quick_load", "Quick load", "Game", KEY_F9, null, null],
 	["sd2_last_alert", "Jump to the last alert", "Game", KEY_BACKSPACE, KEY_END, null],
 	["sd2_hide_hud", "Hide the interface", "Game", [KEY_H, CTRL], null, null],
+	["sd2_show_bars", "Hold: health bars on every ship", "Game", KEY_ALT, null, null],
 	["sd2_fullscreen", "Full screen", "Game", [KEY_ENTER, ALT], KEY_F11, null],
 ]
 

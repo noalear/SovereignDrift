@@ -301,7 +301,29 @@ func ui_supply() -> Dictionary:
 	var t := _team()
 	if t == null:
 		return {"used": 0, "cap": 0, "queued": 0}
-	return {"used": world.pop_of(t.id), "cap": t.pop_cap, "queued": world.queued_pop(t.id)}
+	return {"used": world.pop_of(t.id), "cap": t.pop_cap, "queued": world.queued_pop(t.id), "idle": _idle_support().size()}
+
+
+## Support ships (collectors, repair craft and the like) with nothing to do.
+func _idle_support() -> Array:
+	if world == null:
+		return []
+	return world.units_of(Game.player_team_id).filter(func(u): return SD2Unit.ok(u) and u.orders.is_empty() and u.weapons.is_empty() and u.klass != "mothership" and not u.is_builder())
+
+
+## The ship under the mouse in the world, for the hover card.
+func ui_hover() -> Variant:
+	var inp: SD2Input = Game.input
+	if inp == null or not is_instance_valid(inp) or inp.blocked or inp.box_active or not SD2Unit.ok(inp.hover):
+		return null
+	return inp.hover.uid
+
+
+## Every ship in view carries its health bar while the player holds the key.
+func ui_hold_bars(on: bool) -> void:
+	var over: SD2Overlay = Game.overlay
+	if over != null and is_instance_valid(over):
+		over.show_all_bars = on or str(SD2Settings.get_value("health_bars")) == "always"
 
 
 func ui_clock() -> Dictionary:
@@ -410,6 +432,7 @@ func ui_unit(id: Variant) -> Dictionary:
 	_fleet_unit(u, d)
 	var owner := u.team()
 	d["portrait"] = _portrait(owner.race if owner != null else "solborn", u.def, u.def_id)
+	d["owner_name"] = owner.name if owner != null else ""
 	for m in _modules_with("ui_unit"):
 		var extra: Variant = m.ui_unit(_team(), u)
 		if extra is Dictionary:
@@ -791,13 +814,37 @@ func _portrait(race: String, def: Dictionary, id: String) -> Texture2D:
 	if not _portraits.has(key):
 		var fx: Object = Game.modules.get("fx")
 		var tex: Variant = null
-		if fx != null and fx.has_method("icon_for"):
+		if fx != null and fx.has_method("icon_for_def") and not def.is_empty():
+			# every type has its own hull and its own picture
+			var with_id := def
+			if not def.has("id"):
+				with_id = def.duplicate()
+				with_id["id"] = id
+			tex = fx.icon_for_def(race, with_id)
+		elif fx != null and fx.has_method("icon_for"):
 			tex = fx.icon_for(race, str(def.get("model", id)), str(def.get("class", "")))
 		_portraits[key] = tex if tex is Texture2D else null
 	return _portraits[key]
 
 
 var _portraits := {}
+
+
+## A new mission comes up from black with its name; a loaded save and an
+## automated run do not.
+func ui_show_intro() -> bool:
+	return not Game.test_mode and world != null and world.time < 1.0
+
+
+## The name to show over the opening seconds.  The campaign and the
+## tutorial introduce themselves, so they get the fade alone.
+func ui_intro_title() -> String:
+	var story: Node = Game.modules.get("story")
+	if story != null and story.has_method("director") and story.director() != null:
+		return ""
+	if world != null and world.scenario != null and bool(world.scenario.options.get("tutorial", false)):
+		return ""
+	return str(ui_clock().get("mission", ""))
 
 
 ## First-time hints stay out of automated runs.
@@ -1076,7 +1123,7 @@ func ui_command(id: String, args: Dictionary) -> void:
 		"select_army":
 			inp.select_all_combat()
 		"select_idle":
-			var idle := world.units_of(Game.player_team_id).filter(func(u): return SD2Unit.ok(u) and u.orders.is_empty() and u.weapons.is_empty() and u.klass != "mothership" and not u.is_builder())
+			var idle := _idle_support()
 			if idle.is_empty():
 				bridge.push_alert("notify", "No idle support ships", "info")
 			else:

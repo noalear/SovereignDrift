@@ -161,6 +161,7 @@ func run() -> void:
 	check(ui.subtitles.visible, "a spoken line shows as a subtitle")
 	await _extra(mod, w)
 	await _settings(mod, w)
+	await _hud_extras(mod, w)
 	Game.stop()
 	await _frames(2)
 
@@ -255,3 +256,60 @@ func _settings(mod: SD2UIModule, w: SD2World) -> void:
 	var ms := w.mothership(me)
 	var prods := mod.bridge.producers().filter(func(pr): return pr["id"] == ms.uid)
 	check(prods.size() == 1 and int(prods[0].get("lanes", 0)) >= 1, "a shipyard says how many slipways it has")
+
+
+## Appended checks: hover card, edge arrows, idle chip, held health bars, manual, end screen.
+func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
+	var ui := mod.game_ui
+	var me := Game.player_team_id
+	# idle support ships
+	var idle := int(mod.bridge.supply().get("idle", -1))
+	ui.top._t = 0.0
+	ui.top._process(0.01)
+	check(idle >= 0 and ui.top.idle_chip().visible == (idle > 0), "the top bar counts idle support ships")
+	# the hover card
+	var ship: SD2Unit = w.units_of(me)[0]
+	Game.input.hover = ship
+	Game.input.blocked = false
+	check(mod.bridge.hover() == ship.uid, "the ship under the mouse is known")
+	ui.hover_card.track(ship.uid, Vector2(400, 300), ui.root.size, 0.2)
+	ui.hover_card.track(ship.uid, Vector2(400, 300), ui.root.size, 0.4)
+	check(ui.hover_card.visible and ui.hover_card._name.text == ship.display_name(), "and gets a card with its name after a moment")
+	ui.hover_card.track(null, Vector2(400, 300), ui.root.size, 1.0)
+	check(not ui.hover_card.visible, "which goes when the mouse moves off")
+	Game.input.hover = null
+	# arrows for trouble off the screen
+	var n0 := ui.edge_pings.count()
+	mod.bridge.push_alert("under_attack", "Collector under attack", "danger", Vector2(4000, -3000))
+	mod.bridge.push_alert("build_done", "Sabre ready", "good", Vector2(100, 100))
+	check(ui.edge_pings.count() == n0 + 1, "an alert with a place and a danger gets an edge arrow, good news does not")
+	ui.edge_pings.size = Vector2(1920, 1080)
+	check(ui.edge_pings.edge_point(Vector2(900, 500), false) == null, "nothing is drawn for a place in view")
+	var e: Variant = ui.edge_pings.edge_point(Vector2(-800, 560), false)
+	check(e is Vector2 and (e as Vector2).x < 60.0, "a place off to the left gets its arrow on the left edge")
+	var eb: Variant = ui.edge_pings.edge_point(Vector2(300, 560), true)
+	check(eb is Vector2 and (eb as Vector2).x > 1800.0, "a place behind the camera is pointed at the other way")
+	# held health bars
+	mod.adapter.ui_hold_bars(true)
+	check(Game.overlay.show_all_bars, "holding the key shows every health bar")
+	mod.adapter.ui_hold_bars(false)
+	check(not Game.overlay.show_all_bars, "and letting go puts them back")
+	# the field manual
+	var help := ui.open_screen("help") as SD2HelpScreen
+	await _frames(3)
+	check(help != null and help.ship_types().size() >= 5, "the field manual lists the fleet's ships")
+	for pg: String in ["ships", "controls", "basics"]:
+		help.show_page(pg)
+		await _frames(2)
+		check(help.page == pg and help._body.get_child_count() > 0, "the manual's %s page builds" % pg)
+	for t: Array in SD2HelpScreen.TOPICS:
+		check(not SD2Tutorial.fill_keys(str(t[2])).contains("(unbound)"), "manual topic '%s' names real keys" % str(t[1]))
+	ui.close_screen()
+	await _frames(12)
+	# the verdict
+	Bus.objectives_changed.emit([{"id": "a", "text": "Win", "state": "done", "kind": "primary"}, {"id": "b", "text": "Lose nothing", "state": "failed", "kind": "secondary"}])
+	var end := ui.open_screen("end", {"victory": true, "reason": "Done."})
+	await _frames(3)
+	check(end != null and end.title != "Victory" and not end.show_close, "the end screen opens with the mission's name and cannot be backed out of")
+	end.close_now()
+	await _frames(3)
