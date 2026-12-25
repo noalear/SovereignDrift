@@ -1039,19 +1039,20 @@ func ui_command(id: String, args: Dictionary) -> void:
 			Game.save_game(str(args.get("slot", "quick")))
 			_saves_at = -1000.0
 		"load":
-			if Game.has_save(str(args.get("slot", "quick"))):
-				Game.call_deferred("load_game", str(args.get("slot", "quick")))
+			var slot := str(args.get("slot", "quick"))
+			if Game.has_save(slot):
+				_leave("LOADING", func(): Game.load_game(slot))
 			else:
 				bridge.push_alert("notify", "No saved game in that slot", "warn")
 		"restart":
 			var sc := world.scenario
 			var sid := sc.scenario_id if sc != null else "skirmish"
 			var opts: Dictionary = sc.options.duplicate() if sc != null else {}
-			Game.call_deferred("start", sid, opts)
+			_leave("RESTARTING", func(): Game.start(sid, opts))
 		"continue":
 			var m: Node = Game.modules.get("story")
 			if _next_mission() != "":
-				m.call_deferred("play_next")
+				_leave("LAUNCHING", func(): m.play_next())
 			else:
 				SD2UIModule.show_menu()
 		"quit_to_menu":
@@ -1315,6 +1316,28 @@ func _order(order: String) -> void:
 # The fleet module: shields, cargo, the people's own ship names and prices
 
 ## The campaign mission after this one, if this is a campaign mission.
+## Loading, restarting and moving on each build a whole new world, which takes
+## a moment with nothing changing on screen.  Say so first, give that two
+## frames to reach the screen, then go.  The new world fades up from the same
+## dark; a start that did not happen uncovers this one again.
+var _leaving := false
+
+func _leave(word: String, go: Callable) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	var was := world
+	if ui != null and is_instance_valid(ui):
+		ui.show_busy(word)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	go.call()
+	if Game.world == was and is_inside_tree():
+		_leaving = false
+		if ui != null and is_instance_valid(ui):
+			ui.hide_busy()
+
+
 func _next_mission() -> String:
 	var m: Node = Game.modules.get("story")
 	if m == null or not m.has_method("director") or m.director() == null or not m.has_method("next_id"):

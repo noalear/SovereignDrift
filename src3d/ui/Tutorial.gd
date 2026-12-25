@@ -196,6 +196,13 @@ func _finish(completed: bool) -> void:
 	queue_free()
 
 
+## Where the lesson card sits for a card `tall` pixels high.
+func card_y(tall: float) -> float:
+	if ui != null and ui.is_modal():
+		return size.y - tall - 4.0
+	return 58.0
+
+
 const SPOKEN_KEYS := {".": "the period key", ",": "the comma key", "`": "the backtick key", "'": "the apostrophe key",
 	";": "the semicolon key", "/": "the slash key", "\\": "the backslash key", "-": "the minus key", "=": "the equals key",
 	"[": "the [ key", "]": "the ] key", "Bksp": "Backspace", "Del": "Delete", "Ins": "Insert", "PgUp": "Page Up", "PgDn": "Page Down"}
@@ -331,10 +338,11 @@ func _process(delta: float) -> void:
 			_complete()
 	if ui.is_modal() != _compact:
 		_refresh_text()
-	# the card sits under the top bar, in the middle, no taller than its text
+	# the card sits under the top bar, in the middle, no taller than its text;
+	# while a screen is open it drops under the window, clear of its title
 	if _card.size.y > _card.get_combined_minimum_size().y + 1.0:
 		_card.size = Vector2(_card.custom_minimum_size.x, 0)
-	_card.position = Vector2((size.x - _card.size.x) * 0.5, 58.0)
+	_card.position = Vector2((size.x - _card.size.x) * 0.5, card_y(_card.size.y))
 	_target = _find_target(s)
 	queue_redraw()
 
