@@ -1,5 +1,5 @@
 ## The in-sector drift drive readout: a charge bar that becomes a JUMP
-## button, and the Enter key.  Shown only in a Long Drift sector.  The UI
+## button, and the Enter key.  Shown only in an Endless Drift sector.  The UI
 ## thread may hide it (Game.drift.hud_enabled = false) and draw its own
 ## from Game.drift.jump_charge() / can_jump() / jump().
 class_name SD2DriftHud

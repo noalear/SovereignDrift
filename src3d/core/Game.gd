@@ -59,7 +59,7 @@ var scenarios: Dictionary = {
 	"onslaught": "res://src3d/core/scenarios/Onslaught.gd",
 	"drift": "res://src3d/core/drift/DriftEncounter.gd",
 }
-## The Long Drift run mode (SD2Drift).
+## The Endless Drift run mode (SD2Drift).
 var drift: SD2Drift
 ## Best scores and unlocks, kept across runs in user://sd2_records.json.
 var records: Dictionary = {}

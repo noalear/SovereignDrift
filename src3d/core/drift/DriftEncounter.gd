@@ -1,4 +1,4 @@
-## One sector of The Long Drift.  The kind of sector (SD2Drift.KINDS)
+## One sector of The Endless Drift.  The kind of sector (SD2Drift.KINDS)
 ## decides what is waiting; the rules around it are always the same:
 ##
 ##  - your carried-over fleet arrives with the mothership;
@@ -80,6 +80,7 @@ func setup(w: SD2World) -> void:
 		p.research[str(k)] = true
 	p.data = (drift.run.get("team_data", {}) as Dictionary).duplicate(true)
 	var er := _enemy_race()
+	w.data["sky"] = {"pirate": "ember", "ephyri": "verdant", "skethra": "violet"}.get(er, "azure") if kind != "field" else "azure"
 	var names := {"pirate": "Raiders", "ephyri": "%s Wardens" % Names.ARCEAN, "skethra": "%s Hunt" % Names.DRENGIN}
 	var e := w.add_team(names.get(er, "Hostiles"), er, RACE_COLORS.get(er, Color.RED), {"is_ai": true})
 	foe = e.id

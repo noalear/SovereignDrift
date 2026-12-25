@@ -24,6 +24,7 @@ func setup(w: SD2World) -> void:
 	var race: String = options.get("race", "solborn")
 	w.bounds = 4200.0
 	w.data["map"] = "onslaught"
+	w.data["sky"] = "ember"
 	var p := w.add_team("Sovereign Fleet", race, SD2Skirmish.COLORS.get(race, Color.CORNFLOWER_BLUE),
 		{"is_player": true, "ru": float(options.get("ru", 2000.0)), "income": 8.0})
 	Game.player_team_id = p.id
