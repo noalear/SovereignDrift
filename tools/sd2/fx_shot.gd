@@ -1,7 +1,7 @@
 ## Art screenshots.  Needs a real renderer (software Vulkan works):
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan \
 ##       -- --sd2-tool=fx_shot --out=/tmp/fx [--only=name,name] [--size=1920x1080]
-## Shots: lineup_<faction>, hero_<faction>, trails, battle, shields, explosion, asteroids, beams, jump
+## Shots: lineup_<faction>, spec_<faction> (specialist rows only), hero_<faction>, trails, battle, shields, explosion, asteroids, beams, jump
 extends Node
 
 const STEP := 1.0 / 30.0
@@ -95,6 +95,8 @@ func _run() -> void:
 			continue
 		if _want("lineup_" + faction):
 			await _lineup(faction)
+		elif _want("spec_" + faction):
+			await _lineup(faction, true)
 		if _want("hero_" + faction):
 			await _hero(faction)
 	if only.has("dbg"):
@@ -123,6 +125,11 @@ func _run() -> void:
 const LINE_SMALL := ["probe", "scout", "interceptor", "bomber", "corvette", "salvager", "dropship", "collector", "repair"]
 const LINE_MID := ["frigate", "destroyer", "freighter", "constructor", "research", "refinery", "turret_platform", "sensor_array"]
 const LINE_BIG := ["cruiser", "battlecruiser", "battleship", "carrier", "dreadnought", "mothership"]
+const LINE_SPEC_SMALL := ["mine", "proximity_sensor", "drone", "mote", "bulwark", "lurker", "gunship", "minelayer"]
+const LINE_SPEC_MID := ["flak_frigate", "lance_frigate", "support_frigate", "aegis_frigate", "drone_frigate", "web_frigate",
+	"lance_platform", "cloak_generator", "gravwell_generator", "missile_destroyer"]
+## Meshes modelled at another scale than the row they are shown in (in game every model is fitted to its unit's radius).
+const LINE_SCALE := {"cloak_generator": 0.42, "gravwell_generator": 0.42, "lance_platform": 0.6}
 const PRESET_OF := {"solborn": "azure", "ephyri": "verdant", "skethra": "ember", "pirate": "violet"}
 
 
@@ -135,9 +142,11 @@ func _row(faction: String, names: Array, gap: float) -> float:
 		if not have.has(n):
 			continue
 		var info := SD2ShipModel.info(SD2ShipModel.mesh_faction(faction), n)
-		var w: float = maxf(info.get("width", 10.0), info.get("height", 10.0) * 0.6)
+		var k: float = LINE_SCALE.get(n, 1.0)
+		var w: float = maxf(info.get("width", 10.0), info.get("height", 10.0) * 0.6) * k
 		x += w * 0.5
 		var m := SD2ShipModel.create(faction, n)
+		m.scale = Vector3.ONE * k
 		m.position = Vector3(x, 0, 0)
 		m.thrust = 0.6
 		stage.add_child(m)
@@ -148,12 +157,15 @@ func _row(faction: String, names: Array, gap: float) -> float:
 	return x
 
 
-func _lineup(faction: String) -> void:
-	var rows := [[LINE_SMALL, 6.0, "small"], [LINE_MID, 30.0, "mid"], [LINE_BIG, 70.0, "big"]]
+func _lineup(faction: String, spec_only := false) -> void:
+	var rows := [[LINE_SMALL, 6.0, "small"], [LINE_MID, 30.0, "mid"], [LINE_BIG, 70.0, "big"],
+		[LINE_SPEC_SMALL, 5.0, "spec_small"], [LINE_SPEC_MID, 22.0, "spec_mid"]]
 	for r: Array in rows:
+		if spec_only and not str(r[2]).begins_with("spec"):
+			continue
 		await new_stage(PRESET_OF.get(faction, "azure"))
 		var width := _row(faction, r[0], r[1])
-		var d := width * 0.62 + 20.0
+		var d := width * (0.84 if str(r[2]).begins_with("spec") else 0.62) + 20.0
 		look(Vector3(d * 0.25, d * 0.62, -d * 0.72), Vector3(0, 0, width * 0.03))
 		await snap("lineup_%s_%s" % [faction, r[2]])
 

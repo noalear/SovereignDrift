@@ -719,6 +719,286 @@ def sensor_array(s):
     s.meta["role"] = "structure"
 
 
+# ------------------------------------------------------------------ specialist hulls
+def _frigate_body(s, fangs=True, leg_pairs=4, back=True):
+    """The frigate's shared body: abdomen, thorax, legs, eyes and drives."""
+    abdomen(s, -44, 6, 27, 21, z=2.0, segs=10, rings=9)
+    thorax(s, 2, 40, 19, 11, segs=8)
+    shell(s, [S(-1, 7, 6, 0.5), S(5, 8, 7, 0.5)], segs=6, mat="trim")
+    if leg_pairs:
+        legs(s, leg_pairs, 6, 28, 7.5, 0.5, 29, 10.5, 1.7, reach=0.5)
+    if fangs:
+        fang(s, 3.4, 36, -1.5, 13, 1.3)
+    eyes(s, 35.5, 2.2, 6.5, 1.1, n=4)
+    if back:
+        dorsal(s, -36, -8, 9.5, 13.0, 5, 9.0, 1.1)
+    spinneret(s, 0, -45.5, 2.0, 3.2)
+    spinneret(s, 6.5, -41, 0.5, 2.0, sym=True)
+    spinneret(s, 0, -42.5, -4.0, 1.6)
+    s.meta["role"] = "frigate"
+
+
+def quills(s, x, y, z, sz, sym=False, up=1, n=5):
+    """Flak nest: a fan of short barbed quills round a burning eye."""
+    def one(x):
+        s.cyl(sz * 0.75, sz * 0.3, at=(x, y, z + up * sz * 0.15), axis="z", r2=sz * 0.5, segs=6, mat="trim", smooth=0.0)
+        s.ellipsoid((sz * 0.34, sz * 0.34, sz * 0.34), at=(x, y, z + up * sz * 0.42), segs=6, rings=4, mat="glow")
+        for i in range(n):
+            a = math.radians(-60 + 120 * i / (n - 1))
+            d = (math.sin(a) * 0.8, 0.45, up * 0.75)
+            s.tube((x + d[0] * sz * 0.3, y + d[1] * sz * 0.2, z + up * sz * 0.3),
+                   (x + d[0] * sz * 1.5, y + d[1] * sz * 1.9, z + d[2] * sz * 1.5 + up * sz * 0.2), sz * 0.13, r2=0.01,
+                   segs=4, mat="trim", smooth=0.0)
+        s.hp("turret", (x, y, z + up * sz * 0.5), (0, 0, up), sz)
+    one(x)
+    if sym:
+        one(-x)
+
+
+def flak_frigate(s):
+    """Flak frigate: the bristleback. Its whole back is a bed of barbed quills."""
+    _frigate_body(s, back=False)
+    quills(s, 0, 26, 4.4, 4.4)
+    quills(s, 6.0, 13, 4.0, 3.8, sym=True)
+    quills(s, 0, -6, 12.4, 5.4)
+    quills(s, 8.5, -18, 9.0, 4.6, sym=True)
+    quills(s, 0, -30, 11.0, 5.0)
+    quills(s, 0, 12, -4.6, 3.6, up=-1)
+    for y, z in ((-12, 12.6), (-24, 12.4), (-36, 9.0)):
+        for sx in (-1, 1):
+            spine(s, (sx * 3.5, y, z), (sx * 0.5, -0.3, 1), 5.0, 0.7)
+    sac(s, 9.5, -24, -5.0, 3.2, sym=True)
+
+
+def lance_frigate(s):
+    """Lance frigate: the stinger. A spear prow with the beam running down its length."""
+    _frigate_body(s, fangs=False)
+    shell(s, [S(30, 8, 6.5, -0.5), S(46, 6.5, 5, -1.0), S(64, 4.0, 3.2, -1.4), S(86, 0.5, 0.5, -1.8)], segs=6, mat="trim")
+    blade(s, [(34, 0), (70, 0), (42, 8)], 0.9, at=(0, 0, 1.4), mat="trim")
+    blade(s, [(34, 0), (66, 0), (42, -6)], 0.9, at=(0, 0, -3.4), mat="trim")
+    for y in (44, 54, 64):
+        s.torus(5.4 - (y - 44) * 0.12, 0.7, at=(0, y, -1.2), segs=6, rsegs=4, mat="glow", smooth=0.0)
+    s.ellipsoid((1.2, 2.2, 1.2), at=(0, 86, -1.8), segs=6, rings=4, mat="glow")
+    s.hp("beam", (0, 88, -1.8), (0, 1, 0), 3.0)
+    sac(s, 7.0, 8, 5.2, 3.0, sym=True)
+    sac(s, 9.5, -24, -5.0, 3.2, sym=True)
+    thorn(s, 7.5, -16, 9.2, 2.6, sym=True)
+
+
+def support_frigate(s):
+    """Support frigate: the silk-tender. Web cradles on outstretched arms hold strike craft while she mends them."""
+    _frigate_body(s, leg_pairs=0, back=False)
+    for sx in (1, -1):
+        for y in (-18, 14):
+            hub = (sx * 26, y, 4)
+            tips = []
+            for i in range(5):
+                a = TAU * i / 5 + 0.3
+                tips.append((hub[0] + math.cos(a) * 9, hub[1] + math.sin(a) * 9, hub[2] + 2.5))
+            leg(s, [(sx * 6, y, 1), (sx * 16, y, 8), hub], 3.0, segs=5, sym=False, claw=False)
+            for tpt in tips:
+                s.tube(hub, tpt, 1.1, r2=0.15, segs=4, mat="trim", smooth=0.0)
+            web(s, hub, tips, rings=(0.5, 1.0), w=0.35)
+            s.ellipsoid((1.6, 1.6, 1.0), at=hub, segs=6, rings=4, mat="glow")
+            s.hp("dock", (hub[0], hub[1], hub[2] + 3), (0, 0, 1), 4)
+    tip = pincer(s, (5, 30, -2), (15, 40, -4), (12, 52, -4), 1.6, 6.0)
+    s.sym(s.ellipsoid((1.3, 1.3, 1.3), at=tip, segs=6, rings=4, mat="glow"))
+    s.hp("repair", tip, (0, 1, 0), 1.5, sym=True)
+    sac(s, 6.0, -10, 11.0, 3.6, sym=True)
+    sac(s, 0, -24, 12.0, 4.0)
+    thorn(s, 0, 27, 4.4, 2.2)
+
+
+def web_frigate(s):
+    """Web frigate: the weaver. Four long forelegs hold a net open ahead of her."""
+    _frigate_body(s, fangs=False, leg_pairs=2)
+    tips = []
+    for (x, z) in ((30, 20), (34, -14), (-34, -14), (-30, 20)):
+        sx = 1 if x > 0 else -1
+        pts = [(sx * 7, 30, z * 0.1), (x * 0.7, 40, z * 0.6), (x, 58, z), (x * 0.86, 74, z * 0.86)]
+        leg(s, pts, 2.0, segs=5, sym=False)
+        tips.append(pts[-1])
+    web(s, (0, 70, 2), tips, rings=(0.25, 0.5, 0.75, 1.0), w=0.6)
+    s.ellipsoid((2.6, 2.6, 2.6), at=(0, 70, 2), segs=6, rings=4, mat="glow")
+    s.hp("special", (0, 72, 2), (0, 1, 0), 20)
+    s.hp("tractor", (0, 72, 2), (0, 1, 0), 3)
+    sac(s, 9.5, -24, -5.0, 3.2, sym=True)
+    thorn(s, 7.5, -16, 9.2, 2.6, sym=True)
+
+
+def gunship(s):
+    """Gunship corvette: the pouncer. Three weapon nests carried high on raised limbs."""
+    abdomen(s, -15, 0.5, 9.0, 6.6, z=0.4, segs=8, rings=7)
+    thorax(s, -1, 12, 8.4, 4.2)
+    legs(s, 3, -1.0, 7.5, 2.6, 0.2, 9.0, 3.0, 0.56, reach=0.4, segs=5)
+    eyes(s, 10.2, 0.8, 2.6, 0.42, n=3)
+    for (x, y, z) in ((6.5, 1.0, 5.0), (-6.5, 1.0, 5.0), (0, -7.0, 7.2)):
+        leg(s, [(x * 0.3, y, 1.5), (x * 0.9, y - 0.6, z * 0.75), (x, y, z)], 0.8, segs=5, sym=False, claw=False)
+        thorn(s, x, y, z, 1.7)
+    thorn(s, 0, 4.0, -1.8, 1.3, up=-1)
+    spinneret(s, 0, -15.6, 0.4, 1.3)
+    spinneret(s, 2.6, -13.6, 0.2, 0.8, sym=True)
+    s.meta["role"] = "corvette"
+
+
+def _egg(s, at, r, barbs=6):
+    x, y, z = at
+    s.ellipsoid((r, r * 1.15, r), at=at, segs=6, rings=4, mat="glass", smooth=0.0)
+    s.torus(r * 0.98, r * 0.16, at=at, segs=6, rsegs=4, mat="trim", smooth=0.0)
+    for i in range(barbs):
+        a = TAU * i / barbs
+        el = 0.55 if i % 2 else -0.55
+        d = (math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))
+        s.tube((x + d[0] * r * 0.8, y + d[1] * r * 0.8, z + d[2] * r * 0.8),
+               (x + d[0] * r * 1.9, y + d[1] * r * 1.9, z + d[2] * r * 1.9), r * 0.15, r2=0.01, segs=4, mat="trim", smooth=0.0)
+
+
+def minelayer(s):
+    """Minelayer corvette: the egg-layer. A swollen abdomen with a clutch of barbed eggs under the tail."""
+    abdomen(s, -19, 0.5, 12.5, 9.6, z=1.0, segs=8, rings=7, band=(0.3, 0.42))
+    thorax(s, -1, 12, 7.0, 4.0)
+    legs(s, 3, -1.0, 8.0, 2.6, 0.2, 9.5, 3.2, 0.56, reach=0.45, segs=5)
+    fang(s, 1.2, 10.5, -0.5, 4.0, 0.42, kind="")
+    eyes(s, 10.2, 0.8, 2.3, 0.4, n=3)
+    for (x, y, z, r) in ((2.6, -9, -3.6, 1.7), (-2.6, -9, -3.6, 1.7), (0, -14, -3.2, 1.8), (2.4, -18.5, -1.6, 1.5),
+                         (-2.4, -18.5, -1.6, 1.5)):
+        _egg(s, (x, y, z), r, barbs=4)
+    s.hp("mine", (0, -21, -2), (0, -1, 0), 1.5)
+    thorn(s, 0, 4.0, 2.0, 1.2)
+    spinneret(s, 3.4, -17.5, 2.6, 1.0, sym=True)
+    s.meta["role"] = "corvette"
+
+
+def missile_destroyer(s):
+    """Missile destroyer: the broodmother. Rows of launch quills stand over sacs of seeker-young."""
+    abdomen(s, -80, -6, 40, 30, z=2.0, segs=10, rings=9, band=(0.5, 0.6))
+    thorax(s, -12, 44, 26, 15, segs=8)
+    legs(s, 4, -10, 26, 10, 0.5, 40, 11, 2.2, fan=(40, -62), droop=0.6)
+    fang(s, 5, 40, -2.5, 15, 1.5, kind="")
+    eyes(s, 38.5, 3.4, 9, 1.4, n=4)
+    for i, y in enumerate((-18, -30, -42, -54, -66)):
+        k = 1.0 - abs(i - 1.5) * 0.12
+        for sx in (1, -1):
+            base = (sx * 9 * k, y, 14.5 * k + 2)
+            spine(s, base, (sx * 0.45, 0.15, 1), 13 * k, 1.5)
+            s.ellipsoid((2.0, 2.0, 2.0), at=base, segs=6, rings=4, mat="glow")
+            sac(s, sx * 15.5 * k, y, 8.5 * k, 3.4 * k)
+        s.hp("torpedo", (9 * k, y, 22 * k), (0, 0, 1), 2.5, sym=True)
+    thorn(s, 7, 24, 6.0, 3.0, sym=True)
+    thorn(s, 0, 6, 8.4, 3.2)
+    thorn(s, 0, -40, -11.0, 3.4, up=-1)
+    s.hp("bay", (0, -6, -8), (0, 0, -1), 6)
+    spinneret(s, 0, -82, 2, 5.0)
+    spinneret(s, 10, -75, 0, 3.2, sym=True)
+    s.meta["role"] = "capital"
+
+
+def mine(s):
+    """Egg mine: an amber egg in a cage of barbs."""
+    _egg(s, (0, 0, 0), 1.15, barbs=10)
+    s.ellipsoid((0.5, 0.5, 0.5), at=(0, 0, 0), segs=6, rings=4, mat="glow")
+    s.meta["role"] = "structure"
+
+
+def drone(s):
+    """Hatchling: a tick with one eye and two hooked forelegs."""
+    shell(s, [S(-2.6, 0.5, 0.5), S(-1.2, 2.0, 1.3, 0.1), S(0.8, 1.5, 1.0), S(2.4, 0.3, 0.3, -0.05)], segs=6)
+    shell(s, [S(-1.9, 1.0, 0.4, 0.62), S(-1.2, 1.3, 0.5, 0.7), S(-0.4, 0.7, 0.3, 0.58)], segs=6, mat="accent")
+    leg(s, [(0.6, 0.4, 0), (1.9, 1.2, 0.4), (1.6, 3.4, -0.1)], 0.24, segs=4, knuckle=False)
+    s.ellipsoid((0.36, 0.36, 0.36), at=(0, 1.7, 0.3), segs=6, rings=4, mat="glow")
+    s.hp("gun", (0, 3.0, 0), (0, 1, 0), 0.3)
+    spinneret(s, 0, -2.9, 0, 0.42)
+    s.meta["role"] = "strike"
+
+
+def lurker(s):
+    """Cloaked fighter: the lurker. A flat razor of a hull that hides its legs under its own shadow."""
+    shell(s, [S(-6.0, 1.2, 0.5), S(-3.2, 5.6, 1.0, 0.1), S(0.5, 4.2, 0.9), S(4.0, 1.6, 0.6, -0.05), S(6.6, 0.2, 0.2, -0.1)],
+          segs=6)
+    blade(s, [(-5.6, 1.0), (1.0, 2.0), (-1.0, 6.4), (-6.4, 5.4)], 0.14, plane="xy", at=(0, 0, 0.05), sym=True)
+    blade(s, [(-5.0, 2.6), (-1.0, 3.2), (-2.4, 5.6), (-5.4, 4.9)], 0.18, plane="xy", at=(0, 0, 0.08), mat="accent", sym=True)
+    leg(s, [(0.8, 2.0, -0.2), (2.4, 3.6, -0.6), (1.8, 6.2, -0.9)], 0.3, segs=4, knuckle=False)
+    eyes(s, 4.6, 0.2, 1.2, 0.18, n=2)
+    s.hp("gun", (1.8, 6.2, -0.9), (0, 1, 0), 0.3, sym=True)
+    blade(s, [(-5.6, 0.2), (-2.6, 0.5), (-4.6, 1.5)], 0.14, at=(0, 0, 0.3), mat="trim")
+    spinneret(s, 1.2, -6.2, 0, 0.5, sym=True)
+    s.meta["role"] = "strike"
+
+
+def _utility_tail(s):
+    """Drive body shared by the field generators."""
+    abdomen(s, -78, -14, 44, 38, z=0, segs=10, rings=8, belly=1.0, arch=0.0)
+    thorax(s, -20, 14, 30, 24, segs=6, belly=1.0)
+    eyes(s, 10, 6, 9, 1.8, n=3)
+    dorsal(s, -66, -30, 14, 20, 3, 16, 2.4)
+    spinneret(s, 10, -80, 0, 6, sym=True)
+    s.meta["role"] = "support"
+
+
+def cloak_generator(s):
+    """Cloak generator: the shroud. A cocoon of silk wound on eight ribs round a dim ember."""
+    _utility_tail(s)
+    hub0, hub1 = (0, 8, 0), (0, 76, 0)
+    ring = []
+    for i in range(8):
+        a = TAU * i / 8
+        c, sn = math.cos(a), math.sin(a)
+        pts = [(c * 8, 8, sn * 8), (c * 26, 22, sn * 26), (c * 30, 44, sn * 30), (c * 22, 64, sn * 22), (c * 5, 76, sn * 5)]
+        leg(s, pts, 2.2, segs=5, sym=False, claw=False, knuckle=False)
+        ring.append(pts)
+    for k in (1, 2, 3):
+        tips = [r[k] for r in ring]
+        web(s, (0, tips[0][1], 0), tips, rings=(1.0,), w=0.7, sag=0.04)
+    s.ellipsoid((17, 20, 17), at=(0, 42, 0), segs=8, rings=6, mat="special", smooth=0.0)
+    s.ellipsoid((5, 5, 5), at=(0, 76, 0), segs=6, rings=4, mat="glow")
+    s.hp("special", (0, 42, 0), (0, 1, 0), 30)
+
+
+def gravwell_generator(s):
+    """Gravity well generator: the anchor. Six hooked claws clench round a core that drags at space."""
+    _utility_tail(s)
+    s.ellipsoid((12, 12, 12), at=(0, 44, 0), segs=6, rings=4, mat="glow")
+    s.torus(17, 2.6, at=(0, 44, 0), segs=6, rsegs=4, mat="trim", smooth=0.0)
+    s.torus(17, 2.6, at=(0, 44, 0), axis="x", segs=6, rsegs=4, mat="accent", smooth=0.0)
+    for i in range(6):
+        a = TAU * (i + 0.5) / 6
+        c, sn = math.cos(a), math.sin(a)
+        pts = [(c * 10, 4, sn * 10), (c * 40, 16, sn * 40), (c * 46, 46, sn * 46), (c * 28, 70, sn * 28), (c * 16, 58, sn * 16)]
+        leg(s, pts, 4.2, segs=6, sym=False)
+    s.hp("special", (0, 44, 0), (0, 1, 0), 40)
+
+
+def lance_platform(s):
+    """Lance platform: a spine nest with one long sting."""
+    s.ellipsoid((8, 8, 6), at=(0, 0, 0), segs=8, rings=6, mat="hull", smooth=0.0)
+    s.torus(9, 1.6, at=(0, 0, 0), axis="z", segs=8, rsegs=4, mat="accent", smooth=0.0)
+    for i in range(6):
+        a = TAU * i / 6 + TAU / 12
+        c, sn = math.cos(a), math.sin(a)
+        leg(s, [(c * 6, sn * 6, 0), (c * 12, sn * 12, 3.5), (c * 16, sn * 16, -3)], 1.5, segs=5, sym=False, knuckle=False)
+    shell(s, [S(-4, 6, 5, 6), S(10, 6.5, 5.5, 7), S(30, 4.0, 3.4, 7), S(56, 0.5, 0.5, 7)], segs=6, mat="trim")
+    for y in (18, 28, 38):
+        s.torus(5.0 - (y - 18) * 0.11, 0.6, at=(0, y, 7), segs=6, rsegs=4, mat="glow", smooth=0.0)
+    s.ellipsoid((1.0, 2.0, 1.0), at=(0, 56, 7), segs=6, rings=4, mat="glow")
+    s.hp("beam", (0, 58, 7), (0, 1, 0), 2.4)
+    s.hp("turret", (0, 0, 7), (0, 0, 1), 10)
+    spine(s, (0, 0, -5), (0, 0, -1), 12, 2.0)
+    s.meta["role"] = "structure"
+
+
+def proximity_sensor(s):
+    """Proximity sensor: one wide eye on long feelers."""
+    s.ellipsoid((1.3, 1.5, 1.3), at=(0, 0, 0), segs=6, rings=4, mat="hull", smooth=0.0)
+    s.ellipsoid((0.8, 0.8, 0.8), at=(0, 1.2, 0), segs=6, rings=4, mat="glow")
+    for i in range(4):
+        a = TAU * i / 4 + TAU / 8
+        c, sn = math.cos(a), math.sin(a)
+        leg(s, [(c * 0.9, 0.2, sn * 0.9), (c * 2.6, 2.2, sn * 2.6), (c * 4.6, 4.6, sn * 4.6)], 0.2, segs=4, sym=False,
+            knuckle=False, squash=1.0)
+    spinneret(s, 0, -1.9, 0, 0.5)
+    s.meta["role"] = "support"
+
+
 SHIPS = {
     "scout": scout, "interceptor": interceptor, "bomber": bomber, "corvette": corvette, "frigate": frigate,
     "destroyer": destroyer, "cruiser": cruiser, "battlecruiser": battlecruiser, "battleship": battleship,
@@ -726,4 +1006,9 @@ SHIPS = {
     "refinery": refinery, "research": research, "repair": repair, "salvager": salvager, "freighter": freighter,
     "constructor": constructor, "probe": probe, "dropship": dropship, "turret_platform": turret_platform,
     "sensor_array": sensor_array,
+    "flak_frigate": flak_frigate, "lance_frigate": lance_frigate, "support_frigate": support_frigate,
+    "web_frigate": web_frigate, "gunship": gunship, "minelayer": minelayer,
+    "missile_destroyer": missile_destroyer, "mine": mine, "drone": drone, "lurker": lurker,
+    "cloak_generator": cloak_generator, "gravwell_generator": gravwell_generator,
+    "lance_platform": lance_platform, "proximity_sensor": proximity_sensor,
 }
