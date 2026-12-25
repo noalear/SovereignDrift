@@ -187,6 +187,9 @@ static func hull_material(p_faction: String, bell := false) -> ShaderMaterial:
 			mat.set_shader_parameter("window_color", Color(1.0, 0.45, 0.2))
 			mat.set_shader_parameter("rim_color", Color(0.7, 0.4, 0.2))
 			mat.set_shader_parameter("rust", 1.0)
+		if not bell and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+			# the fallback renderer gives almost no ambient light: hulls carry more of their own
+			mat.set_shader_parameter("self_light", 0.22)
 		_materials[key] = mat
 	return _materials[key]
 
