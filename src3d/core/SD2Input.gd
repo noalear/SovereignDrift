@@ -11,8 +11,9 @@
 ## Keys:   M move disc (Shift = height, click to confirm), A attack-move,
 ##         G guard, S stop, F focus, Home mothership, Space sensors view,
 ##         Tab formation, F2/F3/F4 stance, Ctrl+0-9 set group, 0-9 select
-##         (twice = focus), F5 quick save, F9 quick load, P pause,
-##         arrows pan, +/- game speed.
+##         (twice = focus), Ctrl+A all warships, Backspace jump to the last
+##         alert, F5 quick save, F9 quick load, P pause, arrows pan,
+##         +/- game speed.
 class_name SD2Input
 extends Node
 
@@ -572,6 +573,11 @@ func _key(ev: InputEventKey) -> void:
 		KEY_F9:
 			if Game.has_save("quick"):
 				Game.call_deferred("load_game", "quick")
+		KEY_BACKSPACE:
+			if Game.last_event_pos != Vector3.INF:
+				if camera.sensors:
+					camera.set_sensors(false)
+				camera.focus_on(Game.last_event_pos, 500.0)
 		KEY_P, KEY_PAUSE:
 			Game.set_paused(not Game.is_paused())
 		KEY_EQUAL, KEY_KP_ADD:

@@ -49,7 +49,11 @@ static func move(units: Array, dest: Vector3, queued := false, formation := -1) 
 	var kind: int = formation if formation >= 0 else int(us[0].formation)
 	var c := centroid(us)
 	var dir := dest - c
-	var offs := SD2Formation.offsets(kind, us, dir)
+	# formations stay level: only the compass direction of travel turns them
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 1.0:
+		flat = Vector3(us[0].heading.x, 0.0, us[0].heading.z)
+	var offs := SD2Formation.offsets(kind, us, flat)
 	var cap := INF
 	if kind != SD2Formation.NONE and us.size() > 1:
 		for u in us:
@@ -61,6 +65,8 @@ static func move(units: Array, dest: Vector3, queued := false, formation := -1) 
 		var o := {"type": "move", "pos": dest + offs[i]}
 		if cap < INF:
 			o["cap"] = cap
+		if us.size() > 1 and flat.length_squared() > 1.0:
+			o["face"] = flat.normalized()
 		u.give_order(o, queued)
 	Bus.order_issued.emit(us, {"type": "move", "pos": dest})
 

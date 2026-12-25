@@ -24,6 +24,7 @@ signal unit_destroyed(unit, killer)
 signal unit_damaged(unit, amount, attacker)
 ## At most once per ~8 s per unit: a player-facing "under attack" cue.
 signal under_attack(unit, attacker)
+signal unit_promoted(unit, rank)
 signal unit_captured(unit, old_team_id)            # (module)
 signal unit_docked(unit, carrier)                  # (module)
 signal unit_launched(unit, carrier)                # (module)

@@ -56,6 +56,10 @@ func _draw() -> void:
 			draw_rect(Rect2(at, Vector2(w * f, 3.0)), Color(1.0 - f, 0.25 + f * 0.75, 0.2))
 			if not u.build_queue.is_empty():
 				draw_rect(Rect2(at + Vector2(0, 5), Vector2(w * u.build_fraction(), 2.0)), Color(0.4, 0.8, 1.0))
+		if u.rank > 0 and r > 6.0 and (u.selected or not hostile):
+			for i in u.rank:
+				var pp := p + Vector2(-r + i * 6.0, r + 5.0)
+				draw_colored_polygon(PackedVector2Array([pp + Vector2(0, 4), pp + Vector2(2.5, 0), pp + Vector2(5, 4)]), Color(1.0, 0.85, 0.3))
 		if u.selected and u.group >= 0 and r > 4.0:
 			draw_string(ThemeDB.fallback_font, p + Vector2(r + 6.0, -r), str(u.group), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color_select)
 		if show_order_lines and u.selected and not hostile and not u.orders.is_empty():

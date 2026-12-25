@@ -211,7 +211,7 @@ func nearest_enemy(u: SD2Unit, reach: float) -> SD2Unit:
 	var prefers: Array = u.def.get("prefers", [])
 	var fussy := not prefers.is_empty()
 	for e in _enemies[u.team_id]:
-		if e.untargetable:
+		if e.untargetable or not e.alive:
 			continue
 		var r: float = e.radius
 		var d: float = p.distance_squared_to(e.pos) - r * r
@@ -333,6 +333,58 @@ func _rebuild_enemies() -> void:
 		for o in teams.size():
 			if hostile(t, o):
 				list.append_array(_by_team[o])
+
+
+# -- carrying a fleet from one mission to the next ---------------------------
+
+## Everything a side has, as plain data: [{def, hp (0..1), xp, rank, kills,
+## extra}].  Keep it (it is JSON-safe) and hand it to spawn_fleet() in the
+## next mission so the player's fleet persists, Homeworld style.
+func fleet_snapshot(team_id: int) -> Array:
+	var out: Array = []
+	for u in units_of(team_id):
+		out.append({"def": u.def_id, "hp": clampf(u.hp / u.max_hp, 0.05, 1.0), "xp": u.xp,
+			"rank": u.rank, "kills": u.kills, "extra": u.extra.duplicate(true)})
+	return out
+
+
+## Spawn a snapshot around a point: the mothership at the centre, the rest
+## in rings by size.  Returns the units.
+func spawn_fleet(snapshot: Array, team_id: int, at: Vector3, facing: Vector3 = Vector3.FORWARD) -> Array:
+	var out: Array = []
+	var basis := SD2Formation.facing_basis(facing)
+	var items := snapshot.duplicate()
+	items.sort_custom(func(a, b):
+		var da := SD2Defs.unit(str(a["def"]))
+		var db := SD2Defs.unit(str(b["def"]))
+		return float(da.get("radius", 1.0)) > float(db.get("radius", 1.0)))
+	var ring_r := 0.0
+	var ang := 0.0
+	var row := 0
+	for item in items:
+		var d := SD2Defs.unit(str(item["def"]))
+		if d.is_empty():
+			continue
+		var r := float(d["radius"])
+		var local := Vector3.ZERO
+		if not out.is_empty():
+			var step := (r * 2.8 + 10.0) / maxf(ring_r, 1.0)
+			ang += step
+			if ang > TAU or ring_r == 0.0:
+				ang = 0.0
+				row += 1
+				ring_r += maxf(r * 3.0, 40.0) + (out[0].radius * 1.3 if row == 1 else 0.0)
+			local = Vector3(cos(ang) * ring_r, sin(ang * 3.0) * ring_r * 0.08, sin(ang) * ring_r)
+		var u := spawn_unit(str(item["def"]), team_id, at + basis * local, facing)
+		if u == null:
+			continue
+		u.kills = int(item.get("kills", 0))
+		u.xp = float(item.get("xp", 0.0))
+		u.set_rank(int(item.get("rank", 0)))
+		u.hp = u.max_hp * clampf(float(item.get("hp", 1.0)), 0.05, 1.0)
+		u.extra = (item.get("extra", {}) as Dictionary).duplicate(true)
+		out.append(u)
+	return out
 
 
 # -- resources ---------------------------------------------------------------
