@@ -732,13 +732,13 @@ func _allied_commanders() -> int:
 
 
 ## Easy and normal commanders that share a side each run a smaller economy
-## (78% with one ally, 68% with more), so two enemies are a hard fight and
+## (65% with one ally, 55% with more), so two enemies are a hard fight and
 ## not twice the fleet.  A hard commander gives nothing away.
 func _shared() -> float:
 	if difficulty >= 2:
 		return 1.0
 	var allies := _allied_commanders()
-	return 1.0 if allies <= 1 else (0.78 if allies == 2 else 0.68)
+	return 1.0 if allies <= 1 else (0.65 if allies == 2 else 0.55)
 
 
 func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
@@ -1028,7 +1028,10 @@ func _harass(home: SD2Unit) -> void:
 			st["raid_end"] = world.time
 		if spare.size() < size + 2 or st.has("alarm"):
 			return
-		if st.has("raid_end") and world.time - float(st["raid_end"]) < float(RAID_GAP[difficulty]) * float(1 + fails):
+		# allied easy and normal commanders take turns, so that together
+		# they raid about as often as one would
+		var turns := 1 if difficulty >= 2 else _allied_commanders()
+		if st.has("raid_end") and world.time - float(st["raid_end"]) < float(RAID_GAP[difficulty]) * float(1 + fails) * float(turns):
 			return
 		for i in size:
 			spare[i].extra["ai"] = "harass"

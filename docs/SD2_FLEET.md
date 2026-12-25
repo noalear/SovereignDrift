@@ -173,8 +173,9 @@ stepped by the scenario. It uses the same calls as the player.
   yours before it attacks and pulls a wave out when it is down to 55% and
   outgunned (30% on normal, 20% on easy); the easy one never calls a raid
   off. Easy and normal commanders that share a side each run a smaller
-  economy (78% of the mining rate and collectors with one ally, 68% with
-  more) and size up only the side they are about to attack.
+  economy (65% of the mining rate and collectors with one ally, 55% with
+  more), take turns at raiding, and size up only the side they are about to
+  attack.
   Before a wave it counts the target's mothership guns as part of the fleet
   it must match.
   Normal is meant to lose to an attentive new player. It was judged with a
@@ -183,8 +184,9 @@ stepped by the scenario. It uses the same calls as the player.
   play-test. A hard-thinking stand-in beat one normal enemy in 5 headless
   matches of 5, one per map, in 17 to 23 minutes; a normal-thinking one won 3
   of 3 and beat an easy enemy in the one match run. Against two normal
-  enemies the hard-thinking stand-in lost the one match run (Triad, 18
-  minutes): two enemies are still a hard fight. Hard plays level and richer.
+  enemies the hard-thinking stand-in won 2 matches of 5, lost 2 and was far
+  ahead in one still going at 30 minutes: two enemies are a hard fight, not
+  a wall. Hard plays level and richer.
 
 Its saved state is the plain record `team.data["fleet_ai"]`.
 
