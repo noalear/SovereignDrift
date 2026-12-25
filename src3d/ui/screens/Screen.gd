@@ -151,6 +151,9 @@ static func find_focusable(n: Node) -> Control:
 	return null
 
 
+var _want := Vector2.ZERO
+
+
 func _layout() -> void:
 	var area := size
 	if area.x <= 0.0:
@@ -159,6 +162,7 @@ func _layout() -> void:
 	if want.x <= 0.0:
 		want = area
 	want = Vector2(minf(want.x, area.x - 40.0), minf(want.y, area.y - 40.0))
+	_want = want
 	_win.size = want
 	_win.position = ((area - want) * 0.5).round()
 
@@ -169,6 +173,10 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	# wrapped text asks for a tall window before it knows its width; once it
+	# has settled, take the window back to the size it was meant to be
+	if _win != null and (_win.size.y > _want.y + 0.5 or _win.size.x > _want.x + 0.5):
+		_win.size = _want
 	var target := 0.0 if _closing else 1.0
 	if not is_equal_approx(_anim, target):
 		_anim = move_toward(_anim, target, delta * (12.0 if bool(SD2Settings.get_value("reduce_motion")) else 7.0))

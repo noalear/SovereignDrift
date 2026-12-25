@@ -31,6 +31,7 @@ var objectives: SD2Objectives
 var subtitles: SD2Subtitles
 var tooltip: SD2Tooltip
 var pad_cursor: SD2PadCursor
+var hints: SD2Hints
 var tutorial: Node = null         # SD2Tutorial, when one is running
 var screen: SD2Screen = null      # the open screen, if any
 var screen_id := ""
@@ -75,6 +76,8 @@ func _ready() -> void:
 	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(screens)
+	hints = SD2Hints.new(bridge, self)
+	root.add_child(hints)
 	tooltip = SD2Tooltip.new(bridge)
 	tooltip.anchor_above = commands
 	tooltip.anchor_scope = commands
@@ -85,7 +88,35 @@ func _ready() -> void:
 	_fit()
 
 
+## Weapon reach of the selected warships, drawn under every panel.
+class Rings extends Control:
+	var ui: SD2GameUI
+	var _shown := false
+
+	func _init(game_ui: SD2GameUI) -> void:
+		ui = game_ui
+		name = "RangeRings"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _process(_delta: float) -> void:
+		var on := bool(SD2Settings.get_value("show_ranges")) and not ui.is_modal()
+		if on or _shown:
+			queue_redraw()
+		_shown = on
+
+	func _draw() -> void:
+		if not _shown:
+			return
+		for ring in ui.bridge.range_rings():
+			var pts := PackedVector2Array()
+			for p: Vector2 in ring["points"]:
+				pts.append(p / ui._scale)
+			draw_polyline(pts, Color(ring["color"], 0.38), 1.2, true)
+
+
 func _build_hud() -> void:
+	hud.add_child(Rings.new(self))
 	top = SD2TopBar.new(bridge)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.screen_pressed.connect(_on_top_button)
@@ -227,6 +258,9 @@ func _on_setting(id: String) -> void:
 
 
 func _on_alert(data: Dictionary) -> void:
+	if SD2KeyCap.pad_mode and str(data.get("severity", "")) == "danger" and bool(SD2Settings.get_value("pad_vibration")):
+		for pad in Input.get_connected_joypads():
+			Input.start_joy_vibration(pad, 0.35, 0.6, 0.25)
 	if str(data.get("kind", "")) == "no_funds":
 		var short := []
 		for r in bridge.resources():
@@ -287,7 +321,7 @@ func make_screen(which: String, args: Dictionary = {}) -> SD2Screen:
 		"fleet": return SD2FleetScreen.new(bridge, args)
 		"pause": return SD2PauseMenu.new(bridge, self)
 		"settings": return SD2SettingsScreen.new(bridge, args)
-		"help": return SD2SettingsScreen.new(bridge, {"tab": "Keys"})
+		"help": return SD2HelpScreen.new(bridge, args)
 		"end": return SD2EndScreen.new(bridge, args)
 	push_warning("SD2GameUI: no screen '%s'" % which)
 	return null
@@ -360,6 +394,11 @@ func _camera_keys(delta: float) -> void:
 		Input.get_action_strength("sd2_cam_forward") - Input.get_action_strength("sd2_cam_back"))
 	var rot := Input.get_action_strength("sd2_cam_rotate_right") - Input.get_action_strength("sd2_cam_rotate_left")
 	var zoom := Input.get_action_strength("sd2_cam_zoom_in") - Input.get_action_strength("sd2_cam_zoom_out")
+	if SD2KeyCap.pad_mode:
+		var k := float(SD2Settings.get_value("pad_cursor_speed"))
+		pan *= k
+		rot *= k
+		zoom *= k
 	if (pan != Vector2.ZERO or rot != 0.0 or zoom != 0.0) and p.has_method("ui_camera_move"):
 		p.call("ui_camera_move", pan, rot, zoom, delta)
 	if pad_cursor != null and pad_cursor.active and p.has_method("ui_pointer"):
