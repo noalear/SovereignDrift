@@ -1,0 +1,39 @@
+## Entry point.  Loads the modules, then either runs a headless test
+## (-- --sd2-test=name), opens the UI module's title screen, or drops
+## straight into a skirmish.
+extends Node
+
+
+func _ready() -> void:
+	Game.set_host(self)
+	DisplayServer.window_set_title("Sovereign Drift II")
+	var test := ""
+	var scenario := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sd2-test="):
+			test = a.trim_prefix("--sd2-test=")
+		elif a.begins_with("--sd2-scenario="):
+			scenario = a.trim_prefix("--sd2-scenario=")
+	if test != "":
+		Game.test_mode = true
+		Game.load_modules()
+		var path := "res://tools/sd2/%s_test.gd" % test
+		if not ResourceLoader.exists(path):
+			push_error("SD2: no test at %s" % path)
+			get_tree().quit(2)
+			return
+		var node: Node = load(path).new()
+		node.name = "Test"
+		add_child(node)
+		return
+	Game.load_modules()
+	if scenario != "":
+		Game.start(scenario)
+	elif Game.menu_factory.is_valid():
+		var menu: Node = Game.menu_factory.call()
+		if menu != null:
+			add_child(menu)
+		else:
+			Game.start("skirmish")
+	else:
+		Game.start("skirmish")

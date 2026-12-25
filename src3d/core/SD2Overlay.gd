@@ -1,0 +1,147 @@
+## SD2Overlay -- the tactical marks drawn over the 3D view: selection
+## brackets, hull bars, the box-select rectangle, order lines, and in
+## sensors view a blip for everything you can see.  Panels and buttons are
+## the UI module's; this layer is only marks tied to things in space.
+class_name SD2Overlay
+extends Control
+
+var input: SD2Input
+var camera: SD2Camera
+var world: SD2World
+## The UI module may restyle these.
+var color_select := Color(0.45, 1.0, 0.6)
+var color_enemy := Color(1.0, 0.35, 0.3)
+var show_order_lines := true
+var show_all_bars := false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _px(world_r: float, at: Vector3) -> float:
+	var d := camera.global_position.distance_to(at)
+	return world_r / maxf(d * tan(deg_to_rad(camera.fov) * 0.5), 0.001) * size.y * 0.5
+
+
+func _draw() -> void:
+	if world == null or camera == null or input == null or not is_instance_valid(world):
+		return
+	var pid := Game.player_team_id
+	var sensors := camera.sensors
+	if sensors:
+		_draw_sensors(pid)
+	for u in world.units:
+		if not u.seen or camera.is_position_behind(u.pos):
+			continue
+		var p := camera.unproject_position(u.pos)
+		if p.x < -50 or p.y < -50 or p.x > size.x + 50 or p.y > size.y + 50:
+			continue
+		var r := maxf(_px(u.radius, u.pos), 9.0)
+		var hostile := world.hostile(u.team_id, pid)
+		if u.selected:
+			_brackets(p, r + 4.0, color_enemy if hostile else color_select)
+		elif u == input.hover:
+			_brackets(p, r + 4.0, Color(1, 1, 1, 0.45))
+		if u.selected or show_all_bars or (u.hp < u.max_hp and world.time - u.last_hit_time < 6.0 and r > 5.0):
+			var w := clampf(r * 2.0, 22.0, 120.0)
+			var f := clampf(u.hp / u.max_hp, 0.0, 1.0)
+			var at := p + Vector2(-w * 0.5, -r - 11.0)
+			draw_rect(Rect2(at, Vector2(w, 3.0)), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(at, Vector2(w * f, 3.0)), Color(1.0 - f, 0.25 + f * 0.75, 0.2))
+			if not u.build_queue.is_empty():
+				draw_rect(Rect2(at + Vector2(0, 5), Vector2(w * u.build_fraction(), 2.0)), Color(0.4, 0.8, 1.0))
+		if u.selected and u.group >= 0 and r > 4.0:
+			draw_string(ThemeDB.fallback_font, p + Vector2(r + 6.0, -r), str(u.group), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color_select)
+		if show_order_lines and u.selected and not hostile and not u.orders.is_empty():
+			_order_line(u, p)
+	if input.box_active:
+		var rect := Rect2(input.box_from, input.box_to - input.box_from).abs()
+		draw_rect(rect, Color(0.4, 1.0, 0.6, 0.08))
+		draw_rect(rect, Color(0.4, 1.0, 0.6, 0.9), false, 1.5)
+	if input.mode != "" and input.mode != "move":
+		var m := get_local_mouse_position()
+		var c := Color(1.0, 0.4, 0.3) if input.mode == "attack_move" else Color(0.5, 0.8, 1.0)
+		draw_arc(m, 14.0, 0, TAU, 24, c, 1.5)
+		draw_line(m - Vector2(20, 0), m + Vector2(20, 0), c, 1.0)
+		draw_line(m - Vector2(0, 20), m + Vector2(0, 20), c, 1.0)
+	if input.mode == "move":
+		var t := input.disc_target()
+		if not camera.is_position_behind(t):
+			var tp := camera.unproject_position(t)
+			var dist := input.disc_center.distance_to(t)
+			var txt := "%d m" % int(dist * 10.0)
+			if absf(input.disc_height) > 0.5:
+				txt += "   %s%d m" % ["+" if input.disc_height > 0 else "-", int(absf(input.disc_height) * 10.0)]
+			draw_string(ThemeDB.fallback_font, tp + Vector2(14, -8), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.95, 1.0))
+
+
+func _brackets(p: Vector2, r: float, c: Color) -> void:
+	var l := maxf(r * 0.35, 4.0)
+	for sx in [-1.0, 1.0]:
+		for sy in [-1.0, 1.0]:
+			var corner := p + Vector2(sx * r, sy * r)
+			draw_line(corner, corner - Vector2(sx * l, 0), c, 1.5)
+			draw_line(corner, corner - Vector2(0, sy * l), c, 1.5)
+
+
+func _order_line(u: SD2Unit, p: Vector2) -> void:
+	var o: Dictionary = u.orders[0]
+	var dest = null
+	var c := Color(0.4, 0.9, 1.0, 0.35)
+	match o["type"]:
+		"move":
+			dest = o["pos"]
+		"attack_move":
+			dest = o["pos"]
+			c = Color(1.0, 0.5, 0.3, 0.4)
+		"attack":
+			if SD2Unit.ok(o.get("target")) and o["target"].seen:
+				dest = o["target"].pos
+				c = Color(1.0, 0.3, 0.25, 0.45)
+		"guard":
+			if SD2Unit.ok(o.get("target")):
+				dest = o["target"].pos
+				c = Color(0.4, 1.0, 0.6, 0.35)
+		_:
+			if o.has("pos") and o["pos"] is Vector3:
+				dest = o["pos"]
+	if dest == null or camera.is_position_behind(dest):
+		return
+	var q := camera.unproject_position(dest)
+	draw_line(p, q, c, 1.0)
+	draw_arc(q, 4.0, 0, TAU, 12, c, 1.0)
+
+
+func _draw_sensors(pid: int) -> void:
+	# a dim veil, then blips; the 3D ships are specks at this range
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.04, 0.08, 0.35))
+	for r in world.resources:
+		if camera.is_position_behind(r.position):
+			continue
+		var rp := camera.unproject_position(r.position)
+		draw_circle(rp, 2.0, Color(0.75, 0.65, 0.45, 0.8))
+	for u in world.units:
+		if not u.seen or camera.is_position_behind(u.pos):
+			continue
+		var p := camera.unproject_position(u.pos)
+		var c: Color = world.teams[u.team_id].color
+		var big: int = SD2Defs.CLASS_RANK.get(u.klass, 0)
+		if big >= 6:
+			draw_rect(Rect2(p - Vector2(7, 7), Vector2(14, 14)), c, false, 2.0)
+			draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), c)
+		elif big >= 3:
+			draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), c)
+		elif big >= 1:
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -5), p + Vector2(5, 0), p + Vector2(0, 5), p + Vector2(-5, 0)]), c)
+		else:
+			draw_circle(p, 2.5, c)
+		# a drop line to the map's level plane, Homeworld style
+		var foot := Vector3(u.pos.x, 0.0, u.pos.z)
+		if absf(u.pos.y) > 40.0 and not camera.is_position_behind(foot):
+			draw_line(p, camera.unproject_position(foot), Color(c.r, c.g, c.b, 0.25), 1.0)
