@@ -25,6 +25,7 @@ Picked on the campaign screen and kept in the save. It changes how much hull dam
 - **Cadet.** Your ships take a third less damage and enemy hulls break sooner. For the story. (fleet takes x0.67, the enemy x1.20)
 - **Captain.** The campaign as written. (fleet takes x1.00, the enemy x1.00)
 - **Admiral.** Your ships take a quarter more damage and the enemy's hulls hold longer. For veterans. (fleet takes x1.25, the enemy x0.80)
+Each mission keeps its best result as stars on the campaign screen: one for the win, a second for doing every bonus objective, a third for doing that on Admiral.
 
 ## Cast
 

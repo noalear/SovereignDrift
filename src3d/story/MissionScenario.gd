@@ -13,6 +13,8 @@ extends SD2Scenario
 var mission: SD2Mission = null
 var story: SD2Story = null
 var adapter: SD2StoryWorldGame = null
+## the result of the win just recorded (see SD2Campaign.record_result)
+var result: Dictionary = {}
 var hud: SD2StoryHud = null
 var _pending_state := {}
 
@@ -111,3 +113,13 @@ func _on_mission_ended(won: bool, id: String) -> void:
 		var snap: Array = world.fleet_snapshot(adapter.player_id)
 		var team := world.team(adapter.player_id)
 		SD2Campaign.record_win(id, story.flags, snap, team.ru, team.research.keys(), adapter.exotics())
+		# the bonus objectives this play-through showed, and how many it met
+		var bonus := 0
+		var bonus_of := 0
+		for oid in story.objectives:
+			var o: Dictionary = story.objectives[oid]
+			if o.kind == "secondary" and o.state != "hidden":
+				bonus_of += 1
+				if o.state == "done":
+					bonus += 1
+		result = SD2Campaign.record_result(id, int(options.get("difficulty", SD2Campaign.difficulty())), bonus, bonus_of, story.time)

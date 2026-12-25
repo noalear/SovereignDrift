@@ -19,6 +19,41 @@ var _voice: AudioStreamPlayer
 var _brief_queue: Array = []
 var _brief_wait := 0.0
 
+var _stars := {}
+
+
+## "WON ON CAPTAIN   -   BONUS 2 OF 3   -   14:32"
+static func best_text(best: Dictionary) -> String:
+	var t := int(best.get("time", 0.0))
+	var out := "WON ON %s" % str(SD2Campaign.DIFFICULTIES[clampi(int(best.get("difficulty", 1)), 0, 2)]).to_upper()
+	if int(best.get("bonus_of", 0)) > 0:
+		out += "   -   BONUS %d OF %d" % [int(best.get("bonus", 0)), int(best.get("bonus_of", 0))]
+	return out + "   -   %d:%02d" % [t / 60, t % 60]
+
+
+## Three small stars, `count` of them lit.
+class Stars extends Control:
+	var count := 0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(66, 18)
+
+	func _draw() -> void:
+		for i in 3:
+			var c := Vector2(10 + i * 22, 9)
+			var pts := PackedVector2Array()
+			for k in 10:
+				var r := 9.0 if k % 2 == 0 else 3.9
+				var a := -PI / 2.0 + k * PI / 5.0
+				pts.append(c + Vector2(cos(a), sin(a)) * r)
+			if i < count:
+				draw_colored_polygon(pts, SD2UI.AMBER)
+			else:
+				pts.append(pts[0])
+				draw_polyline(pts, SD2UI.FAINT, 1.2, true)
+
+
 var _diff_buttons: Array = []
 var _diff_note: Label
 
@@ -124,6 +159,7 @@ func _ready() -> void:
 func _fill_list() -> void:
 	SD2UI.clear(_list)
 	_rows = {}
+	_stars = {}
 	var act := 0
 	var next := SD2Campaign.next_id()
 	for row: Dictionary in SD2Campaign.listing():
@@ -146,12 +182,22 @@ func _fill_list() -> void:
 		b.custom_minimum_size = Vector2(0, 38)
 		b.disabled = mark == "lock"
 		b.toggle_mode = true
-		var tag := SD2UI.caption({"done": "COMPLETE", "next": "NEXT", "lock": "LOCKED"}.get(mark, ""), {"done": SD2UI.GREEN, "next": SD2UI.AMBER}.get(mark, SD2UI.FAINT), 13)
-		tag.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-		tag.position.x -= 104
-		tag.position.y -= 9
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(tag)
+		var best: Dictionary = SD2Campaign.result(id)
+		if mark == "done" and not best.is_empty():
+			var st := Stars.new()
+			st.count = int(best.get("stars", 1))
+			st.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			st.position.x -= 104
+			st.position.y -= 9
+			b.add_child(st)
+			_stars[id] = st
+		else:
+			var tag := SD2UI.caption({"done": "COMPLETE", "next": "NEXT", "lock": "LOCKED"}.get(mark, ""), {"done": SD2UI.GREEN, "next": SD2UI.AMBER}.get(mark, SD2UI.FAINT), 13)
+			tag.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+			tag.position.x -= 104
+			tag.position.y -= 9
+			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(tag)
 		_list.add_child(b)
 		_rows[id] = b
 
@@ -174,6 +220,17 @@ func select(id: String) -> void:
 	_detail.add_child(SD2UI.heading(str(info.get("title", "")).to_upper(), 52, SD2UI.INK))
 	_detail.add_child(SD2UI.caption("%s   -   %s" % [str(info.get("place", "")), str(info.get("date", ""))], SD2UI.AMBER, 17))
 	_detail.add_child(SD2UI.para(str(info.get("summary", "")), 21, SD2UI.DIM))
+	var best: Dictionary = SD2Campaign.result(id)
+	if not best.is_empty():
+		var brow := SD2UI.hbox(12)
+		var st := Stars.new()
+		st.count = int(best.get("stars", 1))
+		st.custom_minimum_size = Vector2(66, 20)
+		brow.add_child(st)
+		brow.add_child(SD2UI.caption(best_text(best), SD2UI.GREEN, 15))
+		if st.count < 3:
+			brow.add_child(SD2UI.caption("Second star: every bonus objective.   Third: the same on Admiral.", SD2UI.MUTE, 13))
+		_detail.add_child(brow)
 	_detail.add_child(SD2UI.hsep())
 	# the briefing
 	var brief := SD2UI.vbox(10)
