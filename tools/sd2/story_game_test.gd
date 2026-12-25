@@ -76,6 +76,42 @@ func run() -> void:
 	check(_state(sc.story, "survey") == "active", "mission 3 reaches the survey")
 	var saved: Dictionary = sc.save_state()
 	check(JSON.stringify(saved).length() > 100 and JSON.parse_string(JSON.stringify(saved)) is Dictionary, "the story state is plain JSON")
+	# --- difficulty scales the damage ships take, both ways
+	for d in 3:
+		var wd := start("m09_lantern_road", {"record": false, "difficulty": d, "flags": {"unspun": "shelter", "corrigan": "deal"}})
+		var ad: SD2StoryWorldGame = wd.scenario.adapter
+		advance(wd, 0.5)
+		var mine: SD2Unit = null
+		var foe: SD2Unit = null
+		for u in wd.units:
+			if not SD2Unit.ok(u) or u.extra.has("story_armor") or u.max_hp < 300.0:
+				continue
+			if mine == null and u.team_id == ad.player_id:
+				mine = u
+			elif foe == null and wd.hostile(u.team_id, ad.player_id):
+				foe = u
+		var ok := mine != null and foe != null
+		if ok:
+			for pair in [[mine, 0], [foe, 1]]:
+				var u: SD2Unit = pair[0]
+				var plain := maxf(100.0 - u.armor, 15.0)
+				# behind a shield the hull loses nothing at any setting
+				if float(u.def.get("shield", 0.0)) >= plain:
+					u.extra["sh"] = float(u.def["shield"])
+					var full := u.hp
+					u.take_damage(100.0)
+					if absf(full - u.hp) > 0.5:
+						ok = false
+						print("    difficulty %d side %d: a shielded hull lost %.1f" % [d, pair[1], full - u.hp])
+				u.extra["sh"] = 0.0
+				var before := u.hp
+				u.take_damage(100.0)
+				var want: float = plain * float(SD2Campaign.DIFFICULTY_DAMAGE[d][pair[1]])
+				if absf((before - u.hp) - want) > 0.5:
+					ok = false
+					print("    difficulty %d side %d: lost %.1f, wanted %.1f" % [d, pair[1], before - u.hp, want])
+		check(ok, "on %s a hit costs the fleet x%.2f and the enemy x%.2f" % [SD2Campaign.DIFFICULTIES[d], SD2Campaign.DIFFICULTY_DAMAGE[d][0], SD2Campaign.DIFFICULTY_DAMAGE[d][1]])
+		Game.stop()
 	SD2Comms.instant = false
 
 

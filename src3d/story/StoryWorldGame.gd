@@ -52,6 +52,8 @@ const REEL_SECONDS := 6.0
 var w: SD2World = null
 var scenario: Node = null
 var player_id := 0
+## the campaign difficulty: [damage the player's ships take, damage hostile ships take]
+var damage_scale: Array = [1.0, 1.0]
 var options := {}
 var info := {}
 var capturable := {}          # tag -> true (from the mission's `captured` conditions)
@@ -81,6 +83,7 @@ func bind(world: SD2World, sc: Node, opts: Dictionary) -> void:
 	w = world
 	scenario = sc
 	options = opts
+	damage_scale = SD2Campaign.DIFFICULTY_DAMAGE[int(opts.get("difficulty", SD2Campaign.difficulty()))]
 	if not Bus.unit_destroyed.is_connected(_on_destroyed):
 		Bus.unit_destroyed.connect(_on_destroyed)
 		Bus.build_finished.connect(_on_built)
@@ -764,9 +767,23 @@ func _on_destroyed(u, _killer) -> void:
 ## A ship the story has made untouchable takes nothing: armor alone still
 ## lets a share of every hit through, so the hit is given back here, before
 ## the hull is checked.
+## Runs between the hit landing and the check for a kill, so what it gives
+## back or takes is part of the same hit.
 func _on_damaged(u, dealt, _attacker) -> void:
-	if u != null and u.world == w and u.extra.has("story_armor"):
+	if u == null or u.world != w:
+		return
+	if u.extra.has("story_armor"):
 		u.hp = minf(u.hp + float(dealt), u.max_hp)
+		return
+	var k := 1.0
+	if u.team_id == player_id:
+		k = damage_scale[0]
+	elif w.hostile(u.team_id, player_id):
+		k = damage_scale[1]
+	# what a shield soaked or a dock stopped has been given back already
+	# (the fleet module hears the hit first): only hull damage is scaled
+	if k != 1.0 and not u.extra.has("docked") and float(u.extra.get("sh", 0.0)) <= 0.0:
+		u.hp = minf(u.hp + float(dealt) * (1.0 - k), u.max_hp)
 
 
 func _on_built(_builder, u) -> void:
