@@ -1,0 +1,382 @@
+extends Node
+## The art thread's plug-in: ship models, asteroids, the space environment and all effects.
+##
+## Other threads:
+##   var fx: SD2Fx = Game.modules["fx"].fx          # null when there is no view
+##   Game.modules["fx"].shield_hit(unit, world_pos)
+##   Game.modules["fx"].jump_out(unit) / jump_in(unit)   # hyperspace wipes
+##   Game.modules["fx"].hold_beam(key, from, to, kind)   # "mining" | "repair" | "tractor", call each frame
+##   Game.modules["fx"].model_names()               # every ship model name you can put in def.model
+
+## Words in a unit def's model/id hint -> ship model. Longest match wins.
+const ALIASES := {
+	"mothership": "mothership", "carrier": "carrier", "scout": "scout", "interceptor": "interceptor",
+	"fighter": "interceptor", "bomber": "bomber", "corvette": "corvette", "gunship": "corvette",
+	"frigate": "frigate", "destroyer": "destroyer", "battlecruiser": "battlecruiser", "cruiser": "cruiser",
+	"battleship": "battleship", "dreadnought": "dreadnought", "dreadnaught": "dreadnought",
+	"collector": "collector", "harvester": "collector", "miner": "collector", "refinery": "refinery",
+	"controller": "refinery", "research": "research", "science": "research", "repair": "repair",
+	"support": "repair", "salvage": "salvager", "tug": "salvager", "freighter": "freighter",
+	"cargo": "freighter", "trader": "freighter", "transport": "freighter", "constructor": "constructor",
+	"builder": "constructor", "probe": "probe", "dropship": "dropship", "lander": "dropship",
+	"turret": "turret_platform", "platform": "turret_platform", "defense": "turret_platform",
+	"sensor": "sensor_array", "array": "sensor_array", "shipyard": "constructor",
+}
+const CLASS_DEFAULT := {
+	"fighter": "interceptor", "corvette": "corvette", "frigate": "frigate", "capital": "destroyer",
+	"mothership": "mothership", "utility": "collector", "platform": "turret_platform",
+}
+## Ships at or above this fraction of hull still have shields: hits flare the shield shell.
+const SHIELD_UNTIL := 0.55
+const SHIELDED_CLASSES := ["frigate", "capital", "mothership", "platform"]
+
+var fx: SD2Fx
+var env: SD2SpaceEnv
+var world: SD2World
+## Set true (tests, galleries) to build real ship models even without a display.
+var force_models := false
+var _headless := false
+var _cursor := 0
+var _alias_keys: Array = []
+var _shot_dir := ""
+var _shot_times: Array = []
+var _shot_t := 0.0
+var _charging: Dictionary = {}
+
+
+func sd2_register() -> void:
+	_headless = DisplayServer.get_name() == "headless"
+	_alias_keys = ALIASES.keys()
+	_alias_keys.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	Game.model_factory = build_unit_model
+	Game.resource_model_factory = build_resource_model
+	Game.environment_factory = build_environment
+	Bus.world_ready.connect(_on_world_ready)
+	Bus.world_closing.connect(_on_world_closing)
+	Bus.shot_fired.connect(_on_shot_fired)
+	Bus.shot_hit.connect(_on_shot_hit)
+	Bus.unit_destroyed.connect(_on_unit_destroyed)
+	Bus.unit_damaged.connect(_on_unit_damaged)
+	Bus.hyperspace_charge.connect(_on_hyper_charge)
+	Bus.hyperspace_out.connect(_on_hyper_out)
+	Bus.hyperspace_in.connect(_on_hyper_in)
+	Bus.hyperspace_aborted.connect(_on_hyper_aborted)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sd2-fx-shots="):
+			# --sd2-fx-shots=<dir>[:t1,t2,...]  save screenshots at those match times, then quit
+			var v := a.get_slice("=", 1)
+			_shot_dir = v.get_slice(":", 0)
+			var times := v.get_slice(":", 1) if v.contains(":") else "4"
+			for t in times.split(","):
+				_shot_times.append(float(t))
+
+
+func _exit_tree() -> void:
+	SD2ShipModel.clear_cache()
+	SD2Asteroid.clear_cache()
+	SD2Shield.clear_cache()
+
+
+# ------------------------------------------------------------------ factories
+
+## Every model name usable in a unit def's "model" key.
+func model_names() -> Array[String]:
+	return SD2ShipModel.classes("solborn")
+
+
+## Which ship model a unit gets: [faction, class].
+func model_for(race: String, hint: String, klass: String) -> Array:
+	var cls := ""
+	var h := hint.to_lower()
+	if SD2ShipModel.has_ship("solborn", h):
+		cls = h
+	else:
+		for key: String in _alias_keys:
+			if h.contains(key):
+				cls = ALIASES[key]
+				break
+	if cls == "":
+		cls = CLASS_DEFAULT.get(klass, "interceptor")
+	var faction := race
+	if not SD2ShipModel.has_ship(SD2ShipModel.mesh_faction(faction), cls):
+		faction = "solborn" if race != "pirate" else "pirate"
+		if not SD2ShipModel.has_ship("solborn", cls):
+			cls = CLASS_DEFAULT.get(klass, "interceptor")
+	return [faction, cls]
+
+
+func build_unit_model(unit: SD2Unit) -> Node3D:
+	if _headless and not force_models:
+		var stub := Node3D.new()
+		stub.name = "Model"
+		return stub
+	var team := unit.team()
+	var race: String = team.race if team != null else "solborn"
+	var color: Color = team.color if team != null else Color(0, 0, 0, 0)
+	var hint: String = str(unit.def.get("model", unit.def_id))
+	var pick := model_for(race, hint, unit.klass)
+	var level := 2
+	if unit.klass == "fighter":
+		level = 1
+	elif unit.klass == "platform":
+		level = 0
+	var m := SD2ShipModel.create(pick[0], pick[1], color, level)
+	m.name = "Model"
+	m.fit_radius(unit.radius)
+	return m
+
+
+func build_resource_model(res: SD2Resource) -> Node3D:
+	if _headless and not force_models:
+		var stub := Node3D.new()
+		stub.name = "Rock"
+		return stub
+	var rich := clampf(res.max_amount / 1500.0, 0.35, 1.0)
+	var rock := SD2Asteroid.resource_rock(res.radius, res.kind, rich, res.uid)
+	rock.name = "Rock"
+	return rock
+
+
+func build_environment(w: Node) -> Node:
+	env = SD2SpaceEnv.new()
+	env.name = "Environment"
+	var preset := "azure"
+	if w != null and w.get("data") is Dictionary:
+		preset = str((w.data as Dictionary).get("sky", preset))
+	env.preset = preset
+	return env
+
+
+# ------------------------------------------------------------------ world hooks
+
+func _on_world_ready(w: SD2World) -> void:
+	world = w
+	if is_instance_valid(fx):
+		fx.queue_free()
+	fx = SD2Fx.new()
+	fx.name = "Fx"
+	fx.world = w
+	w.add_child(fx)
+	if not _headless:
+		w.shots.draw_default = false
+		_scatter_rubble(w)
+
+
+func _on_world_closing(_w: Variant) -> void:
+	_charging.clear()
+	world = null
+	fx = null
+	env = null
+
+
+## Small uncollectable rocks around each resource cluster, so fields read as fields.
+func _scatter_rubble(w: SD2World) -> void:
+	var done := 0
+	for res in w.resources:
+		if done >= 16:
+			break
+		if int(res.uid) % 3 != 0:
+			continue
+		var f := SD2Asteroid.field(res.position, Vector3(260, 70, 260), 70, 0.8, 5.0, 100 + int(res.uid),
+			[[res.position, res.radius * 1.6]])
+		f.name = "Rubble%d" % done
+		w.add_child(f)
+		done += 1
+
+
+func _process(delta: float) -> void:
+	if world == null or not is_instance_valid(world) or _headless and not force_models:
+		return
+	# engine glow follows speed; a slice of the fleet each frame
+	var units: Array = world.units
+	var n := units.size()
+	if n > 0:
+		var todo := mini(n, 48)
+		for i in todo:
+			_cursor = (_cursor + 1) % n
+			var u: SD2Unit = units[_cursor]
+			if not SD2Unit.ok(u) or not (u.model is SD2ShipModel):
+				continue
+			var m: SD2ShipModel = u.model
+			var want := clampf(u.speed / maxf(u.max_speed, 1.0), 0.0, 1.0)
+			want = 0.12 + 0.88 * want
+			if absf(want - m.thrust) > 0.04:
+				m.thrust = lerpf(m.thrust, want, 0.5)
+	_step_charging()
+	if _shot_dir != "" and not _shot_times.is_empty():
+		_shot_t += delta
+		if _shot_t >= float(_shot_times[0]):
+			var img := get_viewport().get_texture().get_image()
+			DirAccess.make_dir_recursive_absolute(_shot_dir)
+			img.save_png("%s/game_%04.0f.png" % [_shot_dir, _shot_t * 10.0])
+			_shot_times.pop_front()
+			if _shot_times.is_empty():
+				get_tree().quit()
+
+
+func _on_shot_fired(weapon: Dictionary, from_unit: Variant, from_pos: Vector3, _target: Variant, _target_pos: Vector3) -> void:
+	if fx == null:
+		return
+	var size := 1.0
+	if SD2Unit.ok(from_unit):
+		size = clampf(float(from_unit.radius) * 0.12, 0.6, 3.0)
+	fx.muzzle(from_pos, str(weapon.get("kind", "gun")), SD2Shots.color_of(weapon), size)
+
+
+func _on_shot_hit(weapon: Dictionary, pos: Vector3, target: Variant) -> void:
+	if fx == null:
+		return
+	var kind := str(weapon.get("kind", "gun"))
+	var shielded := false
+	var normal := Vector3.ZERO
+	if SD2Unit.ok(target):
+		normal = (pos - target.pos).normalized()
+		if target.model is SD2ShipModel:
+			var m: SD2ShipModel = target.model
+			shielded = target.klass in SHIELDED_CLASSES and target.hp > target.max_hp * SHIELD_UNTIL
+			if shielded:
+				var heavy := kind == "ion" or kind == "missile"
+				m.shield_hit(pos, 1.6 if heavy else 0.8)
+			else:
+				m.hit_flash(0.5 if kind == "gun" else 1.0)
+	fx.impact(pos, kind, SD2Shots.color_of(weapon), normal, shielded)
+
+
+func _on_unit_damaged(unit: Variant, _amount: float, _attacker: Variant) -> void:
+	if not SD2Unit.ok(unit) or not (unit.model is SD2ShipModel):
+		return
+	var frac: float = clampf(unit.hp / maxf(unit.max_hp, 1.0), 0.0, 1.0)
+	var m: SD2ShipModel = unit.model
+	var dmg := clampf((0.75 - frac) / 0.75, 0.0, 1.0)
+	if absf(dmg - m.damage) > 0.03:
+		m.damage = dmg
+
+
+func _on_unit_destroyed(unit: Variant, _killer: Variant) -> void:
+	if fx == null or unit == null or not is_instance_valid(unit):
+		return
+	var team: SD2Team = unit.team()
+	fx.explosion(unit.pos, unit.radius, team.race if team != null else "solborn", unit.vel * 0.5)
+
+
+# ------------------------------------------------------------------ hyperspace
+
+const JUMP_COLOR := Color(0.45, 0.8, 1.0)
+
+
+func _on_hyper_charge(unit: Variant, _dest: Variant) -> void:
+	if SD2Unit.ok(unit):
+		_charging[unit] = 0.0
+
+
+func _on_hyper_aborted(unit: Variant) -> void:
+	_charging.erase(unit)
+
+
+## Motes of light rush in to the bow while the drive spools up.
+func _step_charging() -> void:
+	if _charging.is_empty() or fx == null:
+		return
+	for key: Variant in _charging.keys():
+		if not SD2Unit.ok(key):
+			_charging.erase(key)
+			continue
+		var cu: SD2Unit = key
+		var r: float = cu.radius
+		var bow: Vector3 = cu.pos + cu.heading * r * 1.1
+		for i in 2:
+			var d := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+			var from := bow + d * r * 1.4
+			fx.puff(SD2Fx.STAR, from, (bow - from) / 0.45, 0.45, r * 0.22, r * 0.05, JUMP_COLOR, 0.8)
+		if randf() < 0.25:
+			fx.flash(bow, r * 1.2, JUMP_COLOR, 0.3, 0.5)
+
+
+func _on_hyper_out(unit: Variant, from_pos: Vector3, _dest: Variant) -> void:
+	_charging.erase(unit)
+	if fx == null or not SD2Unit.ok(unit):
+		return
+	var u: SD2Unit = unit
+	var r: float = u.radius
+	var heading: Vector3 = u.heading
+	# core has already hidden and moved the ship: wipe a stand-in away where it was
+	if u.model is SD2ShipModel:
+		var src: SD2ShipModel = u.model
+		var ghost := SD2ShipModel.create(src.faction, src.ship_class, src.team_color, 0)
+		ghost.fit_radius(r)
+		world.add_child(ghost)
+		ghost.global_transform = Transform3D(u.global_transform.basis.orthonormalized() * Basis.from_scale(ghost.scale), from_pos)
+		ghost.play_wipe(0.7, false, JUMP_COLOR, false)
+		get_tree().create_timer(0.9).timeout.connect(ghost.queue_free)
+	fx.jump_flash(from_pos + heading * r, r * 0.7, JUMP_COLOR)
+	# the ship stretches away along its course
+	for i in 10:
+		var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * r * 0.5
+		fx.spark(from_pos + off, heading * r * randf_range(14.0, 30.0), randf_range(0.35, 0.7), clampf(r * 0.05, 0.3, 2.0),
+			Color(0.6, 1.0, 1.7))
+
+
+func _on_hyper_in(unit: Variant, pos: Vector3) -> void:
+	_charging.erase(unit)
+	if not SD2Unit.ok(unit):
+		return
+	var u: SD2Unit = unit
+	if u.model is SD2ShipModel:
+		(u.model as SD2ShipModel).play_wipe(0.8, true, JUMP_COLOR, true)
+	if fx != null:
+		fx.jump_flash(pos - u.heading * u.radius * 0.5, u.radius * 0.7, JUMP_COLOR)
+		for i in 8:
+			var off := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * u.radius * 0.5
+			fx.spark(pos + off - u.heading * u.radius * 6.0, u.heading * u.radius * randf_range(8.0, 16.0),
+				randf_range(0.3, 0.5), clampf(u.radius * 0.05, 0.3, 2.0), Color(0.6, 1.0, 1.7))
+
+
+# ------------------------------------------------------------------ API for other threads
+
+func shield_hit(unit: SD2Unit, world_pos: Vector3, strength := 1.0) -> void:
+	if SD2Unit.ok(unit) and unit.model is SD2ShipModel:
+		(unit.model as SD2ShipModel).shield_hit(world_pos, strength)
+
+
+## Show a working beam this frame. kind: "mining", "repair", "tractor", "laser", "ion".
+func hold_beam(key: Variant, from: Vector3, to: Vector3, kind := "mining", width := 2.0) -> void:
+	if fx == null:
+		return
+	match kind:
+		"repair":
+			fx.hold_beam(key, from, to, width, Color(0.4, 1.0, 0.55), SD2Fx.BEAM_REPAIR)
+		"tractor":
+			fx.hold_beam(key, from, to, width, Color(0.6, 0.7, 1.0), SD2Fx.BEAM_TRACTOR)
+		"laser":
+			fx.hold_beam(key, from, to, width, Color(1.4, 0.4, 0.3), SD2Fx.BEAM_LASER)
+		"ion":
+			fx.hold_beam(key, from, to, width, Color(0.5, 0.8, 1.6), SD2Fx.BEAM_ION)
+		_:
+			fx.hold_beam(key, from, to, width, Color(1.3, 0.75, 0.3), SD2Fx.BEAM_MINING)
+			if randf() < 0.3:
+				fx.spark(to, Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 30.0, 0.35, 0.3)
+
+
+## Hyperspace departure: the ship is wiped away bow to stern over `seconds`.
+func jump_out(unit: SD2Unit, seconds := 1.6) -> void:
+	_wipe(unit, seconds, false)
+
+
+## Hyperspace arrival: the ship is drawn in bow first over `seconds`.
+func jump_in(unit: SD2Unit, seconds := 1.6) -> void:
+	_wipe(unit, seconds, true)
+
+
+## Construction: the ship materialises stern to bow in the builder's colour.
+func build_in(unit: SD2Unit, seconds := 2.5) -> void:
+	if SD2Unit.ok(unit) and unit.model is SD2ShipModel:
+		(unit.model as SD2ShipModel).play_wipe(seconds, true, Color(1.0, 0.75, 0.3), false)
+
+
+func _wipe(unit: SD2Unit, seconds: float, arriving: bool) -> void:
+	if not SD2Unit.ok(unit) or not (unit.model is SD2ShipModel):
+		return
+	var m: SD2ShipModel = unit.model
+	m.play_wipe(seconds, arriving, Color(0.45, 0.8, 1.0), true)
+	if fx != null:
+		fx.jump_flash(unit.pos, unit.radius)
