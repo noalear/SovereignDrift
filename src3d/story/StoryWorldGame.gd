@@ -829,7 +829,7 @@ func _tick_hazards(dt: float) -> void:
 				if not h.has("shadow"):
 					continue
 				var c := point(h["shadow"])
-				var safe := 760.0
+				var safe := float(h.get("radius", 760.0))
 				for u in w.units_of(player_id):
 					if u.klass == "mothership":
 						continue
