@@ -47,6 +47,8 @@ const PLANETS := {
 const ROTATION: Array[String] = ["azure", "ember", "violet", "verdant", "gold", "abyss"]
 
 var preset := "azure": set = set_preset
+## False hides the sky's own planet, rings and moon (for maps that draw their own worlds). Set before the preset.
+var bodies := true
 var world_env: WorldEnvironment
 var environment: Environment
 var sun: DirectionalLight3D
@@ -141,7 +143,7 @@ func set_preset(p: String) -> void:
 	if BAKED_BAND.has(p):
 		var q := Quaternion((WORLD_BAND as Vector3).normalized(), (BAKED_BAND[p] as Vector3).normalized())
 		sky_material.set_shader_parameter("nebula_basis", Basis(q))
-	var pl: Dictionary = PLANETS.get(p, {})
+	var pl: Dictionary = PLANETS.get(p, {}) if bodies else {}
 	sky_material.set_shader_parameter("planet_size", float(pl.get("size", 0.0)))
 	if pl.has("dir"):
 		sky_material.set_shader_parameter("planet_dir", (pl["dir"] as Vector3).normalized())
