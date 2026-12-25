@@ -166,9 +166,15 @@ stepped by the scenario. It uses the same calls as the player.
 - **Difficulty** (scenario option `difficulty`, 0 to 2): thinks every 3.5,
   2.5 or 1.2 seconds, mines at 70%, 90% or 120%, grows to 5, 7 or 10
   collectors, first raid at about 5.5, 3 or 1.5 minutes, first probe at about
-  7, 5 or 3 minutes. Normal is meant to lose to an attentive new player: in
-  headless matches a hard commander on the player's side beats a normal one.
-  Hard plays level and a little richer.
+  7, 5 or 3 minutes. A raiding party turns for home when the guns near it or
+  its prey are worth more than 2.2 times (normal) or 1 times (hard) its own
+  value, and the next party waits 200, 120 or 70 seconds, longer after each
+  one that is cut down. A hard commander wants a fleet about as strong as
+  yours before it attacks and pulls a wave out when it is down to 55% and
+  outgunned (30% on normal, 20% on easy); the easy one never calls a raid
+  off. Normal is meant to lose to an attentive new player: in headless
+  matches a hard commander on the player's side beat a normal enemy in all
+  ten matches across the five maps. Hard plays level and a little richer.
 
 Its saved state is the plain record `team.data["fleet_ai"]`.
 

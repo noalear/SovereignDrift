@@ -141,3 +141,34 @@ static func set_formation(units: Array, kind: int) -> void:
 	for u in us:
 		dir += u.heading
 	move(us, c + dir.normalized() * 1.0, false, kind)
+
+
+# -- patrol -------------------------------------------------------------------
+
+## Registers the orders that live in the core beside move/attack/guard.
+static func install() -> void:
+	register("patrol", {
+		"label": "Patrol", "targeted": true,
+		"desc": "Fly back and forth between here and a point, engaging whatever comes near.",
+		"valid": _patrol_valid, "tick": _patrol_tick,
+	})
+
+
+static func _patrol_valid(u, _o) -> bool:
+	return u.max_speed > 0.5 and u.klass != "mothership"
+
+
+## Order keys: pos (the far end), from_pos (where it began), leg (0 out, 1 back).
+static func _patrol_tick(u, o, _dt) -> bool:
+	if not (o.get("pos") is Vector3):
+		return true
+	if not (o.get("from_pos") is Vector3):
+		o["from_pos"] = u.pos
+		o["leg"] = 0
+	if SD2Unit.ok(u._auto) and not u.weapons.is_empty() and u.stance != SD2Unit.Stance.PASSIVE:
+		u._engage(u._auto)
+		return false
+	var dest: Vector3 = o["pos"] if int(o.get("leg", 0)) == 0 else o["from_pos"]
+	if u.steer_to(dest, u.radius + 24.0):
+		o["leg"] = 1 - int(o.get("leg", 0))
+	return false
