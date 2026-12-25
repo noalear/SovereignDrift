@@ -76,15 +76,25 @@ func _drift_shots() -> void:
 func _play_shots() -> void:
 	var secs := 20.0
 	var dist := 700.0
+	var fight := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--secs="): secs = float(a.trim_prefix("--secs="))
 		elif a.begins_with("--dist="): dist = float(a.trim_prefix("--dist="))
+		elif a == "--fight": fight = true
 	var w := Game.start(scenario, {"seed": 7, "force_view": true})
 	w.auto_step = false
 	for i in 3:
 		await sim(secs)
 		var ms := w.mothership(Game.player_team_id)
 		var at: Vector3 = ms.pos if ms != null else SD2Orders.centroid(w.units_of(Game.player_team_id))
+		if fight:
+			# where your ships are shooting
+			var busy: Array = []
+			for u in w.units_of(Game.player_team_id):
+				if u.target != null and is_instance_valid(u.target) and u.target.alive and u.pos.distance_to(u.target.pos) < 400.0:
+					busy.append(u)
+			if not busy.is_empty():
+				at = SD2Orders.centroid(busy)
 		Game.camera.jump_to(at, dist)
 		Game.camera.yaw = 0.7 + i * 0.9
 		Game.camera.pitch = 0.3
