@@ -68,3 +68,33 @@ func run() -> void:
 		ems.take_damage(1e9, null)
 		advance(w3, 2.0)
 		check(w3.ended and bool(Game.last_result.get("won", false)), "killing the enemy mothership wins")
+
+	# patrol: out, back, and it survives a save
+	var w4 := start("sandbox", {"targets": 0})
+	var scout: SD2Unit = null
+	for u in w4.units_of(Game.player_team_id):
+		if u.klass == "fighter":
+			scout = u
+			break
+	check(scout != null and SD2Orders.handlers.has("patrol"), "patrol is a registered order")
+	if scout != null:
+		var p0 := scout.pos
+		var far := p0 + Vector3(260, 0, 0)
+		SD2Orders.custom([scout], "patrol", {"pos": far})
+		check(scout.order_type() == "patrol", "a fighter takes a patrol order")
+		var reached := false
+		var back := false
+		for i in 900:
+			w4.step(1.0 / 30.0)
+			if scout.pos.distance_to(far) < 60.0:
+				reached = true
+			if reached and scout.pos.distance_to(p0) < 60.0:
+				back = true
+				break
+		check(reached and back, "it flies to the far end and comes back")
+		check(scout.order_type() == "patrol", "and keeps patrolling")
+		Game.save_game("test_core", true)
+		var w5 := Game.load_game("test_core")
+		var again: SD2Unit = w5.unit(scout.uid) if w5 != null else null
+		check(again != null and again.order_type() == "patrol" and again.orders[0].get("from_pos") is Vector3, "the patrol survives a save and load")
+	DirAccess.remove_absolute(Game.save_path("test_core"))
