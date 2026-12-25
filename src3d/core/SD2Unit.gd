@@ -383,6 +383,13 @@ func _integrate(dt: float) -> void:
 			desired = _want_face
 	elif _want_face != Vector3.ZERO:
 		desired = _want_face
+	if not is_strike and target_speed <= 0.0:
+		# big hulls keep an even keel: they turn to face, their turrets do
+		# the elevating, and they level out again after a climb or dive
+		if absf(desired.y) > 0.02:
+			var flat := Vector3(desired.x, clampf(desired.y, -0.12, 0.12) if _want_face != Vector3.ZERO else 0.0, desired.z)
+			if flat.length_squared() > 0.01:
+				desired = flat.normalized()
 	if target_speed > 0.0:
 		desired = world.steer_around(self, desired, _want_pos)
 	# keep clear of neighbours (staggered; the push is reused between scans)
@@ -458,7 +465,16 @@ func _in_reach(t: SD2Unit, reach: float, d: Dictionary) -> bool:
 	if arc > -1.0 and dist > 0.01:
 		# big targets subtend more of the bow
 		var slack := clampf(t.radius / dist, 0.0, 0.6)
-		if heading.dot(to / dist) < arc - slack:
+		var aim := to / dist
+		var bow := heading
+		if not is_strike:
+			# a big hull's guns elevate, so only the bearing counts
+			var fa := Vector3(aim.x, 0.0, aim.z)
+			var fb := Vector3(bow.x, 0.0, bow.z)
+			if fa.length_squared() > 0.0004 and fb.length_squared() > 0.0004:
+				aim = fa.normalized()
+				bow = fb.normalized()
+		if bow.dot(aim) < arc - slack:
 			return false
 	return true
 
