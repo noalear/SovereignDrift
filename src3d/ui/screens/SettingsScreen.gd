@@ -104,6 +104,9 @@ func _reset_page() -> void:
 		_refresh_slots()
 	else:
 		SD2Settings.reset_section(tab)
+		if tab == "Game":
+			SD2Settings.reset_hints()
+			_status.text = "First-time hints will show again."
 
 
 # ---------------------------------------------------------------------------

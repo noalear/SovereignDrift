@@ -15,12 +15,10 @@ const PATH := "user://sd2_settings.cfg"
 ## for a slider min, max, step, unit; for a choice options [[value, label]]; desc}
 const OPTIONS := {
 	# Game
-	"difficulty": {"section": "Game", "name": "Difficulty", "kind": "choice", "default": "normal", "options": [["story", "Story"], ["normal", "Commander"], ["hard", "Admiral"], ["brutal", "Sovereign"]], "desc": "How hard the enemy fights and how fast it builds. Can be changed between missions."},
 	"autosave": {"section": "Game", "name": "Autosave", "kind": "choice", "default": 5, "options": [[0, "Off"], [3, "Every 3 minutes"], [5, "Every 5 minutes"], [10, "Every 10 minutes"]], "desc": "Saves the mission in the background."},
-	"tutorial_hints": {"section": "Game", "name": "Tutorial hints", "kind": "bool", "default": true, "desc": "Short tips the first time something new appears."},
+	"tutorial_hints": {"section": "Game", "name": "First-time hints", "kind": "bool", "default": true, "desc": "A short tip the first time something new comes up."},
 	"pause_on_focus_loss": {"section": "Game", "name": "Pause when the window loses focus", "kind": "bool", "default": true, "desc": "Single player only."},
 	"confirm_scuttle": {"section": "Game", "name": "Confirm scuttle and retire", "kind": "bool", "default": true, "desc": "Ask before a ship is destroyed or broken up on your order."},
-	"auto_harvest": {"section": "Game", "name": "New harvesters start mining", "kind": "bool", "default": true, "desc": "Harvesters leave the yard and go straight to the nearest field."},
 	"subtitles": {"section": "Game", "name": "Subtitles", "kind": "bool", "default": true, "desc": "Show spoken lines as text."},
 	# Camera and controls
 	"camera_speed": {"section": "Controls", "name": "Camera pan speed", "kind": "slider", "default": 1.0, "min": 0.4, "max": 2.5, "step": 0.1, "unit": "x", "desc": "How fast the keys and the screen edge move the camera."},
@@ -28,32 +26,29 @@ const OPTIONS := {
 	"zoom_speed": {"section": "Controls", "name": "Zoom speed", "kind": "slider", "default": 1.0, "min": 0.4, "max": 2.5, "step": 0.1, "unit": "x", "desc": ""},
 	"edge_pan": {"section": "Controls", "name": "Pan at the screen edge", "kind": "bool", "default": true, "desc": "Move the camera when the mouse touches the edge of the screen."},
 	"invert_orbit_y": {"section": "Controls", "name": "Invert orbit up / down", "kind": "bool", "default": false, "desc": ""},
-	"zoom_to_cursor": {"section": "Controls", "name": "Zoom towards the mouse", "kind": "bool", "default": true, "desc": "The wheel zooms on what is under the mouse, not the screen centre."},
-	"classic_mouse": {"section": "Controls", "name": "Classic mouse (left-click orders)", "kind": "bool", "default": false, "desc": "Swap the mouse buttons: right selects, left gives orders."},
-	"pad_cursor_speed": {"section": "Controls", "name": "Gamepad cursor speed", "kind": "slider", "default": 1.0, "min": 0.4, "max": 2.5, "step": 0.1, "unit": "x", "desc": ""},
-	"pad_vibration": {"section": "Controls", "name": "Gamepad vibration", "kind": "bool", "default": true, "desc": ""},
+	"pad_cursor_speed": {"section": "Controls", "name": "Gamepad camera speed", "kind": "slider", "default": 1.0, "min": 0.4, "max": 2.5, "step": 0.1, "unit": "x", "desc": "How fast the sticks move, turn and zoom the view."},
+	"pad_vibration": {"section": "Controls", "name": "Gamepad vibration", "kind": "bool", "default": true, "desc": "A short rumble when your ships come under attack or a ship is lost."},
 	# Interface
 	"ui_scale": {"section": "Interface", "name": "Interface size", "kind": "slider", "default": 1.0, "min": 0.75, "max": 1.5, "step": 0.05, "unit": "x", "desc": "Makes every panel and its text bigger or smaller."},
-	"health_bars": {"section": "Interface", "name": "Health bars over ships", "kind": "choice", "default": "damaged", "options": [["always", "Always"], ["damaged", "Damaged or selected"], ["selected", "Selected only"], ["never", "Never"]], "desc": ""},
-	"show_ranges": {"section": "Interface", "name": "Weapon range rings on selection", "kind": "bool", "default": false, "desc": ""},
+	"health_bars": {"section": "Interface", "name": "Health bars over ships", "kind": "choice", "default": "damaged", "options": [["damaged", "Hit or selected"], ["always", "Always"]], "desc": "Always: every ship in view carries its bar."},
+	"show_ranges": {"section": "Interface", "name": "Weapon range rings on selection", "kind": "bool", "default": false, "desc": "Draws how far the selected warships can reach."},
+	"far_icons": {"section": "Interface", "name": "Class markers on distant ships", "kind": "bool", "default": true, "desc": "Ships too far away to make out are drawn as a small marker for their class."},
 	"minimap_rotate": {"section": "Interface", "name": "Minimap turns with the camera", "kind": "bool", "default": false, "desc": "Off: north is always up."},
 	"key_hints": {"section": "Interface", "name": "Show keys on buttons", "kind": "bool", "default": true, "desc": ""},
 	"tooltip_delay": {"section": "Interface", "name": "Tooltip delay", "kind": "slider", "default": 0.25, "min": 0.0, "max": 1.5, "step": 0.05, "unit": " s", "desc": "How long the mouse rests before a tooltip opens."},
 	"alert_time": {"section": "Interface", "name": "Alerts stay for", "kind": "slider", "default": 8.0, "min": 3.0, "max": 20.0, "step": 1.0, "unit": " s", "desc": ""},
 	"colorblind": {"section": "Interface", "name": "Colour vision", "kind": "choice", "default": "off", "options": [["off", "Standard"], ["deuter", "Red-green safe"], ["trit", "Blue-yellow safe"]], "desc": "Changes friend, foe and health colours to pairs that stay apart."},
 	"reduce_motion": {"section": "Interface", "name": "Reduce motion", "kind": "bool", "default": false, "desc": "Fewer sliding and pulsing effects in the interface."},
-	"big_text": {"section": "Interface", "name": "Larger text", "kind": "bool", "default": false, "desc": "Raises the smallest text sizes."},
 	# Video
 	"fullscreen": {"section": "Video", "name": "Full screen", "kind": "bool", "default": true, "desc": ""},
 	"vsync": {"section": "Video", "name": "Vertical sync", "kind": "bool", "default": true, "desc": "Stops tearing; may add a little input delay."},
 	"fps_cap": {"section": "Video", "name": "Frame rate limit", "kind": "choice", "default": 0, "options": [[0, "None"], [60, "60"], [90, "90"], [120, "120"], [144, "144"], [240, "240"]], "desc": ""},
 	"quality": {"section": "Video", "name": "Graphics quality", "kind": "choice", "default": "high", "options": [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]], "desc": "Sets the options below as a group."},
 	"render_scale": {"section": "Video", "name": "3D resolution", "kind": "slider", "default": 1.0, "min": 0.5, "max": 1.0, "step": 0.05, "unit": "x", "desc": "Draws the 3D scene smaller and scales it up. The interface stays sharp."},
-	"antialias": {"section": "Video", "name": "Anti-aliasing", "kind": "choice", "default": "msaa4", "options": [["off", "Off"], ["fxaa", "FXAA"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x"], ["taa", "TAA"]], "desc": ""},
+	"antialias": {"section": "Video", "name": "Anti-aliasing", "kind": "choice", "default": "msaa4", "options": [["off", "Off"], ["fxaa", "FXAA"], ["msaa2", "MSAA 2x"], ["msaa4", "MSAA 4x + FXAA"], ["taa", "TAA"]], "desc": "Smooths the stair-steps on hull edges."},
 	"shadows": {"section": "Video", "name": "Shadows", "kind": "choice", "default": "high", "options": [["off", "Off"], ["low", "Low"], ["high", "High"]], "desc": ""},
 	"bloom": {"section": "Video", "name": "Bloom", "kind": "bool", "default": true, "desc": "Glow round engines, beams and suns."},
 	"effects": {"section": "Video", "name": "Effects detail", "kind": "choice", "default": "high", "options": [["low", "Low"], ["medium", "Medium"], ["high", "High"]], "desc": "Particles, debris and trails."},
-	"screen_shake": {"section": "Video", "name": "Screen shake", "kind": "slider", "default": 1.0, "min": 0.0, "max": 1.5, "step": 0.1, "unit": "x", "desc": ""},
 	"show_fps": {"section": "Video", "name": "Show frame rate", "kind": "bool", "default": false, "desc": ""},
 	# Audio
 	"master_volume": {"section": "Audio", "name": "Master volume", "kind": "slider", "default": 0.9, "min": 0.0, "max": 1.0, "step": 0.05, "unit": "%", "desc": ""},
@@ -77,6 +72,11 @@ const QUALITY := {
 
 static var values := {}
 static var loaded := false
+## Settings with nothing to drive in this build (SD2SettingsLive fills it);
+## the Settings screen leaves them out.
+static var hidden: Array[String] = []
+## First-time hints the player has already been shown (id -> true).
+static var seen := {}
 static var _hub: Hub = null
 
 
@@ -111,6 +111,12 @@ static func ensure() -> void:
 		var v: Variant = cfg.get_value(OPTIONS[id]["section"], id, values[id])
 		if typeof(v) == typeof(values[id]) or (v is float and values[id] is int) or (v is int and values[id] is float):
 			values[id] = v
+		# a choice that no longer exists falls back to the default
+		if OPTIONS[id]["kind"] == "choice" and not OPTIONS[id]["options"].any(func(pair): return pair[0] == values[id]):
+			values[id] = OPTIONS[id]["default"]
+	if cfg.has_section("Seen"):
+		for hid in cfg.get_section_keys("Seen"):
+			seen[hid] = true
 
 
 static func get_value(id: String) -> Variant:
@@ -149,13 +155,32 @@ static func save() -> void:
 	var cfg := ConfigFile.new()
 	for id in OPTIONS:
 		cfg.set_value(OPTIONS[id]["section"], id, values[id])
+	for hid in seen:
+		cfg.set_value("Seen", hid, true)
 	cfg.save(PATH)
+
+
+static func hint_seen(id: String) -> bool:
+	ensure()
+	return seen.has(id)
+
+
+static func mark_hint(id: String) -> void:
+	ensure()
+	seen[id] = true
+	save()
+
+
+## Show every first-time hint again.
+static func reset_hints() -> void:
+	seen.clear()
+	save()
 
 
 static func in_section(section: String) -> Array:
 	var out := []
 	for id in OPTIONS:
-		if OPTIONS[id]["section"] == section:
+		if OPTIONS[id]["section"] == section and not hidden.has(id):
 			out.append(id)
 	return out
 
@@ -181,8 +206,8 @@ static func describe(id: String, v: Variant = null) -> String:
 	return str(v)
 
 
-## Carry out the settings the interface itself owns.  The 3D side listens
-## to hub().changed for the rest (quality, camera speeds).
+## Carry out the settings that need only the window and the sound buses.
+## SD2SettingsLive does the rest (camera, overlay, lights, effects).
 static func apply(id: String = "") -> void:
 	ensure()
 	var tree := Engine.get_main_loop() as SceneTree

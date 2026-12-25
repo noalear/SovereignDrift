@@ -160,6 +160,7 @@ func run() -> void:
 	await _frames(2)
 	check(ui.subtitles.visible, "a spoken line shows as a subtitle")
 	await _extra(mod, w)
+	await _settings(mod, w)
 	Game.stop()
 	await _frames(2)
 
@@ -201,3 +202,56 @@ func _extra(mod: SD2UIModule, w: SD2World) -> void:
 	var owner := get_viewport().gui_get_focus_owner()
 	check(owner != null and ui.commands.is_ancestor_of(owner), "the command bar takes focus for the gamepad")
 	check(ui._leave_commands() and get_viewport().gui_get_focus_owner() == null, "and gives it back")
+
+
+## Appended checks: settings reach the game, hints, turning minimap, range rings, slipways.
+func _settings(mod: SD2UIModule, w: SD2World) -> void:
+	var ui := mod.game_ui
+	var me := Game.player_team_id
+	check(mod.live != null, "the settings are wired to the game")
+	SD2Settings.set_value("edge_pan", false, false)
+	check(not Game.camera.edge_pan, "edge panning follows its setting")
+	SD2Settings.set_value("edge_pan", true, false)
+	SD2Settings.set_value("autosave", 10, false)
+	check(is_equal_approx(Game.autosave_every, 600.0), "the autosave setting sets the game's timer")
+	SD2Settings.set_value("autosave", 5, false)
+	SD2Settings.set_value("health_bars", "always", false)
+	check(Game.overlay.show_all_bars, "health bars: always")
+	SD2Settings.set_value("health_bars", "damaged", false)
+	check(not Game.overlay.show_all_bars, "health bars: hit or selected")
+	for id: String in SD2Settings.hidden:
+		check(not SD2Settings.in_section(str(SD2Settings.OPTIONS[id]["section"])).has(id), "a setting with no hook (%s) is not offered" % id)
+	for section: String in SD2Settings.SECTIONS:
+		check(not SD2Settings.in_section(section).is_empty(), "the %s page has settings" % section)
+	# range rings
+	Game.input.select(w.units_of(me).filter(func(u): return u.attack_range > 1.0).slice(0, 3))
+	Game.camera.jump_to(Game.input.selection[0].pos, 900.0)
+	await _frames(3)
+	check(mod.bridge.range_rings().size() >= 1, "the selected warships have range rings to draw")
+	# the minimap can turn with the view and still map clicks back
+	SD2Settings.set_value("minimap_rotate", true, false)
+	Game.camera.yaw = 1.1
+	Game.camera._yaw = 1.1
+	ui.minimap._info = mod.bridge.map()
+	var p := Vector2(320, -140)
+	check(ui.minimap.to_world(ui.minimap.to_map(p)).distance_to(p) < 0.5, "a turned minimap maps points there and back")
+	var fwd := Vector2(-sin(1.1), -cos(1.1)) * 400.0
+	var on_map := ui.minimap.to_map(fwd) - ui.minimap.to_map(Vector2.ZERO)
+	check(absf(on_map.x) < 0.5 and on_map.y < 0.0, "and what is ahead of the camera is up")
+	SD2Settings.set_value("minimap_rotate", false, false)
+	# hints: once each, as a quiet alert
+	SD2Settings.seen.clear()
+	var hints: SD2Hints = ui.hints
+	hints.show_hint("build")
+	check(hints.current == "build" and hints._toast.visible and SD2Settings.hint_seen("build"), "a hint shows under the top bar")
+	hints._age = SD2Hints.SHOW_TIME
+	await _frames(2)
+	hints.show_hint("build")
+	check(hints.current == "" and not hints._toast.visible, "and only once")
+	for hid: String in SD2Hints.HINTS:
+		check(not SD2Tutorial.fill_keys(str(SD2Hints.HINTS[hid]["text"])).contains("(unbound)"), "the %s hint names real keys" % hid)
+	SD2Settings.seen.clear()
+	# slipways
+	var ms := w.mothership(me)
+	var prods := mod.bridge.producers().filter(func(pr): return pr["id"] == ms.uid)
+	check(prods.size() == 1 and int(prods[0].get("lanes", 0)) >= 1, "a shipyard says how many slipways it has")

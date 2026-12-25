@@ -15,6 +15,7 @@ var adapter: SD2GameAdapter = null
 var menu: Node = null
 
 static var instance: SD2UIModule = null
+var live: SD2SettingsLive
 
 
 func sd2_register() -> void:
@@ -24,6 +25,9 @@ func sd2_register() -> void:
 	SD2Settings.apply()
 	Game.menu_factory = make_menu
 	Game.register_scenario("tutorial", "res://src3d/ui/TutorialScenario.gd")
+	live = SD2SettingsLive.new()
+	live.name = "SettingsLive"
+	add_child(live)
 	Bus.world_ready.connect(_on_world_ready)
 	Bus.world_closing.connect(_on_world_closing)
 	Bus.match_started.connect(_on_match_started)
@@ -80,6 +84,7 @@ func _on_world_ready(world: SD2World) -> void:
 	if Game.camera == null and not bool(world.data.get("ui_force", false)) and not _forced:
 		return          # a world with no view (a headless sim) needs no HUD
 	attach(world)
+	live.apply.call_deferred()
 	if world.scenario != null and bool(world.scenario.options.get("tutorial", false)) and not Game.test_mode:
 		start_tutorial.call_deferred()
 

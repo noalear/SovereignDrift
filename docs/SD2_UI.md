@@ -86,3 +86,33 @@ the smart order there, Y steps into the command bar (D-pad and A choose, B
 leaves), B cancels. The D-pad opens build, research, fleet and sensors; Start
 is the menu. With the movement disc up, the zoom stick sets its height. All of
 it is in the Keys page and can be rebound.
+
+## Settings that reach the game
+
+`SD2Settings` stores values and looks after the window and the sound buses.
+`SD2SettingsLive` (a child of the UI module) carries the rest into the game on
+every world start and on every change: `Game.autosave_every`, the camera's
+`edge_pan`, `pan_scale`, `rotate_scale`, `zoom_scale`, `invert_y`, the
+overlay's `show_all_bars` and `show_icons`, the fx module's `fx.detail`, the
+viewport's anti-aliasing and 3D scale, bloom on every WorldEnvironment and
+shadows on every DirectionalLight3D that was built with them. It also pauses
+and mutes when the window loses focus, if the player left those on.
+
+A setting whose hook is missing (for example `chatter_level` on the audio
+module) is listed in `SD2Settings.hidden` and the Settings screen leaves it
+out, so nothing is offered that does nothing.
+
+## Hints, field manual, portraits
+
+- `SD2Hints`: one line under the top bar the first time something comes up
+  (table `SD2Hints.HINTS`, keyed by bridge event). Shown once ever; "Reset this
+  page" on Settings > Game brings them back. Silent in test mode and during
+  the tutorial.
+- `SD2HelpScreen` (Help key, or Field manual in the pause menu): how to play,
+  every ship the player's yards can lay down, and the full list of controls.
+- Ship pictures: the adapter asks `Game.modules["fx"].icon_for(race, model,
+  class)` and passes the texture as `portrait` on unit and unit-type rows.
+  Build tiles, selection cards, the single-ship card and the manual show it;
+  without one they draw the vector glyph.
+- Build queues: a producer row has `lanes`, and each queued job `active` and
+  its own `progress`, so every slipway shows its bar.

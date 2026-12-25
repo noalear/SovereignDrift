@@ -18,7 +18,7 @@ func _init(b: SD2UIBridge, game_ui: SD2GameUI = null) -> void:
 	ui = game_ui
 	title = "Paused"
 	icon = "pause"
-	window_size = Vector2(980, 700)
+	window_size = Vector2(980, 740)
 	pauses_game = true
 	dim = 0.65
 
@@ -39,6 +39,7 @@ func build() -> void:
 	_row("Load game", "book", func(): _show_side("load"))
 	_row("Settings", "gear", func(): _open_settings("Game"))
 	_row("Controls and keys", "keyboard", func(): _open_settings("Keys"))
+	_row("Field manual", "book", _open_manual)
 	_row("Restart mission", "retire", func(): _ask("Restart the mission?", "Everything since the mission began will be lost.", "Restart", func(): _send_and_close("restart")))
 	_row("Quit to main menu", "back", func(): _ask("Quit to the main menu?", "Progress since the last save will be lost.", "Quit", func(): _send_and_close("quit_to_menu")))
 	_row("Quit to desktop", "quit", func(): _ask("Quit the game?", "Progress since the last save will be lost.", "Quit", func(): _send_and_close("quit")))
@@ -77,6 +78,15 @@ func _open_settings(tab: String) -> void:
 		_grab_first())
 
 
+func _open_manual() -> void:
+	var s := SD2HelpScreen.new(bridge)
+	get_parent().add_child(s)
+	visible = false
+	s.closed.connect(func():
+		visible = true
+		_grab_first())
+
+
 func _show_side(mode: String) -> void:
 	_side_mode = mode
 	_confirm = {}
@@ -90,9 +100,27 @@ func _show_side(mode: String) -> void:
 			for o in list:
 				var r := SD2UI.hbox(8)
 				var done := bool(o.get("done", false))
-				r.add_child(SD2IconRect.new("check" if done else "diamond", 16, SD2UI.GREEN if done else SD2UI.AMBER))
-				r.add_child(SD2UI.para(("Bonus: " if bool(o.get("optional", false)) else "") + str(o.get("text", "")), SD2UI.SIZE_BODY, SD2UI.MUTE if done else SD2UI.INK))
+				var failed := bool(o.get("failed", false))
+				var optional := bool(o.get("optional", false))
+				var ic := SD2IconRect.new("check" if done else ("cancel" if failed else "diamond"), 16, SD2UI.GREEN if done else (SD2UI.RED if failed else (SD2UI.MUTE if optional else SD2UI.AMBER)))
+				ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+				r.add_child(ic)
+				r.add_child(SD2UI.para(("Bonus: " if optional else "") + str(o.get("text", "")), SD2UI.SIZE_BODY, SD2UI.MUTE if done or failed else SD2UI.INK))
 				_side.add_child(r)
+			# how the mission stands so far
+			var st := bridge.stats()
+			var lines: Array = st.get("lines", [])
+			if not lines.is_empty():
+				_side.add_child(SD2UI.spacer(false, Vector2(0, 10)))
+				_side.add_child(SD2UI.caption("So far"))
+				var grid := GridContainer.new()
+				grid.columns = 2
+				grid.add_theme_constant_override("h_separation", 28)
+				grid.add_theme_constant_override("v_separation", 4)
+				for ln in lines:
+					grid.add_child(SD2UI.label(str(ln.get("name", "")), SD2UI.SIZE_BODY, SD2UI.DIM))
+					grid.add_child(SD2UI.label(str(ln.get("value", "")), SD2UI.SIZE_BODY, SD2UI.INK, "label"))
+				_side.add_child(grid)
 			_side.add_child(SD2UI.spacer())
 			_side.add_child(SD2UI.para("%s opens help and the full list of controls." % SD2Keys.hint("sd2_help"), SD2UI.SIZE_SMALL + 1, SD2UI.MUTE))
 		"save":

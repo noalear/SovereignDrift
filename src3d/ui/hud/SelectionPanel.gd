@@ -143,8 +143,9 @@ func _build_single() -> void:
 	right.add_child(stats)
 	var desc := SD2UI.para("", SD2UI.SIZE_SMALL, SD2UI.MUTE)
 	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc.clip_text = true
-	desc.max_lines_visible = 3
+	desc.max_lines_visible = 2
+	desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	desc.mouse_filter = Control.MOUSE_FILTER_PASS
 	right.add_child(desc)
 	row.add_child(right)
 	_single = {"icon": icon, "vet": vet, "title": title, "sub": sub, "hull": hull_row, "shield": shield_row, "status": status,
@@ -177,18 +178,23 @@ func _update_single() -> void:
 	var t := bridge.unit_type(str(u.get("type", "")))
 	var rel := SD2Settings.relation_color(str(u.get("relation", "own")))
 	(_single["icon"] as SD2IconRect).icon = str(u.get("icon", "frigate"))
-	(_single["icon"] as SD2IconRect).color = rel
+	(_single["icon"] as SD2IconRect).color = Color(rel, 1.0)
+	var pic: Variant = u.get("portrait")
+	if (_single["icon"] as SD2IconRect).texture != pic:
+		(_single["icon"] as SD2IconRect).texture = pic as Texture2D
+		(_single["icon"] as SD2IconRect).custom_minimum_size = Vector2(142, 118) if pic is Texture2D else Vector2(104, 104)
 	var type_name := str(t.get("name", u.get("class", "")))
 	var unit_name := str(u.get("name", type_name))
 	(_single["title"] as Label).text = unit_name
-	var sub := str(u.get("class", "")).to_upper()
-	if unit_name != type_name and not type_name.is_empty():
-		sub = type_name.to_upper() + "  /  " + sub
-	elif not str(t.get("role", "")).is_empty() and str(t.get("role", "")).to_upper() != sub:
-		sub += "  /  " + str(t.get("role", "")).to_upper()
+	# type, class and role under the name, each said once
+	var bits: Array[String] = []
+	for bit: String in [type_name if unit_name != type_name else "", str(u.get("class", "")), str(t.get("role", ""))]:
+		var up := bit.to_upper()
+		if not up.is_empty() and not bits.has(up) and up != unit_name.to_upper() and bits.size() < 2:
+			bits.append(up)
 	if int(u.get("group", 0)) > 0:
-		sub += "  /  GROUP %d" % (int(u["group"]) % 10)
-	(_single["sub"] as Label).text = sub
+		bits.append("GROUP %d" % (int(u["group"]) % 10))
+	(_single["sub"] as Label).text = "  /  ".join(bits)
 	var hp := float(u.get("hp", 0.0))
 	var hp_max := maxf(float(u.get("hp_max", 1.0)), 1.0)
 	var hb := _single["hull"]["bar"] as SD2Bar
@@ -240,7 +246,10 @@ func _update_single() -> void:
 			k.add_child(SD2UI.label(s[1], SD2UI.SIZE_SMALL, SD2UI.MUTE))
 			g.add_child(k)
 			g.add_child(SD2UI.number(s[2], SD2UI.SIZE_SMALL + 1, SD2UI.INK))
-	(_single["desc"] as Label).text = str(t.get("desc", ""))
+	var desc := _single["desc"] as Label
+	if desc.text != str(t.get("desc", "")):
+		desc.text = str(t.get("desc", ""))
+		SD2Tooltip.attach(desc, {"title": type_name if not type_name.is_empty() else unit_name, "body": desc.text})
 	_update_extra(u)
 
 

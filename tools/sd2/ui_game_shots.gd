@@ -87,6 +87,32 @@ func _run() -> void:
 			await snap(s)
 			ui.close_screen()
 			await frames(20)
+	if _want("help"):
+		var help := ui.open_screen("help") as SD2HelpScreen
+		await frames(30)
+		await snap("help")
+		help.show_page("ships")
+		await frames(20)
+		await snap("help_ships")
+		help.show_page("controls")
+		await frames(20)
+		await snap("help_controls")
+		ui.close_screen()
+		await frames(20)
+	if _want("hint"):
+		SD2Settings.seen.clear()
+		ui.hints.show_hint("groups")
+		await frames(30)
+		await snap("hint")
+		ui.hints._age = SD2Hints.SHOW_TIME
+		SD2Settings.set_value("show_ranges", true, false)
+		Game.input.select_all_combat()
+		Game.camera.dist = 900.0
+		await frames(40)
+		await snap("ranges")
+		SD2Settings.set_value("show_ranges", false, false)
+		Game.camera.dist = 420.0
+		await frames(20)
 	if _want("keys"):
 		ui.open_screen("settings", {"tab": "Keys"})
 		await frames(30)
