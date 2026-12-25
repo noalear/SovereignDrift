@@ -90,8 +90,8 @@ func _brackets(p: Vector2, r: float, c: Color) -> void:
 			draw_line(corner, corner - Vector2(0, sy * l), c, 1.5)
 
 
-func _order_line(u: SD2Unit, p: Vector2) -> void:
-	var o: Dictionary = u.orders[0]
+func _order_point(o: Dictionary) -> Array:
+	# [world point or null, colour]
 	var dest = null
 	var c := Color(0.4, 0.9, 1.0, 0.35)
 	match o["type"]:
@@ -109,18 +109,74 @@ func _order_line(u: SD2Unit, p: Vector2) -> void:
 				dest = o["target"].pos
 				c = Color(0.4, 1.0, 0.6, 0.35)
 		_:
-			if o.has("pos") and o["pos"] is Vector3:
+			if o.get("pos") is Vector3:
 				dest = o["pos"]
-	if dest == null or camera.is_position_behind(dest):
-		return
-	var q := camera.unproject_position(dest)
-	draw_line(p, q, c, 1.0)
-	draw_arc(q, 4.0, 0, TAU, 12, c, 1.0)
+				c = Color(1.0, 0.85, 0.4, 0.35)
+			elif o.get("target") is Node3D and is_instance_valid(o["target"]):
+				dest = (o["target"] as Node3D).global_position
+				c = Color(1.0, 0.85, 0.4, 0.35)
+			elif o.get("resource") is Node3D and is_instance_valid(o["resource"]):
+				dest = (o["resource"] as Node3D).global_position
+				c = Color(1.0, 0.85, 0.4, 0.35)
+	return [dest, c]
+
+
+func _order_line(u: SD2Unit, p: Vector2) -> void:
+	var from := p
+	var n := 0
+	for o in u.orders:
+		var pc := _order_point(o)
+		if pc[0] == null or camera.is_position_behind(pc[0]):
+			break
+		var q := camera.unproject_position(pc[0])
+		var c: Color = pc[1]
+		draw_line(from, q, c, 1.0)
+		draw_arc(q, 4.0 if n == 0 else 3.0, 0, TAU, 12, c, 1.0)
+		from = q
+		n += 1
+		if n >= 6:
+			break
+	if u.is_builder() and u.rally != Vector3.INF and not camera.is_position_behind(u.rally):
+		var r := camera.unproject_position(u.rally)
+		var rc := Color(0.5, 1.0, 0.7, 0.6)
+		draw_dashed_line(p, r, rc, 1.0, 8.0)
+		draw_line(r, r + Vector2(0, -16), rc, 1.5)
+		draw_colored_polygon(PackedVector2Array([r + Vector2(0, -16), r + Vector2(11, -12), r + Vector2(0, -8)]), rc)
+
+
+func _ring(center: Vector3, radius: float, c: Color, seg := 72, width := 1.0) -> void:
+	var pts := PackedVector2Array()
+	for i in seg + 1:
+		var a := float(i) / seg * TAU
+		var wp := center + Vector3(cos(a), 0, sin(a)) * radius
+		if camera.is_position_behind(wp):
+			if pts.size() > 1:
+				draw_polyline(pts, c, width)
+			pts = PackedVector2Array()
+			continue
+		pts.append(camera.unproject_position(wp))
+	if pts.size() > 1:
+		draw_polyline(pts, c, width)
 
 
 func _draw_sensors(pid: int) -> void:
-	# a dim veil, then blips; the 3D ships are specks at this range
+	# a dim veil, range rings on the map's level plane, then blips; the 3D
+	# ships are specks at this range
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.04, 0.08, 0.35))
+	var k := 1000.0
+	while k < world.bounds:
+		_ring(Vector3.ZERO, k, Color(0.3, 0.6, 0.8, 0.13))
+		k += 1000.0
+	_ring(Vector3.ZERO, world.bounds, Color(0.4, 0.75, 1.0, 0.4), 120, 1.5)
+	for i in 12:
+		var a := float(i) / 12.0 * TAU
+		var e := Vector3(cos(a), 0, sin(a)) * world.bounds
+		if not camera.is_position_behind(e) and not camera.is_position_behind(Vector3.ZERO):
+			draw_line(camera.unproject_position(Vector3.ZERO), camera.unproject_position(e), Color(0.3, 0.6, 0.8, 0.07), 1.0)
+	# what your big sensors cover
+	for u in world.units_of(pid):
+		if u.sensor >= 1200.0:
+			_ring(u.pos, u.sensor, Color(0.4, 1.0, 0.7, 0.16), 48)
 	for r in world.resources:
 		if camera.is_position_behind(r.position):
 			continue

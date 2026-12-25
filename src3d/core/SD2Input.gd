@@ -5,7 +5,9 @@
 ## Mouse:  left click select (Shift adds, double click = all of that type
 ##         on screen), left drag box select, right click = smart order
 ##         (enemy attack, friend guard, space move; Shift queues),
-##         right drag orbit, middle drag pan, wheel zoom.
+##         right drag orbit, middle drag pan, wheel zoom.  Alt+left click
+##         focuses a ship, Ctrl+drag attacks everything hostile in the box,
+##         Alt+right click sets the rally point of selected builders.
 ## Keys:   M move disc (Shift = height, click to confirm), A attack-move,
 ##         G guard, S stop, F focus, Home mothership, Space sensors view,
 ##         Tab formation, F2/F3/F4 stance, Ctrl+0-9 set group, 0-9 select
@@ -217,7 +219,52 @@ func set_stance(s: int) -> void:
 
 
 func toggle_sensors() -> void:
-	camera.set_sensors(not camera.sensors)
+	if camera.sensors:
+		# leave the sensors view looking at whatever the cursor is on
+		var at = camera.plane_point(camera.get_viewport().get_mouse_position(), 0.0)
+		camera.set_sensors(false)
+		if at != null and (at as Vector3).length() < world.bounds * 1.3:
+			var near := world.units_in_sphere(at, 500.0, player_id())
+			var p: Vector3 = at
+			if not near.is_empty():
+				p.y = SD2Orders.centroid(near).y
+			camera.focus_on(p)
+	else:
+		camera.set_sensors(true)
+
+
+## Where new ships gather after launch.
+func set_rally(at: Vector3) -> void:
+	var n := 0
+	for u in commandable():
+		if u.is_builder():
+			u.rally = at
+			n += 1
+	if n > 0:
+		Bus.notify.emit("Rally point set", "info", at)
+
+
+func enemies_in_box(a: Vector2, b: Vector2) -> Array:
+	var rect := Rect2(a, b - a).abs()
+	var out: Array = []
+	for u in world.enemies_of(player_id()):
+		if u.seen and not camera.is_position_behind(u.pos) and rect.has_point(camera.unproject_position(u.pos)):
+			out.append(u)
+	return out
+
+
+## Attack a list of targets one after another, nearest first.
+func order_attack_all(targets: Array, queued := false) -> void:
+	var us := commandable()
+	if us.is_empty() or targets.is_empty():
+		return
+	var c := SD2Orders.centroid(us)
+	var ts := targets.duplicate()
+	ts.sort_custom(func(x, y): return c.distance_squared_to(x.pos) < c.distance_squared_to(y.pos))
+	var first := not queued
+	for t in ts:
+		SD2Orders.attack(us, t, not first)
+		first = false
 
 
 # -- picking -----------------------------------------------------------------
@@ -318,7 +365,14 @@ func _mouse_button(ev: InputEventMouseButton) -> void:
 				_l_down = false
 				if box_active:
 					box_active = false
-					select(units_in_box(box_from, box_to), ev.shift_pressed)
+					if ev.ctrl_pressed and not commandable().is_empty():
+						order_attack_all(enemies_in_box(box_from, box_to), ev.shift_pressed)
+					else:
+						select(units_in_box(box_from, box_to), ev.shift_pressed)
+				elif ev.alt_pressed:
+					var fu := pick_unit(ev.position)
+					if fu != null:
+						camera.focus_units([fu])
 				else:
 					_left_click(ev.position, ev.shift_pressed)
 		MOUSE_BUTTON_RIGHT:
@@ -329,7 +383,12 @@ func _mouse_button(ev: InputEventMouseButton) -> void:
 			elif _r_down:
 				_r_down = false
 				if not _r_drag:
-					_right_click(ev.position, ev.shift_pressed)
+					if ev.alt_pressed:
+						var rp = _ground(ev.position)
+						if rp != null:
+							set_rally(rp)
+					else:
+						_right_click(ev.position, ev.shift_pressed)
 
 
 func _mouse_motion(ev: InputEventMouseMotion) -> void:

@@ -234,16 +234,17 @@ func steer_around(u: SD2Unit, dir: Vector3, dest: Vector3) -> Vector3:
 	for b in _big:
 		if b == u or b.radius <= u.radius * 1.5:
 			continue
-		var rel: Vector3 = b.pos - u.pos
+		var bpos: Vector3 = b.position
+		var rel: Vector3 = bpos - u.pos
 		var ahead := rel.dot(dir)
 		var clear: float = b.radius * 0.85 + u.radius + 6.0
 		if ahead < -clear or ahead > minf(to_dest, clear * 4.0 + u.speed * 2.0):
 			continue
 		# heading for a point inside the hull (docking, guarding): let it
-		if dest.distance_to(b.pos) < clear:
+		if dest.distance_to(bpos) < clear:
 			continue
 		var closest: Vector3 = u.pos + dir * maxf(ahead, 0.0)
-		var miss: Vector3 = closest - b.pos
+		var miss: Vector3 = closest - bpos
 		var md := miss.length()
 		if md >= clear:
 			continue
@@ -253,7 +254,7 @@ func steer_around(u: SD2Unit, dir: Vector3, dest: Vector3) -> Vector3:
 				miss = Vector3.RIGHT
 			md = miss.length()
 		# aim for the rim on the side we already lean to
-		var rim: Vector3 = b.pos + miss / md * (clear * 1.25)
+		var rim: Vector3 = bpos + miss / md * (clear * 1.25)
 		var out := (rim - u.pos)
 		if out.length_squared() > 0.01:
 			return out.normalized()
@@ -304,6 +305,9 @@ func separation(u: SD2Unit) -> Vector3:
 func _rebuild_grid() -> void:
 	_grid.clear()
 	_big.clear()
+	for r in resources:
+		if r.radius >= 9.0:
+			_big.append(r)
 	for u in units:
 		if u.radius >= 16.0:
 			_big.append(u)
