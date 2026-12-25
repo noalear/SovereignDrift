@@ -13,16 +13,18 @@
 ##
 ## Difficulty (scenario option "difficulty", 0..2) changes how often it
 ## thinks, how big its economy grows, how early it attacks and how much
-## its collectors bring in (easy 85%, normal 100%, hard 125%).
+## its collectors bring in (easy 70%, normal 90%, hard 120%).  Normal is
+## meant to lose to an attentive new player; hard plays level and a bit
+## richer.  set_difficulty() changes it after setup.
 class_name SD2FleetAI
 extends Node
 
-const THINK := [3.0, 2.0, 1.2]
-const INCOME := [0.85, 1.0, 1.25]
-const MAX_COLLECTORS := [6, 8, 10]
-const FIRST_ATTACK := [330.0, 230.0, 160.0]
-const WAVE_GAP := [240.0, 190.0, 150.0]
-const HARASS_FROM := [260.0, 120.0, 85.0]
+const THINK := [3.5, 2.5, 1.2]
+const INCOME := [0.7, 0.9, 1.2]
+const MAX_COLLECTORS := [5, 7, 10]
+const FIRST_ATTACK := [420.0, 300.0, 170.0]
+const WAVE_GAP := [300.0, 220.0, 150.0]
+const HARASS_FROM := [330.0, 180.0, 90.0]
 const HARASS_SIZE := [3, 4, 6]
 const PLATFORMS := [0, 2, 4]
 ## How the three temperaments split a fleet's value between hull classes.
@@ -57,6 +59,8 @@ const PLAN := {
 		"platforms", "rapid_assembly", "dreadnought"],
 }
 const WARSHIP_ROLES := ["strike", "escort", "line"]
+## Support frigates that fly with the fleet although they are not line ships.
+const FLEET_SUPPORT := ["web_frigate", "aegis_frigate", "support_frigate"]
 const TYPICAL_ARMOR := {"fighter": 0.0, "corvette": 1.0, "frigate": 2.0, "capital": 4.0, "mothership": 4.0}
 
 var team: SD2Team
@@ -97,6 +101,11 @@ func setup(p_team: SD2Team, p_world: SD2World, p_fleet: SD2FleetModule) -> void:
 		if not _plan.has(id):
 			_plan.append(id)
 	_t = 1.0 + 0.37 * float(team.id % 5)
+
+
+func set_difficulty(d: int) -> void:
+	difficulty = clampi(d, 0, 2)
+	fleet.state(team)["income_mul"] = INCOME[difficulty]
 
 
 func _cheaper(a: String, b: String) -> bool:
@@ -159,8 +168,8 @@ func _builders() -> Array:
 
 
 static func is_warship(u: SD2Unit) -> bool:
-	return u.alive and not u.weapons.is_empty() and WARSHIP_ROLES.has(str(u.def.get("role", ""))) \
-		and not u.extra.has("towed")
+	return u.alive and not u.weapons.is_empty() and not u.extra.has("towed") \
+		and (WARSHIP_ROLES.has(str(u.def.get("role", ""))) or FLEET_SUPPORT.has(u.def_id))
 
 
 func _army() -> Array:
@@ -259,7 +268,7 @@ func _economy(home: SD2Unit) -> void:
 	var want_labs := 0
 	if _minutes() > 1.2 and have >= 4:
 		want_labs = 1
-	if _minutes() > 5.5 - difficulty and team.research.size() >= 6:
+	if _minutes() > float([9.0, 6.0, 3.5][difficulty]) and team.research.size() >= 6:
 		want_labs = 2
 	if labs < want_labs:
 		home.queue_build("research_vessel")
@@ -447,6 +456,20 @@ func _support(b: SD2Unit, army: Array) -> bool:
 		var want := clampi(army.size() / 9, 0, 3)
 		if fleet.owned_and_queued(team, "repair_corvette") < want and b.queue_build("repair_corvette") == "":
 			return true
+	# the people's own support frigate and a tender, once there is a
+	# line for them to stand in
+	var heavy := 0
+	for u: SD2Unit in army:
+		if u.klass == "frigate" or u.klass == "capital":
+			heavy += 1
+	if heavy >= 3 and team.research.has("signature_frigate"):
+		for sid: String in ["web_frigate", "aegis_frigate"]:
+			if builds.has(sid) and fleet.owned_and_queued(team, sid) < clampi(heavy / 5, 1, 2):
+				if b.queue_build(sid) == "":
+					return true
+	if heavy >= 5 and team.research.has("fleet_tenders") and builds.has("support_frigate"):
+		if fleet.owned_and_queued(team, "support_frigate") < 1 and b.queue_build("support_frigate") == "":
+			return true
 	# prize crews: normal and hard commanders steal ships
 	if builds.has("salvager") and team.research.has("salvage") and difficulty >= 1 and _minutes() > 5.0 and army.size() >= 10:
 		if fleet.owned_and_queued(team, "salvager") < 1 + difficulty and b.queue_build("salvager") == "":
@@ -502,7 +525,7 @@ func _pick_warship(b: SD2Unit, army: Array, army_worth: float) -> String:
 	var rich := team.ru > 1300.0
 	# nothing left in front of their mothership: build what cracks it
 	var siege: bool = float(foe.get("mothership", 0.0)) > 0.45 and world.time > 300.0
-	var goal := maxf(army_worth, (1300.0 + 520.0 * _minutes()) * float([0.8, 1.0, 1.25][difficulty]))
+	var goal := maxf(army_worth, (1300.0 + 520.0 * _minutes()) * float([0.6, 0.85, 1.25][difficulty]))
 	var pop := world.pop_of(team.id) + world.queued_pop(team.id)
 	var inc := fleet.economy.income_per_minute(team)
 	var ru_s := maxf(1.0, float(inc["ru"]) / 60.0 + team.income)

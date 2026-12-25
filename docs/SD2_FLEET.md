@@ -76,6 +76,8 @@ people applied, research folded in. The module puts that row on every unit as
   `cargo` on the collector row and `RATE`, `UNLOAD_TIME` in
   `FleetEconomy.gd`. Research raises both.
 - Right-click a rock or pocket to mine it, your own drop-off to unload now.
+- A collector left with no orders goes back to mining by itself after 20
+  seconds (scenario option `fleet_no_auto_harvest` switches that off).
 - Maps made by the core have rocks only, so the module seeds nebula pockets
   beside every mothership and a rich cloud in the middle, unless the scenario
   sets option `fleet_no_nebula`. A scenario can place its own with
@@ -154,12 +156,19 @@ stepped by the scenario. It uses the same calls as the player.
   followed by whatever is built while the fight is going well. Several
   commanders on one side each attack later and with smaller probes, so two
   enemies are a hard fight and not a wall.
+- **Support:** repair corvettes for a big fleet, its people's own support
+  frigate (web or bulwark) and a tender once it has a line of frigates, gun
+  platforms at home, one carrier when it is rich, a proximity sensor when
+  the enemy has cloaked ships.
 - **Prizes:** normal and hard commanders build salvage corvettes and seize
   frigates and capital ships that come near their mothership; the hard one
   also takes them in front of its own attack.
-- **Difficulty** (scenario option `difficulty`, 0 to 2): thinks every 3, 2
-  or 1.2 seconds, mines at 85%, 100% or 125%, first raid at about 4.3, 2 or
-  1.4 minutes, first probe at about 5.5, 4 or 2.7 minutes.
+- **Difficulty** (scenario option `difficulty`, 0 to 2): thinks every 3.5,
+  2.5 or 1.2 seconds, mines at 70%, 90% or 120%, grows to 5, 7 or 10
+  collectors, first raid at about 5.5, 3 or 1.5 minutes, first probe at about
+  7, 5 or 3 minutes. Normal is meant to lose to an attentive new player: in
+  headless matches a hard commander on the player's side beats a normal one.
+  Hard plays level and a little richer.
 
 Its saved state is the plain record `team.data["fleet_ai"]`.
 
