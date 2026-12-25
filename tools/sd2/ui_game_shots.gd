@@ -87,6 +87,45 @@ func _run() -> void:
 			await snap(s)
 			ui.close_screen()
 			await frames(20)
+	if _want("busy"):
+		# a fleet at work: groups, a running queue, research, an order in the air
+		var ms := w.mothership(me)
+		Game.input.select(w.units_of(me).filter(func(u): return u.klass == "fighter"))
+		Game.input.assign_group(1)
+		Game.input.select(w.units_of(me).filter(func(u): return u.klass == "frigate"))
+		Game.input.assign_group(2)
+		Game.input.select(w.units_of(me).filter(func(u): return u.klass == "corvette"))
+		Game.input.assign_group(3)
+		var opts: Array = ui.bridge.producers().filter(func(pr): return pr["id"] == ms.uid)[0]["options"]
+		var n := 0
+		for ty: String in opts:
+			if bool(ui.bridge.build_option(ms.uid, ty).get("ok", false)) and n < 5:
+				ui.bridge.send("build", {"producer": ms.uid, "type": ty, "count": 1})
+				n += 1
+		for t: Dictionary in ui.bridge.tech():
+			if str(t.get("state", "")) == "available":
+				ui.bridge.send("research", {"id": t["id"]})
+				break
+		ui.bridge.push_alert("under_attack", "Vanguard under attack", "danger", Vector2(200, 100))
+		ui.bridge.push_alert("build_done", "Sabre ready", "good", Vector2(0, 0))
+		Bus.objectives_changed.emit([{"id": "a", "text": "Destroy the enemy Mothership", "state": "active", "kind": "primary"}, {"id": "b", "text": "Hold the crossing for five minutes", "state": "done", "kind": "primary"},
+			{"id": "c", "text": "Lose no frigates", "state": "failed", "kind": "secondary"}, {"id": "d", "text": "Salvage a raider", "state": "active", "kind": "secondary"}])
+		Game.input.select(Game.input.group_units(2))
+		await frames(120)
+		await snap("busy")
+		# trouble off the screen, and the mouse resting on a ship
+		ui.bridge.push_alert("under_attack", "Collector under attack", "danger", Vector2(-2500, 1800))
+		ui.bridge.push_alert("under_attack", "Vanguard under attack", "danger", Vector2(3000, -600))
+		Input.warp_mouse(Game.camera.unproject_position(ms.pos))
+		await frames(4)
+		Game.input.hover = ms
+		await frames(14)
+		await snap("hover")
+		ui.open_screen("build")
+		await frames(30)
+		await snap("build_queue")
+		ui.close_screen()
+		await frames(20)
 	if _want("help"):
 		var help := ui.open_screen("help") as SD2HelpScreen
 		await frames(30)
@@ -132,6 +171,23 @@ func _run() -> void:
 		await frames(50)
 		await snap("sensors")
 		Game.camera.set_sensors(false)
+	if _want("end"):
+		Game.end_match(me, "The enemy Mothership is destroyed.")
+		await frames(60)
+		await snap("end")
+		Game.stop()
+		await frames(10)
+		var story: Node = Game.modules.get("story")
+		if story != null:
+			SD2UIModule.show_menu()
+			await frames(20)
+			var menu2 := ui_mod.menu as SD2MainMenu
+			if menu2 != null:
+				menu2._show_page("campaign")
+				await frames(5)
+				menu2._show_mission(str(story.listing()[0]["id"]))
+				await frames(20)
+				await snap("menu_briefing")
 	if _want("tutorial"):
 		Game.start("tutorial", {"tutorial": true, "seed": 3})
 		await frames(60)

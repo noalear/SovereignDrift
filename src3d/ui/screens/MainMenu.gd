@@ -533,9 +533,13 @@ func _show_mission(id: String) -> void:
 	var brief: Array = story.briefing(id) if story.has_method("briefing") else []
 	if not brief.is_empty():
 		var lines := SD2UI.vbox(8)
+		var last_who := ""
 		for l: Dictionary in brief:
-			var who := SD2UI.caption(str(l.get("name", l.get("speaker", ""))), SD2UI.CYAN, SD2UI.SIZE_TINY)
-			lines.add_child(who)
+			# the speaker is named once, however many lines they have
+			var name_now := str(l.get("name", l.get("speaker", "")))
+			if name_now != last_who:
+				lines.add_child(SD2UI.caption(name_now, SD2UI.CYAN, SD2UI.SIZE_TINY))
+				last_who = name_now
 			lines.add_child(SD2UI.para(str(l.get("text", "")), SD2UI.SIZE_SMALL + 2, SD2UI.DIM))
 		var sc := SD2UI.scroll(lines)
 		sc.custom_minimum_size = Vector2(0, 300)
