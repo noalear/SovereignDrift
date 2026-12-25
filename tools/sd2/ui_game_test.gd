@@ -333,6 +333,9 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 	check(end != null and end.title != "Victory" and not end.show_close, "the end screen opens with the mission's name and cannot be backed out of")
 	end.close_now()
 	await _frames(3)
+	# what a group is doing
+	check(SD2SelectionPanel.group_status({"Mining": 3}) == "Mining" and SD2SelectionPanel.group_status({"Mining": 2, "Idle": 1}) == "Mixed orders"
+		and SD2SelectionPanel.group_status({"Idle": 4, "Under attack": 1}) == "Under attack" and SD2SelectionPanel.group_status({}) == "", "a group's status line: shared order, mixed, or trouble first")
 	# a campaign win shows its stars
 	check(not mod.bridge.stats().has("stars"), "a skirmish is not scored in stars")
 	var scored := ui.open_screen("end", {"victory": true, "reason": "Done.", "stars": 2, "difficulty": "Captain"})
