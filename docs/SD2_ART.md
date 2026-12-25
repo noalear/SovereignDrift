@@ -115,6 +115,11 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
   `solborn_hull.gdshader` turns those vertices by the per-ship `aim` value;
   `SD2ShipModel.aim_at()` / `aim_rest()` swing it and `FxModule` points it at `unit.target`.
   A new turret-like part only needs a `pivot` to join in.
+- The fleet module starts mining, repair and tractor beams at the ship's centre and keys them
+  `fleet_<uid>`. `FxModule.hold_beam` moves the start to the hull's `mine`, `repair` or
+  `tractor` hardpoint and ends a mining beam at the rock's face, with sparks there. A
+  collector parks close enough that a long bow (Solborn) sits inside the rock, so its beam is
+  hidden and only the sparks show; a little more standoff in the fleet module would fix that.
 - The core fires every weapon from one point on the nose. The art layer moves only what is
   drawn (`fx_off` on a round, `fx_a` on a beam); never write to the shot's real position.
 

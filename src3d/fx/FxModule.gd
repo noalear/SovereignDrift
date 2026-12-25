@@ -651,6 +651,8 @@ func shield_hit(unit: SD2Unit, world_pos: Vector3, strength := 1.0) -> void:
 func hold_beam(key: Variant, from: Vector3, to: Vector3, kind := "mining", width := 2.0) -> void:
 	if fx == null:
 		return
+	var centre := from
+	from = _work_point(key, from, kind)
 	match kind:
 		"repair":
 			fx.hold_beam(key, from, to, width, Color(0.4, 1.0, 0.55), SD2Fx.BEAM_REPAIR)
@@ -661,9 +663,56 @@ func hold_beam(key: Variant, from: Vector3, to: Vector3, kind := "mining", width
 		"ion":
 			fx.hold_beam(key, from, to, width, Color(0.5, 0.8, 1.6), SD2Fx.BEAM_ION)
 		_:
-			fx.hold_beam(key, from, to, width, Color(1.3, 0.75, 0.3), SD2Fx.BEAM_MINING)
-			if randf() < 0.3:
-				fx.spark(to, Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 30.0, 0.35, 0.3)
+			# cut at the rock's face, not its centre, so the beam's end and its sparks can be seen
+			var cut := _rock_face(from, to)
+			fx.hold_beam(key, from, cut, width, Color(1.3, 0.75, 0.3), SD2Fx.BEAM_MINING)
+			if randf() < 0.45:
+				var away := (centre - to).normalized() if centre.distance_squared_to(to) > 0.01 else Vector3.UP
+				var wild := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1))
+				var spot := cut
+				var face := _rock_face(centre, to)
+				var depth := face.distance_to(to)
+				if from.distance_to(to) < depth + 0.5:
+					# the mining head is buried in the rock: throw the sparks where the hull meets the face
+					spot = face + wild * depth * 0.18
+				fx.spark(spot, (away * 0.9 + wild).normalized() * randf_range(14.0, 34.0), 0.4, 0.3)
+
+
+## Where a mining beam aimed at a resource's centre meets the body's face. Gas pockets have
+## no face, so the beam runs to their middle.
+func _rock_face(from: Vector3, to: Vector3) -> Vector3:
+	if world == null:
+		return to
+	for r: Variant in world.resources:
+		if r == null or not is_instance_valid(r):
+			continue
+		var res: SD2Resource = r
+		if res.position.distance_squared_to(to) > 1.0:
+			continue
+		if res.kind == "nebula":
+			return to
+		var shrink: float = res.model.scale.x if res.model != null and is_instance_valid(res.model) else 1.0
+		var reach := res.radius * 0.7 * shrink
+		var dist := from.distance_to(to)
+		if dist <= 0.5:
+			return to
+		return to + (from - to) / dist * minf(reach, dist - 0.4)
+	return to
+
+
+## The fleet module keys its working beams "fleet_<uid>" and starts them at the ship's centre.
+## Start them at the hull's own mining head, repair arm or tractor instead, when it has one.
+func _work_point(key: Variant, from: Vector3, kind: String) -> Vector3:
+	if not (key is String) or not (key as String).begins_with("fleet_") or world == null:
+		return from
+	var u := world.unit(int((key as String).substr(6)))
+	if not SD2Unit.ok(u) or not (u.model is SD2ShipModel):
+		return from
+	var m: SD2ShipModel = u.model
+	var pts: Array = m.muzzle_points(kind)
+	if pts.is_empty():
+		return from
+	return m.global_transform * (pts[0] as Vector3)
 
 
 ## Hyperspace departure: the ship is wiped away bow to stern over `seconds`.

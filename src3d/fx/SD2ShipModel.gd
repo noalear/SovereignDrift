@@ -270,7 +270,8 @@ func hardpoints(kind: String) -> Array[Node3D]:
 const MUZZLE_KINDS := {
 	"gun": ["turret", "gun"], "flak": ["turret", "gun"], "missile": ["torpedo", "bay", "turret"],
 	"beam": ["beam", "turret", "gun"], "ion": ["beam", "special", "turret"],
-}
+	# working beams leave from the tool that makes them
+	"mining": ["mine"], "repair": ["repair"], "tractor": ["tractor"]}
 
 
 ## Muzzle positions for a weapon kind (gun, flak, missile, beam, ion), in this model's own
