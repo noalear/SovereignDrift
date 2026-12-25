@@ -114,6 +114,8 @@ func _run() -> void:
 		await _asteroids()
 	if _want("jump"):
 		await _jump()
+	if _want("wreck"):
+		await _wreck()
 	if _want("battle"):
 		await _battle()
 
@@ -352,3 +354,21 @@ func _sky(preset: String) -> void:
 	look(off, Vector3.ZERO)
 	await frames(4)
 	await snap("sky_" + preset)
+
+
+## Debris from a kill, smoke from a hurt hull, a promotion flourish and dust motes.
+func _wreck() -> void:
+	await new_stage("gold")
+	stage.add_child(SD2SpaceEnv.make_dust())
+	var hurt := ship("solborn", "destroyer", Vector3(-40, 0, 10), 34.0, 0.9)
+	hurt.damage = 0.85
+	var proud := ship("solborn", "frigate", Vector3(52, 6, -30), 18.0, 0.9)
+	look(Vector3(30, 40, -150), Vector3(0, 0, 0))
+	fx.explosion(Vector3(10, 14, 40), 18.0, "skethra", Vector3(4, 0, 0))
+	for i in 50:
+		if i % 2 == 0:
+			fx.damage_smoke(hurt.position, 34.0, Vector3(-6, 0, -8), 0.85)
+		if i == 38:
+			fx.promotion(proud.position, 18.0, Color(0.16, 0.45, 1.0))
+		await get_tree().process_frame
+	await snap("wreck")
