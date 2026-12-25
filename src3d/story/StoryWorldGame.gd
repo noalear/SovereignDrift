@@ -751,7 +751,17 @@ func finish(won: bool) -> void:
 			if key.begins_with("enemy:"):
 				winner = teams[key]
 				break
-	Game.end_match(winner, "Mission complete" if won else "Mission failed")
+	var reason := "Mission failed: " + end_reason if end_reason != "" else "Mission failed"
+	if won:
+		reason = "Mission complete"
+		var story = scenario.get("story") if scenario != null else null
+		if story != null:
+			var bonus: Array = story.bonus_count()
+			var level := int(options.get("difficulty", SD2Campaign.difficulty()))
+			reason += ": %d of 3 stars on %s" % [SD2Campaign.stars_for(level, bonus[0], bonus[1]), SD2Campaign.DIFFICULTIES[level]]
+			if int(bonus[1]) > 0:
+				reason += ", bonus objectives %d of %d" % [bonus[0], bonus[1]]
+	Game.end_match(winner, reason)
 
 
 # ------------------------------------------------------------------- events

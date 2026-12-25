@@ -19,6 +19,14 @@ func run() -> void:
 			speakers_ok = false
 			print("    line %s has unknown speaker %s" % [id, lines[id]["speaker"]])
 	check(speakers_ok, "every line has a known speaker")
+	# every way to lose a mission has its reason for the end screen
+	var no_reason: Array = []
+	for mid in SD2Campaign.MISSIONS:
+		for b in SD2Campaign.load_mission(mid).beats():
+			for a in b.get("do", []):
+				if a[0] == "lose" and a.size() == 2 and not SD2Lines.LOSS_REASONS.has(a[1]):
+					no_reason.append("%s %s" % [mid, a[1]])
+	check(no_reason.is_empty(), "every lost mission says why %s" % str(no_reason))
 	for aid in SD2Lines.ANIMATICS:
 		check(not SD2Lines.ANIMATICS[aid]["shots"].is_empty(), "storyboard %s has shots" % aid)
 	for mid in SD2Campaign.MISSIONS:
