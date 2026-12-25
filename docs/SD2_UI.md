@@ -172,3 +172,15 @@ carries `stars`, `ui_stats()` adds `stars` (1 to 3) and `difficulty` (the
 name from `SD2Campaign.DIFFICULTIES`) and a "Bonus objectives" line. The end
 screen draws three stars under the verdict, lit for the ones earned. No
 stars are shown for a defeat or for a mode that is not scored.
+
+## Starting and leaving a world
+
+Building a world takes a moment in which nothing on screen changes, so every
+way in says so first and waits two frames for that to be seen. From the menu
+that is `SD2MainMenu._launch(go, word)` ("LAUNCHING", "LOADING"); the lesson
+card and the tip line also move under an open window (`SD2Tutorial.card_y`,
+`SD2Hints.toast_y`). From inside a match, "load", "restart" and "continue"
+go through `SD2GameAdapter._leave(word, go)`, which puts `SD2GameUI.show_busy`
+over the old world; the sheet is a child of that world's HUD and goes with it.
+If the new world was not built (a save that would not load), the sheet comes
+off again.
