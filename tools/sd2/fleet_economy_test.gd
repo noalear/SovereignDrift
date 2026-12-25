@@ -167,3 +167,32 @@ func run() -> void:
 		var ru2 := t2.ru
 		advance(w2, 60.0)
 		check(t2.ru > ru2, "collectors carry on mining after a load (%.0f -> %.0f)" % [ru2, t2.ru])
+
+	# ---- slipways: the mothership works on three ships at once
+	var w4 := start("sandbox", {"fleet_tech": 2, "fleet_exotics": 900.0})
+	var t4 := w4.team(Game.player_team_id)
+	var ms4 := w4.mothership(t4.id)
+	check(t4.research.has("frigate_chassis") and not t4.research.has("capital_chassis"), "option fleet_tech starts a side with the early tree")
+	check(absf(fleet.exotics(t4) - 900.0) < 0.5, "option fleet_exotics sets the starting bank")
+	t4.ru = 9000.0
+	check(fleet.build_lanes(ms4) == 3, "the mothership has three slipways")
+	check(ms4.queue_build("frigate") == "", "a frigate is laid down")
+	for i in 4:
+		ms4.queue_build("interceptor")
+	var built_before := int(t4.stats.get("built", 0))
+	advance(w4, 3.0)
+	var q: Array = ms4.build_queue
+	check(q.size() == 5 and float(q[1]["progress"]) > 1.0 and float(q[2]["progress"]) > 1.0, "the second and third ships are being built too")
+	check(float(q[3]["progress"]) <= 0.0, "the fourth waits for a slip")
+	advance(w4, 6.0)
+	check(int(t4.stats.get("built", 0)) > built_before, "a fighter finished behind the frigate launches without waiting for it")
+	var still := false
+	for item: Dictionary in ms4.build_queue:
+		if item["id"] == "frigate":
+			still = true
+	check(still, "while the frigate is still on its slip")
+
+	# ---- pirates can play a whole skirmish
+	check(SD2FleetCatalog.roster("pirate").has("research_vessel") and SD2FleetCatalog.roster("pirate").has("collector"),
+		"pirates can build labs and collectors")
+	check(not SD2FleetCatalog.roster("pirate").has("dreadnought"), "but not everything")

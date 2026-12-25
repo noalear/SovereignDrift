@@ -96,6 +96,11 @@ people applied, research folded in. The module puts that row on every unit as
 - Finished research is in `team.research` (the core's dictionary), so
   `team.has_tech(id)` works everywhere and saves with the game.
 - A scenario can hand out technology with `fleet.grant_tech(team_id, id)`.
+- Scenario options read when a match starts: `fleet_tech` (1 to 4: every
+  side starts with the tree researched up to that tier), `fleet_exotics`
+  (starting Exotics, default 150) and `fleet_no_nebula` (seed no nebula
+  pockets). A skirmish setup screen can offer the first two as "tech level"
+  and "starting resources".
 - Hyperspace belongs to the core. Every frigate and capital hull has the
   ability from the start, and the "Efficient jump cores" project halves the
   cost.
@@ -289,8 +294,8 @@ Base numbers before a people's multipliers and research. Cost is RU, then Exotic
 | Interceptor (`interceptor`) | 55 | 150 | nothing | Kills bombers and scouts. Useless against big hulls. |
 | Bomber (`bomber`) | 85 + 10 | 300 | Plasma bombs | Cracks frigates and capital ships. Needs an escort. |
 | Escort Fighter (`bulwark`) *(Solborn only)* | 80 + 10 | 220 | Signature strike craft | Its point defence shoots torpedoes off the ships it flies with. |
-| Attack Mote (`mote`) *(Ephyri only)* | 22 + 2 | 48 | Signature strike craft | An unpiloted mote. Cheap, fast, and never alone. |
-| Cloaked Fighter (`lurker`) *(Skethra only)* | 95 + 18 | 125 | Signature strike craft | Unseen until it fires. Made for ambushing collectors and frigates. |
+| Attack Mote (`mote`) *(Ephyri only)* | 26 + 2 | 48 | Signature strike craft | An unpiloted mote. Cheap, fast, and never alone. |
+| Cloaked Fighter (`lurker`) *(Skethra only)* | 95 + 18 | 180 | Signature strike craft | Unseen until it fires. Made for ambushing collectors and frigates. |
 
 ### Corvettes
 

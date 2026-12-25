@@ -70,7 +70,7 @@ const SIEGE_LANCE := {"id": "siege_lance", "name": "Siege lance", "kind": "ion",
 	"vs": {"fighter": 0.0, "corvette": 0.05, "frigate": 0.6, "mothership": 1.4}}
 const BOMB := {"id": "plasma_bomb", "name": "Plasma bomb", "kind": "missile", "damage": 150.0, "cooldown": 3.2,
 	"range": 240.0, "speed": 170.0, "arc": 0.9, "homing": 0.6, "vs": {"fighter": 0.15, "corvette": 0.35}}
-const LIGHT_BOMB := {"id": "light_bomb", "name": "Venom bomb", "kind": "missile", "damage": 105.0, "cooldown": 3.0,
+const LIGHT_BOMB := {"id": "light_bomb", "name": "Venom bomb", "kind": "missile", "damage": 140.0, "cooldown": 3.0,
 	"range": 220.0, "speed": 180.0, "arc": 0.9, "homing": 0.6, "vs": {"fighter": 0.15, "corvette": 0.35}}
 const TORPEDO := {"id": "torpedo", "name": "Torpedo", "kind": "missile", "damage": 560.0, "cooldown": 6.0,
 	"range": 800.0, "speed": 130.0, "arc": -1.0, "homing": 0.5, "vs": {"fighter": 0.05, "corvette": 0.2}}
@@ -125,11 +125,11 @@ const SHIPS := {
 	"mote": {"model": "scout", "name": "Attack Mote", "class": "fighter", "role": "strike", "race": EPHYRI,
 		"desc": "An unpiloted mote.  Cheap, fast, and never alone.",
 		"hp": 48.0, "speed": 178.0, "accel": 170.0, "turn": 3.6, "radius": 1.6,
-		"cost": 22.0, "exotics": 2.0, "build_time": 2.6, "weapons": [DRONE_LASER],
+		"cost": 26.0, "exotics": 2.0, "build_time": 3.0, "weapons": [DRONE_LASER],
 		"requires": ["signature_strike"]},
 	"lurker": {"model": "interceptor", "name": "Cloaked Fighter", "class": "fighter", "role": "strike", "race": SKETHRA,
 		"desc": "Unseen until it fires.  Made for ambushing collectors and frigates.",
-		"hp": 125.0, "speed": 142.0, "accel": 120.0, "turn": 2.9, "radius": 2.8,
+		"hp": 180.0, "speed": 142.0, "accel": 120.0, "turn": 2.9, "radius": 2.8,
 		"prefers": ["utility", "frigate", "capital", "platform"],
 		"cost": 95.0, "exotics": 18.0, "build_time": 10.0, "weapons": [LIGHT_BOMB, LIGHT_GUN],
 		"abilities": ["self_cloak"], "requires": ["signature_strike"]},
