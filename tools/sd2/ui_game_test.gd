@@ -39,6 +39,13 @@ func run() -> void:
 	menu.setup["map"] = "crossing"
 	menu._sync_map()
 	check(int(menu.setup["enemies"]) == 2, "enemy count is held to what the map allows")
+	# launching covers the menu first, then starts
+	var ran := [0]
+	menu._launch(func(): ran[0] += 1)
+	menu._launch(func(): ran[0] += 1)          # a second press does nothing
+	check(menu.find_child("Launching", true, false) != null and ran[0] == 0, "launching covers the menu before the match starts")
+	await _frames(4)
+	check(ran[0] == 1 and not menu._launching, "then starts once, and uncovers the menu if nothing started")
 	menu.queue_free()
 	mod.menu = null
 	await _frames(2)

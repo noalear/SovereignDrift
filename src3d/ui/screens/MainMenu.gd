@@ -465,7 +465,7 @@ func _launch_skirmish() -> void:
 		"race": setup["race"], "ru": float(setup["ru"])}
 	if int(setup.get("tech", 0)) > 0:
 		opts["fleet_tech"] = int(setup["tech"])
-	Game.call_deferred("start", "skirmish", opts)
+	_launch(func(): Game.start("skirmish", opts))
 
 
 func _page_campaign() -> void:
@@ -639,7 +639,8 @@ func _page_onslaught() -> void:
 	_page.add_child(SD2UI.spacer(false, Vector2(0, 6)))
 	_page.add_child(_big_button("Launch", func():
 		SD2UI.sound("ui_confirm", 0.8)
-		Game.call_deferred("start", "onslaught", _onslaught.duplicate())))
+		var pick := _onslaught.duplicate()
+		_launch(func(): Game.start("onslaught", pick))))
 
 
 func _page_tutorial() -> void:
@@ -653,12 +654,42 @@ func _page_tutorial() -> void:
 	_page.add_child(_big_button("Start the tutorial", _launch_tutorial))
 
 
+var _launching := false
+
+
+## Starting a match can take a moment (models, shaders).  Cover the menu and
+## say so first, give that two frames to reach the screen, then start.  The
+## match fades up from the same dark.
+func _launch(go: Callable, word: String = "LAUNCHING") -> void:
+	if _launching:
+		return
+	_launching = true
+	var veil := ColorRect.new()
+	veil.name = "Launching"
+	veil.color = Color(0.008, 0.016, 0.035)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(veil)
+	var text := SD2UI.heading(word, SD2UI.SIZE_TITLE, SD2UI.DIM)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	veil.add_child(text)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	go.call()
+	# a start that did not happen leaves the menu up: uncover it again
+	if not is_queued_for_deletion():
+		veil.queue_free()
+		_launching = false
+
+
 func _launch_tutorial() -> void:
 	SD2UI.sound("ui_confirm", 0.8)
 	if Game.scenarios.has("tutorial"):
-		Game.call_deferred("start", "tutorial", {"tutorial": true})
+		_launch(func(): Game.start("tutorial", {"tutorial": true}))
 	else:
-		Game.call_deferred("start", "skirmish", {"map": "crossing", "enemies": 1, "difficulty": 0, "fleet": 0, "race": "solborn", "ru": 1200.0, "tutorial": true})
+		_launch(func(): Game.start("skirmish", {"map": "crossing", "enemies": 1, "difficulty": 0, "fleet": 0, "race": "solborn", "ru": 1200.0, "tutorial": true}))
 
 
 func _saves() -> Array:
@@ -683,7 +714,7 @@ func _page_load() -> void:
 
 func _load(slot: Variant) -> void:
 	SD2UI.sound("ui_confirm", 0.8)
-	Game.call_deferred("load_game", str(slot))
+	_launch(func(): Game.load_game(str(slot)), "LOADING")
 
 
 func _continue() -> void:
