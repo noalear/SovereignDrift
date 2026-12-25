@@ -204,6 +204,13 @@ func run() -> void:
 	w.shots.beam(nose, mark.pos, {"kind": "beam"}, gunner.team_id)
 	Bus.shot_fired.emit({"kind": "beam"}, gunner, nose, mark, mark.pos)
 	check(gm.muzzle_points("beam").is_empty() or (w.shots.beams[-1] as Dictionary).has("fx_a"), "a beam is drawn from its emitter")
+	# working beams leave from the hull's own tool, not its centre
+	var digger := w.spawn_unit("collector", Game.player_team_id, Vector3(1200, 0, 900), Vector3.FORWARD)
+	var head: Vector3 = fxm._work_point("fleet_%d" % digger.uid, digger.pos, "mining")
+	check(head != digger.pos and head.distance_to(digger.pos) < digger.radius * 1.6
+		and fxm._work_point("other", digger.pos, "mining") == digger.pos
+		and fxm._work_point("fleet_%d" % gunner.uid, gunner.pos, "mining") == gunner.pos,
+		"a collector's mining beam starts at its mining head")
 	# Solborn turrets turn toward the target: the mesh marks turret vertices with their pivot
 	# and the model swings its aim round over a moment, then home again
 	var uv2: PackedVector2Array = gm.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]

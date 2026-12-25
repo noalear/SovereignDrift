@@ -130,6 +130,8 @@ func _run() -> void:
 		await _play()
 	if _want("broadside"):
 		await _broadside()
+	if _want("mining"):
+		await _mining()
 	if _want("racefire"):
 		await _battle("racefire", "ephyri", "skethra")
 
@@ -389,6 +391,37 @@ func _play() -> void:
 		c.from_dict(c.to_dict())
 		await frames(3)
 		await snap("play_%s_wide" % pick[0])
+
+
+## A collector at work in a real skirmish, filmed close: the beam should leave its mining head.
+func _mining() -> void:
+	if stage != null:
+		stage.queue_free()
+		stage = null
+	for race: String in ["solborn", "ephyri", "skethra"]:
+		var w := Game.start("skirmish", {"seed": 7, "force_view": true, "race": race, "map": "belt"})
+		w.auto_step = false
+		Game.reveal_all = false
+		var digger: SD2Unit = null
+		for i in int(90.0 / STEP):
+			w.step(STEP)
+			if i % 20 == 0:
+				for u: SD2Unit in w.units:
+					if u.team_id == Game.player_team_id and u.extra.has("work") and u.order_type() == "harvest":
+						digger = u
+				if digger != null:
+					break
+		if digger == null:
+			print("fx_shot mining: no collector at work for ", race)
+			continue
+		var c := Game.camera
+		c.jump_to(digger.pos, maxf(digger.radius * 5.0, 45.0))
+		c.yaw = 0.9
+		c.pitch = 0.3
+		c.from_dict(c.to_dict())
+		await get_tree().create_timer(3.0).timeout
+		await frames(4)
+		await snap("mining_%s" % race)
 
 
 ## Capital ships trading fire at close range, filmed close: shots should leave from the turrets
