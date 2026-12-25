@@ -52,9 +52,9 @@ You start with a **mothership**, two **collectors** and a small escort.
 
 | People | Hull | Shields | Trait | Own ships |
 |---|---|---|---|---|
-| **Solborn** | +10%, armour +1 | none | free point defence on every frigate and larger hull, kinetics +8% | Escort Fighter (shoots torpedoes down), Bulwark Frigate (friends in its field take a quarter less damage) |
+| **Solborn** | +8%, armour +1 | none | free point defence on every frigate and larger hull, kinetics +8% | Escort Fighter (shoots torpedoes down), Bulwark Frigate (friends in its field take a quarter less damage) |
 | **Ephyri** | -14% | 32% of hull, regrow fast | hulls slowly heal, beams +12% | Attack Mote (tiny, cheap, in swarms), Drone Frigate (grows six drones and regrows them) |
-| **Skethra** | -10% | 12% of hull | deflectors: one hit in four glances off while the shield holds; ships cost 10% less and build 12% faster, missiles +8% | Cloaked Fighter (unseen until it fires), Web Frigate (slows what it hits to 45% speed) |
+| **Skethra** | -10% | 16% of hull | deflectors: three hits in ten glance off while the shield holds (never a blow more than twice the shield's size); ships cost 10% less and build 12% faster, missiles +8% | Cloaked Fighter (unseen until it fires), Web Frigate (slows what it hits to 45% speed) |
 | Pirates | -15% | none | cheap and fast | none |
 
 `SD2FleetCatalog.RACES` holds the multipliers and `NAMES` each people's own
@@ -138,15 +138,23 @@ stepped by the scenario. It uses the same calls as the player.
   Each is a split of fleet value between hull classes. The class furthest
   behind its share is served first, and within it the ship that does the
   most to what the enemy has, counting armour. It saves for a hull it wants
-  instead of buying whatever is cheapest, and at the fleet cap it scraps
-  cheap ships to make room.
-- **War:** it defends its miners, sends a fighter squad after yours (normal
-  and hard), and attacks in waves: stage, strike the nearest builder, fall
-  back when cut to pieces, and follow up with new ships while the fight is
-  going well. Early waves are probes; from the fourth everything goes.
+  instead of buying whatever is cheapest. No class may fill more than its
+  share of fleet capacity (so a rich side does not spend the whole cap on
+  fighters), room is kept for the labs and collectors still to come, and at
+  the cap it scraps cheap ships to make room.
+- **War:** it defends its miners, sends a fighter squad (scouts included)
+  after yours, and attacks in waves: stage, strike the nearest builder, fall
+  back when cut to pieces. The first waves are probes of limited size that
+  hit, stay about a minute and go home. Later waves are the whole fleet,
+  followed by whatever is built while the fight is going well. Several
+  commanders on one side each attack later and with smaller probes, so two
+  enemies are a hard fight and not a wall.
+- **Prizes:** normal and hard commanders build salvage corvettes and seize
+  frigates and capital ships that come near their mothership; the hard one
+  also takes them in front of its own attack.
 - **Difficulty** (scenario option `difficulty`, 0 to 2): thinks every 3, 2
-  or 1.2 seconds, mines at 85%, 100% or 125%, first attack at about 5.5, 4
-  or 2.7 minutes.
+  or 1.2 seconds, mines at 85%, 100% or 125%, first raid at about 4.3, 2 or
+  1.4 minutes, first probe at about 5.5, 4 or 2.7 minutes.
 
 Its saved state is the plain record `team.data["fleet_ai"]`.
 
@@ -237,6 +245,8 @@ godot --headless --path . -- --sd2-test=fleet_economy     # or fleet_support, fl
 godot --headless --path . -- --sd2-tool=fleet_soak --minutes=20 --map=crossing --difficulty=1 [--enemies=2] [--idle-player] [--race=ephyri]
 # every warship against every other at equal value, then a league table
 godot --headless --path . -- --sd2-tool=fleet_balance [--budget=2400] [--race=solborn] [--only=bomber,frigate]
+# the same mixed fleets, people against people
+godot --headless --path . -- --sd2-tool=fleet_balance --peoples
 # the core's single battle timer
 godot --headless --path . -- --sd2-tool=battle --a=bomber:8 --b=frigate:2
 ```

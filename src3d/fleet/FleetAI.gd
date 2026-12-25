@@ -71,6 +71,7 @@ var _rng := RandomNumberGenerator.new()
 var _wait_t := 0.0
 var _wait_beat := -1
 var _need_miner := false
+var _reserve_pop := 0
 
 
 func setup(p_team: SD2Team, p_world: SD2World, p_fleet: SD2FleetModule) -> void:
@@ -133,6 +134,7 @@ func step(dt: float) -> void:
 	if _beat % 3 == 0:
 		_tend(home)
 		_harass(home)
+		_prizes(home)
 	if _beat % 8 == 0:
 		_trim(home)
 
@@ -261,16 +263,36 @@ func _economy(home: SD2Unit) -> void:
 		want_labs = 2
 	if labs < want_labs:
 		home.queue_build("research_vessel")
+	# fleet capacity kept free for the working ships still to come
+	_reserve_pop = 3 * maxi(0, 2 - labs) + 2 * maxi(0, want - have)
 	# a refinery beside rock that is a long haul from home
-	if team.research.has("mobile_refining") and _minutes() > 4.0:
+	if team.research.has("mobile_refining") and _minutes() > 3.0:
 		var refs := fleet.owned_and_queued(team, "refinery")
-		if refs < (1 if _minutes() < 12.0 else 2) and _far_field(home) != Vector3.INF and team.ru > 700.0:
+		var poor := _home_ore() < 2500.0
+		if refs < (2 if poor or _minutes() > 12.0 else 1) and _far_field(home) != Vector3.INF and (team.ru > 700.0 or poor):
 			home.queue_build("refinery")
 	for u: SD2Unit in world.units_of(team.id):
 		if u.def_id == "refinery" and u.alive and u.orders.is_empty():
 			_park_refinery(u, home)
 		elif u.has_ability("harvest") and u.orders.is_empty() and u.alive:
 			u.give_order({"type": "harvest"})
+
+
+## Rock left within an easy haul of our drop-offs.
+func _home_ore() -> float:
+	var drops: Array = []
+	for u: SD2Unit in world.units_of(team.id):
+		if u.alive and u.has_ability("dropoff"):
+			drops.append(u.pos)
+	var total := 0.0
+	for r: SD2Resource in world.resources:
+		if not is_instance_valid(r) or r.kind == "nebula" or r.amount <= 0.0:
+			continue
+		for p: Vector3 in drops:
+			if p.distance_to(r.position) < 1000.0:
+				total += r.amount
+				break
+	return total
 
 
 func _queued(b: SD2Unit, id: String) -> int:
@@ -319,7 +341,7 @@ func _far_field(home: SD2Unit) -> Vector3:
 		if score > best_score:
 			best_score = score
 			best = r.position
-	return best if best_score > 4000.0 else Vector3.INF
+	return best if best_score > 1800.0 else Vector3.INF
 
 
 func _park_refinery(u: SD2Unit, home: SD2Unit) -> void:
@@ -362,6 +384,11 @@ func _research() -> void:
 
 
 func _next_tech() -> String:
+	# the rock at home is running out: refineries first
+	if not team.research.has("mobile_refining") and world.time > 150.0 and _home_ore() < 5000.0:
+		var urgent := _reachable("mobile_refining", 0)
+		if urgent != "":
+			return urgent
 	for id: String in _plan:
 		var pick := _reachable(id, 0)
 		if pick != "":
@@ -420,6 +447,10 @@ func _support(b: SD2Unit, army: Array) -> bool:
 		var want := clampi(army.size() / 9, 0, 3)
 		if fleet.owned_and_queued(team, "repair_corvette") < want and b.queue_build("repair_corvette") == "":
 			return true
+	# prize crews: normal and hard commanders steal ships
+	if builds.has("salvager") and team.research.has("salvage") and difficulty >= 1 and _minutes() > 5.0 and army.size() >= 10:
+		if fleet.owned_and_queued(team, "salvager") < 1 + difficulty and b.queue_build("salvager") == "":
+			return true
 	if team.research.has("platforms") and team.ru > 900.0 and _minutes() > 6.0:
 		if fleet.owned_and_queued(team, "gun_platform") < int(PLATFORMS[difficulty]) and b.queue_build("gun_platform") == "":
 			return true
@@ -454,6 +485,18 @@ func _pick_warship(b: SD2Unit, army: Array, army_worth: float) -> String:
 			if mine.has(qd["class"]) and WARSHIP_ROLES.has(str(qd.get("role", ""))):
 				mine[qd["class"]] = float(mine[qd["class"]]) + SD2FleetCatalog.value(qd)
 	var mix: Dictionary = MIX[temper]
+	# fleet capacity each class may fill, so that a rich side with only
+	# small hulls to build does not use the whole cap on them
+	var pop_of := {"fighter": 0, "corvette": 0, "frigate": 0, "capital": 0}
+	for u: SD2Unit in army:
+		if pop_of.has(u.klass):
+			pop_of[u.klass] = int(pop_of[u.klass]) + int(u.def.get("pop", 1))
+	for bb2: SD2Unit in _builders():
+		for item2: Dictionary in bb2.build_queue:
+			var qd2 := SD2FleetCatalog.team_def(team, str(item2["id"]))
+			if pop_of.has(qd2["class"]) and WARSHIP_ROLES.has(str(qd2.get("role", ""))):
+				pop_of[qd2["class"]] = int(pop_of[qd2["class"]]) + int(qd2.get("pop", 1))
+	var war_pop := float(team.pop_cap - 26)
 	var st := memory()
 	var danger := st.has("alarm") or army_worth < 250.0 + 50.0 * _minutes()
 	var rich := team.ru > 1300.0
@@ -473,10 +516,12 @@ func _pick_warship(b: SD2Unit, army: Array, army_worth: float) -> String:
 		var why := Game.build_refusal(team, id, b)
 		if why != "" and why != "Not enough Exotics":
 			continue
-		if pop + int(d["pop"]) > team.pop_cap:
+		if pop + int(d["pop"]) > team.pop_cap - _reserve_pop:
 			continue
 		var klass: String = d["class"]
 		var share: float = float(mix.get(klass, 0.2))
+		if not siege and float(int(pop_of.get(klass, 0)) + int(d["pop"])) > war_pop * share * 1.4:
+			continue
 		var have: float = float(mine.get(klass, 0.0))
 		if have >= share * goal * 1.3 and not rich and not danger and not siege:
 			continue
@@ -645,6 +690,14 @@ func _war(home: SD2Unit, every: float) -> void:
 				_end_wave(st)
 
 
+func _allied_commanders() -> int:
+	var n := 0
+	for t: SD2Team in world.teams:
+		if t.is_ai and not t.defeated and t.ally_group == team.ally_group:
+			n += 1
+	return maxi(1, n)
+
+
 func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	if home == null or st.has("alarm"):
 		return
@@ -657,7 +710,10 @@ func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	var mine := worth_of(ready)
 	var wave: int = st["wave"]
 	var since: float = world.time - float(st["last"])
-	var first: float = FIRST_ATTACK[difficulty]
+	# several commanders on one side each hold back, so that together
+	# they are a hard fight and not a wall
+	var allies := _allied_commanders()
+	var first: float = float(FIRST_ATTACK[difficulty]) * (1.0 + 0.3 * float(allies - 1))
 	var need: float = (500.0 + 420.0 * wave) * float([0.8, 1.0, 1.15][difficulty])
 	var foe := worth_of(_enemy_army())
 	var go := false
@@ -676,7 +732,7 @@ func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	# the first waves leave a few ships to mind the miners
 	# and the early ones are probes, not the whole fleet
 	var send: Array = []
-	var budget: float = need * float([1.6, 2.2, 3.2][difficulty]) if wave < 3 else INF
+	var budget: float = need * float([1.6, 2.2, 3.2][difficulty]) / float(allies) if wave < 2 + allies else INF
 	var sent := 0.0
 	for i in ready.size():
 		if (wave >= 3 or i % 4 != 3) and sent < budget:
@@ -734,9 +790,14 @@ func _press(home: SD2Unit, st: Dictionary) -> void:
 	if not idle.is_empty():
 		var at := target.pos + (c - target.pos).normalized() * minf(220.0, target.radius + 120.0)
 		SD2Orders.attack_move(idle, at)
-	# ships built since the wave left follow it while the fight is not
+	# an early wave is a probe: it hits, stays a while and goes home
+	var probe: bool = int(st["wave"]) < 2 + _allied_commanders()
+	if probe and float(st["t"]) > 75.0 and home != null:
+		_recall(home, "retreat")
+		return
+	# ships built since a real wave left follow it while the fight is not
 	# lost; once nothing is left in front of us, everything goes
-	if float(st["t"]) > 35.0 and home != null and not st.has("alarm") and local < mine * 1.6:
+	if not probe and float(st["t"]) > 35.0 and home != null and not st.has("alarm") and local < mine * 1.6:
 		var more: Array = []
 		for u: SD2Unit in _army():
 			if str(u.extra.get("ai", "")) == "" and not u.extra.has("docked") and u.hp > u.max_hp * 0.5:
@@ -807,6 +868,45 @@ func _tend(home: SD2Unit) -> void:
 			hurt.append(u)
 	if not hurt.is_empty():
 		fleet.order_dock(hurt)
+
+
+## Idle salvage corvettes go for the best hull they can take: one that has
+## come to us, or (hard) one in front of our attack.
+func _prizes(home: SD2Unit) -> void:
+	if home == null:
+		return
+	var crews: Array = []
+	for u: SD2Unit in world.units_of(team.id):
+		if u.alive and u.has_ability("salvage") and u.orders.is_empty() and not u.extra.has("latched"):
+			crews.append(u)
+	if crews.is_empty():
+		return
+	var spots: Array = [home.pos]
+	var wave := _wave_units()
+	if difficulty >= 2 and memory()["phase"] == "attack" and not wave.is_empty():
+		spots.append(_centroid(wave))
+	var best: SD2Unit = null
+	var best_score := 0.0
+	for e: SD2Unit in world.enemies_of(team.id):
+		if not e.alive or e.untargetable or e.extra.has("towed") or e.klass == "mothership":
+			continue
+		var need := SD2FleetSupport.salvage_need(e)
+		if need <= 0 or need > crews.size():
+			continue
+		var near := false
+		for p: Vector3 in spots:
+			if e.pos.distance_to(p) < 1300.0:
+				near = true
+				break
+		if not near:
+			continue
+		var score := SD2FleetCatalog.value(e.def) / float(need)
+		if score > best_score:
+			best_score = score
+			best = e
+	if best != null:
+		crews.resize(SD2FleetSupport.salvage_need(best))
+		fleet.order_salvage(crews, best)
 
 
 ## At the fleet cap with RU to spare: scrap the cheapest ships of the class

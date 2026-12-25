@@ -120,6 +120,7 @@ func _on_world_ready(w: SD2World) -> void:
 	for t: SD2Team in w.teams:
 		for id: String in SD2FleetCatalog.SHIPS.keys():
 			SD2FleetCatalog.team_def(t, id)
+		SD2FleetTech.tree(t.race)
 	economy.on_world_ready(w)
 	if support != null:
 		support.on_world_ready(w)
@@ -344,8 +345,8 @@ func _on_unit_damaged(u: SD2Unit, amount: float, _attacker: Variant) -> void:
 	if left > 0.0 and sh > 0.0:
 		var deflect: float = u.def.get("deflect", 0.0)
 		# a deflector turns aside what it could have soaked, never a
-		# blow far bigger than the shield itself
-		if deflect > 0.0 and not raw_hit and left <= float(u.def.get("shield", 0.0)) and randf() < deflect:
+		# blow more than twice the size of the shield
+		if deflect > 0.0 and not raw_hit and left <= 2.0 * float(u.def.get("shield", 0.0)) and randf() < deflect:
 			back += left
 			left = 0.0
 			shot_deflected.emit(u)
