@@ -131,3 +131,29 @@ out, so nothing is offered that does nothing.
   `ui_intro_title`; the campaign and the tutorial introduce themselves).
 - End screen: figures on the left, the objectives and how they ended on the
   right.
+
+## Notes in the objectives list
+
+A row that carries a `warn` key (true or false) is a standing note from the
+mode, such as the Endless Drift's hunt and cargo holds, not a goal. It is
+drawn with an info or warning mark, never as a "Bonus", is not counted as an
+open objective, and is left off the end screen. `SD2Objectives.look(row)`
+gives the icon, colours and text for one row; the corner list, the pause menu
+and the end screen all use it.
+
+## Portraits
+
+`SD2UI.draw_portrait(canvas_item, texture, box)` draws a ship's picture by
+its used part (`SD2UI.used_rect`, found once per picture), so every ship
+fills its tile whatever margin it was rendered with.
+
+## Skirmish setup
+
+The page describes each difficulty (`SD2MainMenu.DIFFICULTY_NOTES`, wording
+agreed with the fleet module) and offers a Technology picker that passes the
+fleet module's `fleet_tech` option (0 to 4).
+
+## Window shapes
+
+Laid out for 1920x1080 with the project's `canvas_items` stretch. Checked
+in screenshots at 16:9, 4:3 (1440x1080) and ultrawide (2560x1080).

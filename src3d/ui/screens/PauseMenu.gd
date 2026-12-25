@@ -99,13 +99,11 @@ func _show_side(mode: String) -> void:
 				_side.add_child(SD2UI.para("No objectives: destroy the enemy Mothership.", SD2UI.SIZE_BODY, SD2UI.MUTE))
 			for o in list:
 				var r := SD2UI.hbox(8)
-				var done := bool(o.get("done", false))
-				var failed := bool(o.get("failed", false))
-				var optional := bool(o.get("optional", false))
-				var ic := SD2IconRect.new("check" if done else ("cancel" if failed else "diamond"), 16, SD2UI.GREEN if done else (SD2UI.RED if failed else (SD2UI.MUTE if optional else SD2UI.AMBER)))
+				var how := SD2Objectives.look(o)
+				var ic := SD2IconRect.new(str(how["icon"]), 16, how["color"])
 				ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 				r.add_child(ic)
-				r.add_child(SD2UI.para(("Bonus: " if optional else "") + str(o.get("text", "")), SD2UI.SIZE_BODY, SD2UI.MUTE if done or failed else SD2UI.INK))
+				r.add_child(SD2UI.para(str(how["text"]), SD2UI.SIZE_BODY, how["ink"]))
 				_side.add_child(r)
 			# how the mission stands so far
 			var st := bridge.stats()
