@@ -662,6 +662,280 @@ def sensor_array(s):
     s.meta["role"] = "structure"
 
 
+# ------------------------------------------------------------------ specialist hulls
+def _frigate_body(s, bell_r=10, bell_h=20, arms=5, pods=True):
+    """The frigate's shared body: ribbed mantle, head bell, tail fins, arms and jets."""
+    mantle(s, [(-36, 5, 5), (-26, 12, 11), (-8, 15, 13), (10, 13, 12), (24, 10, 9), (30, 6, 6)], segs=16)
+    if bell_r > 0:
+        bell(s, 20, bell_r, bell_h, core=0.42, tiers=2)
+    ribs(s, (-26, -14, -2, 10), (12.4, 14.6, 15, 13.4), (11.4, 13, 13, 12.2), thick=0.05)
+    if pods:
+        for sx in (1, -1):
+            s.ellipsoid((4.0, 11, 4.0), at=(sx * 9.5, -10, 0), segs=10, rings=8, mat="hull")
+            s.ellipsoid((2.2, 6, 2.2), at=(sx * 11.5, -10, 0), segs=8, rings=6, mat="glow")
+    fin(s, [(-30, 5), (-8, 6.4), (-16, 16), (-30, 13)], 0.8, plane="yz")
+    fin(s, [(-30, -5), (-8, -6.4), (-16, -13), (-28, -11)], 0.8, plane="yz")
+    if arms:
+        tentacles(s, -34, 3.5, arms, 40.0, 1.3, spread=0.6, wave=0.04)
+    siphon(s, 0, -39, 0, 3.0)
+    siphon(s, 8.5, -24, 0, 2.2, sym=True)
+    s.meta["role"] = "frigate"
+
+
+def cluster(s, x, y, z, r, up=(0, 0, 1), sym=False, n=5):
+    """Polyp cluster: a mound of small stinging organs, for flak."""
+    def one(x):
+        ux = up[0] if x >= 0 else -up[0]
+        s.ellipsoid((r * 1.3, r * 1.3, r * 1.3), at=(x, y, z), segs=8, rings=5, mat="trim")
+        for i in range(n):
+            a = TAU * i / n
+            if abs(up[2]) > 0.5:
+                o = (math.cos(a) * r * 0.9, math.sin(a) * r * 0.9, up[2] * r * 0.8)
+            else:
+                o = (ux * r * 0.8, math.cos(a) * r * 0.9, math.sin(a) * r * 0.9)
+            s.ellipsoid((r * 0.42, r * 0.42, r * 0.42), at=(x + o[0], y + o[1], z + o[2]), segs=6, rings=4, mat="glow")
+        s.ellipsoid((r * 0.5, r * 0.5, r * 0.5), at=(x + ux * r * 1.1, y, z + up[2] * r * 1.1), segs=6, rings=4, mat="glow")
+        s.hp("turret", (x + ux * r, y, z + up[2] * r), (ux, up[1], up[2]), r)
+    one(x)
+    if sym:
+        one(-x)
+
+
+def flak_frigate(s):
+    """Flak frigate: a sea cucumber studded with stinging polyp clusters and a crown of short arms."""
+    _frigate_body(s, bell_r=8, bell_h=12, arms=0)
+    cluster(s, 0, 12, 7.0, 2.8)
+    cluster(s, 0, -6, 7.6, 3.2)
+    cluster(s, 0, -22, 6.6, 2.8)
+    cluster(s, 0, 4, -7.4, 3.0, up=(0, 0, -1))
+    cluster(s, 7.6, 14, 0, 2.6, up=(1, 0, 0), sym=True)
+    tentacles(s, -34, 4.0, 9, 18.0, 0.9, spread=0.9, wave=0.06)
+    tentacles(s, 20.5, 7.5, 12, 9.0, 0.4, spread=0.5, wave=0.05, tips=True)
+
+
+def lance_frigate(s):
+    """Lance frigate: a narwhal. One long horn of grown crystal carries the beam."""
+    _frigate_body(s, bell_r=9, bell_h=14, arms=4)
+    s.path_tube([(0, 24, 0), (0, 40, 0), (0, 56, 0), (0, 74, 0)], 5.6, 0.7, segs=8, mat="trim", flex=(0, 0))
+    for i, y in enumerate((36, 45, 54, 63)):
+        rr = 6.4 - i * 1.25
+        s.torus(rr, 0.9, at=(0, y, 0), segs=12, rsegs=5, mat="glow")
+    s.ellipsoid((1.4, 2.8, 1.4), at=(0, 74, 0), segs=6, rings=5, mat="glow")
+    s.hp("beam", (0, 76, 0), (0, 1, 0), 3.0)
+    fin(s, [(3.0, 24), (13, 6), (16, -8), (9, -2), (3.0, 4)], 0.6, sym=True)
+    orb(s, 0, -16, 6.8, 1.6)
+
+
+def support_frigate(s):
+    """Support frigate: the nurse. Open cups along her flanks cradle strike craft; two long arms mend hulls."""
+    _frigate_body(s, bell_r=10, bell_h=16, arms=3, pods=False)
+    for sx in (1, -1):
+        for y in (-12, 6):
+            s.path_tube([(sx * 6, y, 0), (sx * 12, y, 1.0), (sx * 17, y, 3.0)], 1.6, 1.0, segs=6, mat="trim", flex=(0, 0))
+            bell(s, 0, 6.0, 3.2, at=(sx * 18, y, 3.0), core=0.0, segs=12, rot=(-90, 0, 0))
+            s.ellipsoid((2.0, 2.0, 0.8), at=(sx * 18, y, 2.2), segs=8, rings=4, mat="glow")
+            s.hp("dock", (sx * 18, y, 4.0), (0, 0, 1), 4)
+        arm = [(sx * 5, 20, -3), (sx * 13, 30, -6), (sx * 15, 46, -5), (sx * 9, 58, -3)]
+        s.path_tube(arm, 1.8, 0.5, segs=6, mat="hull", flex=(0, 0.15))
+        s.ellipsoid((1.5, 1.5, 1.5), at=arm[-1], segs=6, rings=4, mat="glow")
+        s.hp("repair", arm[-1], (0, 1, 0), 1.5)
+    orb(s, 0, -4, 7.2, 1.6)
+
+
+def drone_frigate(s):
+    """Drone frigate: the polyp. Six buds ripen on stalks round the body and break away as drones."""
+    _frigate_body(s, bell_r=10, bell_h=18, arms=5, pods=False)
+    for i in range(6):
+        a = TAU * i / 6 + TAU / 12
+        c, sn = math.cos(a), math.sin(a)
+        y = -14 + (i % 2) * 14
+        root = (c * 6.5, y, sn * 6.0)
+        tip = (c * 17, y + 4, sn * 16)
+        s.path_tube([root, (c * 12, y + 1, sn * 11.5), tip], 1.5, 0.8, segs=6, mat="trim", flex=(0, 0))
+        s.ellipsoid((3.4, 4.4, 3.4), at=tip, segs=10, rings=7, mat="bell")
+        s.ellipsoid((1.7, 2.4, 1.7), at=tip, segs=8, rings=5, mat="glow")
+        s.torus(3.3, 0.3, at=tip, segs=10, rsegs=4, mat="accent")
+        s.hp("bay", tip, (c, 0, sn), 3)
+    orb(s, 7.0, 14, 0, 1.4, sym=True, up=(1, 0, 0))
+
+
+def gunship(s):
+    """Gunship corvette: a cuttlefish with three eyes on stalks that track in every direction."""
+    mantle(s, [(-10, 3.0, 3.0), (-4, 6.4, 5.0), (4, 5.8, 4.4), (10, 3.2, 2.6), (13, 0.8, 0.8)], segs=14)
+    ribs(s, (-6, 0, 6), (6.2, 6.4, 5.2), (4.8, 5.0, 4.0), thick=0.06)
+    fin(s, [(3.0, 8), (8.5, 0), (8.5, -7), (3.0, -5)], 0.35, sym=True)
+    for (x, y, z, up) in ((6.5, 2, 3.5, (0, 0, 1)), (-6.5, 2, 3.5, (0, 0, 1)), (0, -4, 6.0, (0, 0, 1))):
+        s.path_tube([(x * 0.4, y, 1.5), (x * 0.8, y, z * 0.7), (x, y, z)], 0.8, 0.5, segs=6, mat="trim", flex=(0, 0))
+        s.ellipsoid((1.4, 1.4, 1.4), at=(x, y, z + 0.6), segs=8, rings=6, mat="glow")
+        s.torus(1.3, 0.35, at=(x, y, z + 0.6), axis="z", segs=10, rsegs=5, mat="trim")
+        s.hp("turret", (x, y, z + 0.8), up, 1.3)
+    orb(s, 0, 1.0, -2.6, 1.0, up=(0, 0, -1))
+    tentacles(s, -10.5, 1.6, 6, 10.0, 0.5, spread=0.7, wave=0.05)
+    siphon(s, 0, -11.5, 0, 1.3)
+    siphon(s, 2.8, -9.0, 0, 0.9, sym=True)
+    s.meta["role"] = "corvette"
+
+
+def _spore(s, at, r, spikes=6):
+    x, y, z = at
+    s.ellipsoid((r, r, r), at=at, segs=8, rings=6, mat="bell")
+    s.ellipsoid((r * 0.55, r * 0.55, r * 0.55), at=at, segs=6, rings=4, mat="glow")
+    for i in range(spikes):
+        a = TAU * i / spikes
+        el = 0.5 if i % 2 else -0.5
+        d = (math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))
+        s.tube((x + d[0] * r * 0.85, y + d[1] * r * 0.85, z + d[2] * r * 0.85),
+               (x + d[0] * r * 1.8, y + d[1] * r * 1.8, z + d[2] * r * 1.8), r * 0.12, r2=r * 0.03, segs=4, mat="accent")
+
+
+def minelayer(s):
+    """Minelayer corvette: a brooding squid trailing two strings of ripe spores."""
+    mantle(s, [(-10, 4.0, 3.6), (-4, 6.6, 5.4), (4, 5.4, 4.6), (11, 2.8, 2.4), (15, 0.4, 0.4)], segs=14)
+    fin(s, [(0.8, 13.5), (6.0, 6.5), (5.0, 3.0), (0.8, 5.0)], 0.4, sym=True)
+    ribs(s, (-6, 0, 6), (6.4, 6.0, 4.8), (5.2, 5.2, 4.2), thick=0.06)
+    bell(s, -2, 2.0, 2.4, at=(0, 0, 2.4), core=0.45, segs=10, rot=(60, 0, 0))
+    for sx in (1, -1):
+        pts = [(sx * 2.4, -9, 0), (sx * 3.6, -14, 0), (sx * 3.2, -20, 0), (sx * 3.8, -26, 0)]
+        s.path_tube(pts, 0.5, 0.2, segs=5, mat="special", flex=(0.0, 0.6))
+        for k, y in enumerate((-13, -18.5, -24)):
+            _spore(s, (sx * 3.5, y, 0), 1.5 - k * 0.12, spikes=6)
+    s.hp("mine", (0, -26, 0), (0, -1, 0), 1.5)
+    orb(s, 2.9, 3.0, 0, 0.8, sym=True, up=(1, 0, 0))
+    tentacles(s, -10.5, 1.4, 4, 9.0, 0.45, spread=0.4, wave=0.05)
+    siphon(s, 0, -11.5, 0, 1.3)
+    s.meta["role"] = "corvette"
+
+
+def missile_destroyer(s):
+    """Missile destroyer: a sea slug whose back is rowed with spore pods that burst toward the enemy."""
+    mantle(s, [(-70, 6, 7), (-50, 18, 16), (-10, 24, 18), (30, 18, 15), (60, 9, 9), (78, 2, 2)], segs=16)
+    bell(s, 46, 9, 22, core=0.4, tiers=2)
+    ribs(s, (-50, -30, -10, 10, 30), (18.4, 22.4, 24.4, 22, 18.4), (16.4, 18, 18.4, 17.4, 15.4), thick=0.04)
+    for i, y in enumerate((34, 20, 6, -8, -22, -36)):
+        w = 7.5 - abs(i - 2.5) * 0.7
+        for sx in (1, -1):
+            root = (sx * w, y, 7.0)
+            tip = (sx * (w + 7), y - 3, 17.0)
+            s.path_tube([root, (sx * (w + 3), y - 1, 12), tip], 1.3, 0.7, segs=6, mat="trim", flex=(0, 0.2))
+            s.ellipsoid((2.6, 3.4, 2.6), at=tip, segs=8, rings=6, mat="glow")
+            s.torus(2.5, 0.4, at=tip, segs=10, rsegs=4, mat="accent")
+        s.hp("torpedo", (w + 7, y - 3, 18), (0, 0, 1), 2.5, sym=True)
+    w = s.plate([(10, 26), (30, -6), (34, -34), (20, -26), (10, -30)], 1.4, mat="hull", edge=0.15, smooth=70)
+    s.sym(w)
+    fin(s, [(20, 4), (30, -8), (33, -32), (24, -24)], 1.6, mat="accent", sym=True)
+    orb(s, 11.5, 10, -2, 2.2, sym=True, up=(1, 0, 0))
+    orb(s, 0, -20, -9, 2.4, up=(0, 0, -1))
+    tentacles(s, -66, 4, 6, 50.0, 1.5, spread=0.5, wave=0.035)
+    siphon(s, 0, -74, 0, 4.4)
+    siphon(s, 9, -56, 0, 3.0, sym=True)
+    s.hp("bay", (0, -20, -10), (0, 0, -1), 6)
+    s.meta["role"] = "capital"
+
+
+def mine(s):
+    """Spore mine: a glassy spore with a burning heart."""
+    _spore(s, (0, 0, 0), 1.2, spikes=10)
+    s.meta["role"] = "structure"
+
+
+def drone(s):
+    """Budling: a drone bud with one eye and two stingers."""
+    s.ellipsoid((1.1, 1.6, 1.1), at=(0, 0.6, 0), segs=10, rings=7, mat="bell")
+    s.ellipsoid((0.55, 0.9, 0.55), at=(0, 0.6, 0), segs=6, rings=5, mat="glow")
+    s.torus(1.05, 0.12, at=(0, 0.2, 0), segs=10, rsegs=4, mat="accent")
+    mantle(s, [(-2.2, 0.3, 0.3), (-1.0, 1.1, 1.0), (0.2, 1.3, 1.2)], segs=8)
+    tentacles(s, -2.0, 0.3, 2, 3.2, 0.16, wave=0.08, rz=0.0)
+    s.hp("gun", (0, 2.3, 0), (0, 1, 0), 0.3)
+    siphon(s, 0, -2.4, 0, 0.4)
+    s.meta["role"] = "strike"
+
+
+def mote(s):
+    """Attack mote: a dart of light with a single trailing thread."""
+    mantle(s, [(-2.6, 0.3, 0.3), (-1.2, 1.2, 0.9), (0.6, 1.4, 1.0), (2.4, 0.7, 0.5), (3.4, 0.1, 0.1)], segs=8)
+    s.ellipsoid((0.5, 1.5, 0.45), at=(0, 0.6, 0.35), segs=6, rings=5, mat="glow")
+    fin(s, [(0.5, 1.6), (2.6, -1.0), (2.2, -2.2), (0.5, -1.0)], 0.1, sym=True)
+    fin(s, [(-2.2, 0.3), (-0.2, 0.5), (-1.6, 1.8)], 0.1, plane="yz")
+    tentacles(s, -2.4, 0.01, 1, 5.0, 0.2, wave=0.07, rz=0.0)
+    s.hp("gun", (0, 3.5, 0), (0, 1, 0), 0.3)
+    siphon(s, 0, -2.8, 0, 0.42)
+    s.meta["role"] = "strike"
+
+
+def _utility_tail(s):
+    """Drive body shared by the field generators."""
+    mantle(s, [(-76, 8, 8), (-54, 24, 22), (-30, 26, 24), (-12, 14, 13)], segs=16)
+    ribs(s, (-54, -42, -30), (24.4, 27, 26.4), (22.4, 25, 24.4), thick=0.04)
+    s.sym(s.ellipsoid((5, 13, 5), at=(13, -44, 0), segs=10, rings=8, mat="glow"))
+    tentacles(s, -72, 3.0, 5, 34, 1.3, wave=0.04)
+    siphon(s, 0, -80, 0, 5.0)
+    siphon(s, 10, -64, 0, 3.2, sym=True)
+    s.meta["role"] = "support"
+
+
+def cloak_generator(s):
+    """Cloak generator: the veil. A huge thin bell that drapes a fleet in shadow."""
+    _utility_tail(s)
+    bell(s, -6, 40, 62, core=0.22, tiers=3, segs=20)
+    s.torus(40, 2.4, at=(0, -6, 0), segs=28, rsegs=6, mat="accent", squash=0.5)
+    tentacles(s, -6, 39, 16, 46, 1.0, spread=0.12, wave=0.05, tips=True)
+    tentacles(s, -6, 22, 8, 30, 1.6, spread=0.3, wave=0.04, tips=False, mat="accent")
+    s.hp("special", (0, 20, 0), (0, 1, 0), 30)
+
+
+def gravwell_generator(s):
+    """Gravity well generator: the undertow. A whirl of arms winding round a heavy pearl."""
+    _utility_tail(s)
+    s.path_tube([(0, -14, 0), (0, 10, 0), (0, 30, 0)], 7.0, 4.0, segs=8, mat="trim", flex=(0, 0))
+    s.ellipsoid((13, 13, 13), at=(0, 34, 0), segs=14, rings=10, mat="glow")
+    s.torus(16, 2.0, at=(0, 34, 0), segs=20, rsegs=6, mat="trim")
+    for i in range(5):
+        a0 = TAU * i / 5
+        pts = []
+        for k in range(8):
+            t = k / 7
+            a = a0 + t * 2.4
+            r = 14 + 30 * t
+            pts.append((math.cos(a) * r, 34 - 8 * t * t, math.sin(a) * r))
+        s.path_tube(pts, 4.2, 0.8, segs=7, mat="hull", flex=(0, 0.25), squash=0.6)
+        s.ellipsoid((2.6, 2.6, 2.6), at=pts[-1], segs=6, rings=4, mat="glow")
+        s.ellipsoid((2.0, 2.0, 2.0), at=pts[4], segs=6, rings=4, mat="accent")
+    s.hp("special", (0, 34, 0), (0, 1, 0), 40)
+
+
+def lance_platform(s):
+    """Lance platform: a coral spire. One tall horn on an anchored bell."""
+    s.ellipsoid((11, 11, 9), segs=14, rings=10, mat="hull")
+    s.torus(11.2, 1.1, axis="z", segs=20, rsegs=5, mat="accent")
+    for i in range(6):
+        a = TAU * i / 6
+        s.ellipsoid((2.2, 2.2, 2.2), at=(math.cos(a) * 10.6, math.sin(a) * 10.6, 0), segs=8, rings=6, mat="glow")
+        s.tube((math.cos(a) * 9, math.sin(a) * 9, -3), (math.cos(a) * 16, math.sin(a) * 16, -14), 0.9, r2=0.1, segs=5, mat="trim")
+    s.path_tube([(0, 0, 6), (0, 16, 9), (0, 34, 9), (0, 54, 9)], 3.6, 0.4, segs=8, mat="trim", flex=(0, 0))
+    for i, y in enumerate((20, 30, 40)):
+        s.torus(3.8 - i * 0.8, 0.5, at=(0, y, 9), segs=12, rsegs=5, mat="glow")
+    s.ellipsoid((0.9, 2.0, 0.9), at=(0, 54, 9), segs=6, rings=5, mat="glow")
+    s.hp("beam", (0, 56, 9), (0, 1, 0), 2.4)
+    s.hp("turret", (0, 0, 9), (0, 0, 1), 10)
+    s.meta["role"] = "structure"
+
+
+def proximity_sensor(s):
+    """Proximity sensor: a float with long feeling whiskers."""
+    s.ellipsoid((1.1, 1.4, 1.1), segs=10, rings=8, mat="bell")
+    s.ellipsoid((0.55, 0.7, 0.55), segs=8, rings=6, mat="glow")
+    s.torus(1.1, 0.1, segs=12, rsegs=4, mat="accent")
+    for i in range(5):
+        a = TAU * i / 5
+        c, sn = math.cos(a), math.sin(a)
+        s.path_tube([(c * 0.9, 0.2, sn * 0.9), (c * 2.8, 1.6, sn * 2.8), (c * 4.8, 1.0, sn * 4.8)], 0.14, 0.04,
+                    segs=4, mat="trim", flex=(0, 0.4))
+        s.ellipsoid((0.2, 0.2, 0.2), at=(c * 4.8, 1.0, sn * 4.8), segs=5, rings=3, mat="glow")
+    s.hp("engine", (0, -1.4, 0), (0, -1, 0), 0.35)
+    s.cyl(0.35, 0.1, at=(0, -1.35, 0), segs=8, mat="engine")
+    s.meta["role"] = "support"
+
+
 SHIPS = {
     "scout": scout, "interceptor": interceptor, "bomber": bomber, "corvette": corvette, "frigate": frigate,
     "destroyer": destroyer, "cruiser": cruiser, "battlecruiser": battlecruiser, "battleship": battleship,
@@ -669,4 +943,9 @@ SHIPS = {
     "refinery": refinery, "research": research, "repair": repair, "salvager": salvager, "freighter": freighter,
     "constructor": constructor, "probe": probe, "dropship": dropship, "turret_platform": turret_platform,
     "sensor_array": sensor_array,
+    "flak_frigate": flak_frigate, "lance_frigate": lance_frigate, "support_frigate": support_frigate,
+    "drone_frigate": drone_frigate, "gunship": gunship, "minelayer": minelayer,
+    "missile_destroyer": missile_destroyer, "mine": mine, "drone": drone, "mote": mote,
+    "cloak_generator": cloak_generator, "gravwell_generator": gravwell_generator,
+    "lance_platform": lance_platform, "proximity_sensor": proximity_sensor,
 }

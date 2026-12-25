@@ -1,7 +1,8 @@
 ## Renders a portrait of every ship for the interface (build buttons, selection cards).
 ## Needs a real renderer (software Vulkan works):
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver vulkan \
-##       -- --sd2-tool=fx_icons [--only=faction/class,...] [--size=256]
+##       -- --sd2-tool=fx_icons [--only=faction/class,...] [--size=256] [--out=dir]
+## --only also takes a bare faction or a bare class name. --out writes somewhere else (for review sheets).
 ## Writes assets3d/icons/<faction>/<class>.png with a transparent background.
 ## Read them back with SD2ShipModel.icon(faction, class).
 extends Node
@@ -10,6 +11,7 @@ const RENDER := 768
 
 var only: PackedStringArray = []
 var out_size := 256
+var out_dir := "res://assets3d/icons"
 var vp: SubViewport
 var cam: Camera3D
 var holder: Node3D
@@ -19,6 +21,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="): only = a.trim_prefix("--only=").split(",")
 		elif a.begins_with("--size="): out_size = int(a.trim_prefix("--size="))
+		elif a.begins_with("--out="): out_dir = a.trim_prefix("--out=")
 	vp = SubViewport.new()
 	vp.size = Vector2i(RENDER, RENDER)
 	vp.transparent_bg = true
@@ -63,7 +66,7 @@ func _run() -> void:
 		var mesh_f := SD2ShipModel.mesh_faction(faction)
 		for cls: String in SD2ShipModel.classes(mesh_f):
 			var key := "%s/%s" % [faction, cls]
-			if not only.is_empty() and not only.has(key) and not only.has(faction):
+			if not only.is_empty() and not only.has(key) and not only.has(faction) and not only.has(cls):
 				continue
 			await _portrait(faction, cls)
 			made += 1
@@ -100,6 +103,6 @@ func _portrait(faction: String, cls: String) -> void:
 	var img := vp.get_texture().get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	img.resize(out_size, out_size, Image.INTERPOLATE_LANCZOS)
-	var dir_path := "res://assets3d/icons/%s" % faction
+	var dir_path := "%s/%s" % [out_dir, faction]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
 	img.save_png(ProjectSettings.globalize_path("%s/%s.png" % [dir_path, cls]))
