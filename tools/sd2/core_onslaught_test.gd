@@ -8,7 +8,22 @@ func run() -> void:
 	var sc: SD2Onslaught = w.scenario
 	var pid := Game.player_team_id
 	check(w.enemies_of(pid).is_empty(), "no raiders at the start")
-	advance(w, SD2Onslaught.FIRST_WAVE + 1.0)
+	var rows: Array = []
+	var keep := func(list): rows.assign(list)
+	Bus.objectives_changed.connect(keep)
+	advance(w, 3.0)
+	var clock := ""
+	for r in rows:
+		if r.get("id", "") == "next":
+			clock = r["text"]
+	check(clock.begins_with("Wave 1 arrives in 0:4"), "the objectives count down to the first wave (%s)" % clock)
+	advance(w, SD2Onslaught.FIRST_WAVE - 2.0)
+	var seen := false
+	for r in rows:
+		if r.get("id", "") == "left":
+			seen = true
+	Bus.objectives_changed.disconnect(keep)
+	check(seen, "and say how many raiders are in the field once a wave is in")
 	var first := w.units_of(sc.raiders).size()
 	check(sc.wave == 1 and first > 0, "wave 1 arrived (%d ships)" % first)
 	var raider: SD2Unit = w.units_of(sc.raiders)[0]

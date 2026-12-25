@@ -143,7 +143,9 @@ When there is no `ui` module, core shows `SD2DebugHUD`. Once
   `attack(units, target, queued)`, `attack_move(units, pos, queued)`,
   `guard(units, ward, queued)`, `stop(units)`, `set_stance(units, s)`,
   `set_formation(units, kind)`, `custom(units, type, params, queued)`.
-  New order types:
+  Core registers one custom order itself, `patrol` (key T on the command
+  bar; `SD2Orders.install()`): fly between where the order was given and
+  the clicked point, fighting on the way. New order types:
 
   ```gdscript
   SD2Orders.register("harvest", {
