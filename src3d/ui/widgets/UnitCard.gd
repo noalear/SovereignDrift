@@ -84,10 +84,8 @@ func _draw() -> void:
 	if _tex != null and size.x >= 40.0:
 		# the ship's picture, with a line in its owner's colour under it
 		var pr := Rect2(1, 1, size.x - 2, size.y - 2 - bars)
-		var s := minf(pr.size.x / _tex.get_width(), pr.size.y / _tex.get_height()) * 1.2
-		var ts := Vector2(_tex.get_size()) * s
 		var v := lerpf(0.88, 1.0, _lit)
-		draw_texture_rect(_tex, Rect2(pr.position + (pr.size - ts) * 0.5, ts), false, Color(v, v, v) if _hp > 0.3 else Color(1.0, 0.7, 0.7))
+		SD2UI.draw_portrait(self, _tex, pr.grow(-2.0), Color(v, v, v) if _hp > 0.3 else Color(1.0, 0.7, 0.7), 0.96)
 		draw_rect(Rect2(2, size.y - bars - 3.0, size.x - 4, 1), Color(_rel, 0.6))
 	else:
 		SD2Icons.draw(self, _icon, Rect2(pad, pad * 0.6, size.x - pad * 2.0, size.y - pad * 1.2 - bars), _rel if _hp > 0.3 else _rel.lerp(SD2UI.RED, 0.5), SD2UI.WELL)

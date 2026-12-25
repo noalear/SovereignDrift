@@ -25,6 +25,9 @@ uniform float planet_clouds = 0.7;
 uniform float planet_ice = 1.0;
 // light the night side gives off by itself (lava, cities)
 uniform vec3 planet_night : source_color = vec3(0.0);
+// Turns the light on the planet toward the viewer (0 = true sun). A world seen from its night
+// side is a black hole in the sky; a little licence shows it three-quarters lit instead.
+uniform float planet_light_bias = 0.0;
 uniform vec3 planet_axis = vec3(0.2, 0.95, 0.1);
 uniform float ring_inner = 0.0;
 uniform float ring_outer = 0.0;
@@ -168,12 +171,14 @@ void sky() {
 			float gl = d.y + galaxy_drop + 0.16 * sin(az * 2.0 + 1.0) + 0.07 * sin(az * 5.0);
 			float band = exp(-gl * gl * 11.0);
 			float wide = exp(-gl * gl * 2.5);
-			float clouds = fbm3(d * 4.5 + 2.0);
-			float lanes = fbm3(d * 10.0 + 9.0);
+			// noise stretched along the band, so haze and dust run in streaks rather than blots
+			vec3 q = vec3(cos(az) * 2.2, sin(az) * 2.2, gl * 7.0);
+			float clouds = fbm3(q * 1.6 + 2.0);
+			float lanes = fbm3(q * 3.2 + 9.0);
 			float heart = max(0.0, dot(d, normalize(galaxy_core)));
 			heart *= heart;
-			float dark = smoothstep(0.42, 0.68, lanes) * band;
-			vec3 gcol = mix(vec3(0.16, 0.2, 0.36), vec3(0.5, 0.4, 0.3), heart);
+			float dark = smoothstep(0.45, 0.8, lanes) * band * 0.75;
+			vec3 gcol = mix(vec3(0.16, 0.2, 0.36), vec3(0.42, 0.38, 0.4), heart);
 			float dens = band * (0.25 + 1.1 * clouds * clouds) * (0.55 + 0.9 * heart) + wide * 0.08;
 			col += gcol * dens * (1.0 - 0.8 * dark) * 0.17 * galaxy_energy * (1.0 - clamp(lum * 1.6, 0.0, 0.75));
 			st += star_layer(d.yzx, 320.0, 0.2, 71.0) * band * (1.0 - dark) * 0.55;
@@ -218,7 +223,8 @@ void sky() {
 		float reach = planet_size * (ring_outer > 0.0 ? ring_outer + 0.2 : 1.5);
 		if (cosang > cos(min(reach, 3.0))) {
 			float tp;
-			vec4 pb = body(d, pc, planet_size, light, planet_a, planet_b, planet_atmo, planet_bands, normalize(planet_axis), planet_clouds, planet_ice, planet_night, tp);
+			vec3 plight = normalize(light - pc * planet_light_bias);
+			vec4 pb = body(d, pc, planet_size, plight, planet_a, planet_b, planet_atmo, planet_bands, normalize(planet_axis), planet_clouds, planet_ice, planet_night, tp);
 			if (pb.a > 0.0) {
 				col = pb.rgb;
 			} else {
@@ -238,10 +244,10 @@ void sky() {
 							float gap = smoothstep(0.02, 0.05, abs(f - 0.62));
 							float dens = lanes * gap * smoothstep(0.0, 0.06, f) * smoothstep(1.0, 0.9, f);
 							// the planet's shadow falls across the far side of the ring
-							float along = dot(rp, light);
-							float off = length(rp - light * along);
+							float along = dot(rp, plight);
+							float off = length(rp - plight * along);
 							float shade = (along < 0.0 && off < sin(planet_size)) ? 0.12 : 1.0;
-							vec3 rc = ring_color * (0.5 + 0.5 * hash21(vec2(floor(f * 90.0), 3.0))) * shade * (0.55 + 0.45 * abs(dot(rn, light)));
+							vec3 rc = ring_color * (0.5 + 0.5 * hash21(vec2(floor(f * 90.0), 3.0))) * shade * (0.55 + 0.45 * abs(dot(rn, plight)));
 							col = mix(col, rc, dens * 0.82);
 						}
 					}

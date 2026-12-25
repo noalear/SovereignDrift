@@ -25,6 +25,10 @@ const MAX_COLLECTORS := [5, 7, 10]
 const FIRST_ATTACK := [420.0, 300.0, 170.0]
 const WAVE_GAP := [300.0, 220.0, 150.0]
 const HARASS_FROM := [330.0, 180.0, 90.0]
+## Seconds between raiding parties (longer after each one that is cut down)
+## and how many times its own worth in guards a party will stand near.
+const RAID_GAP := [200.0, 120.0, 70.0]
+const RAID_NERVE := [INF, 2.2, 1.0]
 const HARASS_SIZE := [3, 4, 6]
 const PLATFORMS := [0, 2, 4]
 ## How the three temperaments split a fleet's value between hull classes.
@@ -742,7 +746,7 @@ func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	var go := false
 	if world.time >= first and mine >= need and since >= float(WAVE_GAP[difficulty]) * 0.5:
 		# do not walk into a fleet twice our size, unless waiting has stopped helping
-		go = mine >= foe * float([0.45, 0.6, 0.75][difficulty]) or since > float(WAVE_GAP[difficulty]) * 2.0
+		go = mine >= foe * float([0.45, 0.6, 0.95][difficulty]) or since > float(WAVE_GAP[difficulty]) * 2.0
 	if world.time >= first and since > float(WAVE_GAP[difficulty]) * 1.6 and mine >= 350.0:
 		go = true
 	if world.pop_of(team.id) >= team.pop_cap - 6:
@@ -791,7 +795,7 @@ func _press(home: SD2Unit, st: Dictionary) -> void:
 		elif e.klass == "mothership" and e.pos.distance_to(c) < 700.0:
 			local += 500.0
 	# cut to pieces and still facing guns: go home and rebuild
-	var floor_share: float = [0.2, 0.3, 0.38][difficulty]
+	var floor_share: float = [0.2, 0.3, 0.55][difficulty]
 	if mine < float(st["launch"]) * floor_share and local > mine * 0.8 and home != null:
 		_recall(home, "retreat")
 		return
@@ -971,7 +975,7 @@ func _cheaper_unit(a: SD2Unit, b: SD2Unit) -> bool:
 
 
 ## A handful of fast fighters that go after collectors.
-func _harass(_home: SD2Unit) -> void:
+func _harass(home: SD2Unit) -> void:
 	var size: int = HARASS_SIZE[difficulty]
 	if size <= 0 or world.time < float(HARASS_FROM[difficulty]):
 		return
@@ -987,19 +991,49 @@ func _harass(_home: SD2Unit) -> void:
 		elif role == "" and not u.extra.has("docked") and u.hp > u.max_hp * 0.7 and u.def_id != "bomber":
 			spare.append(u)
 	var st := memory()
+	var fails := int(st.get("raid_fail", 0))
 	if squad.size() < 2:
 		# too few left to matter: fold them back in and raise a new squad
 		for u: SD2Unit in squad:
 			u.extra.erase("ai")
 		squad.clear()
+		if st.get("raid_live", false):
+			# a party that lasted two minutes was worth sending
+			st["raid_live"] = false
+			fails = 0 if world.time - float(st.get("raid_from", 0.0)) > 120.0 else mini(fails + 1, 4)
+			st["raid_fail"] = fails
+			st["raid_end"] = world.time
 		if spare.size() < size + 2 or st.has("alarm"):
+			return
+		if st.has("raid_end") and world.time - float(st["raid_end"]) < float(RAID_GAP[difficulty]) * float(1 + fails):
 			return
 		for i in size:
 			spare[i].extra["ai"] = "harass"
 			squad.append(spare[i])
-	var prey := _prey(_centroid(squad))
+		st["raid_live"] = true
+		st["raid_from"] = world.time
+	var c := _centroid(squad)
+	var prey := _prey(c)
 	if prey == null:
 		return
+	# too many guns around the party or its prey: come home, try later
+	var nerve: float = RAID_NERVE[difficulty]
+	if nerve < INF and home != null:
+		var near := 0.0
+		for g: SD2Unit in _enemy_army():
+			if g.pos.distance_squared_to(c) < 450.0 * 450.0 or g.pos.distance_squared_to(prey.pos) < 450.0 * 450.0:
+				near += worth(g)
+		var ems := world.mothership(prey.team_id)
+		if ems != null and ems.pos.distance_to(prey.pos) < 420.0:
+			near += 500.0
+		if near > worth_of(squad) * nerve:
+			for u: SD2Unit in squad:
+				u.extra.erase("ai")
+			SD2Orders.move(squad, home.pos + home.heading * 260.0)
+			st["raid_live"] = false
+			st["raid_fail"] = mini(fails + 1, 4)
+			st["raid_end"] = world.time
+			return
 	var idle: Array = []
 	for u: SD2Unit in squad:
 		var o := u.current_order()

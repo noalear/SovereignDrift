@@ -892,6 +892,10 @@ func ui_objectives() -> Array:
 			row["done"] = bool(row.get("done", false)) or state == "done"
 			row["failed"] = bool(row.get("failed", false)) or state == "failed"
 			row["optional"] = bool(row.get("optional", false)) or str(row.get("kind", "")) == "secondary"
+			# a row that carries "warn" is a standing note (the hunt, the
+			# holds), not a goal to tick
+			row["note"] = row.has("warn")
+			row["warn"] = bool(row.get("warn", false))
 			out.append(row)
 		else:
 			out.append({"id": str(o), "text": str(o), "done": false})

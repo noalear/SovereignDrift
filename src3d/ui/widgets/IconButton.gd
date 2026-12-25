@@ -89,10 +89,8 @@ func _draw() -> void:
 	if texture != null:
 		# a picture fills the button; the glyph it replaces needed the margin
 		var pr := r.grow(-3.0)
-		var s := minf(pr.size.x / texture.get_width(), pr.size.y / texture.get_height()) * 1.18
-		var ts := Vector2(texture.get_size()) * s
 		var v := 0.32 if disabled else lerpf(0.86, 1.0, _lit)
-		draw_texture_rect(texture, Rect2(pr.position + (pr.size - ts) * 0.5, ts), false, Color(v, v, v, 0.75 if disabled else 1.0))
+		SD2UI.draw_portrait(self, texture, pr, Color(v, v, v, 0.75 if disabled else 1.0), 0.9)
 	else:
 		SD2Icons.draw(self, icon, ir, ic, bg)
 	if locked:

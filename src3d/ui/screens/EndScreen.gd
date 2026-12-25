@@ -14,7 +14,8 @@ func _init(b: SD2UIBridge, args: Dictionary = {}) -> void:
 	var mission := str(stats.get("title", ""))
 	title = mission if not mission.is_empty() else "After action"
 	icon = "star" if won else "wreck"
-	window_size = Vector2(980, 660)
+	var goals := b.objectives().filter(func(o): return not bool(o.get("note", false)))
+	window_size = Vector2(980, 660 if goals.size() > 4 else 600)
 	show_close = false
 	dim = 0.72
 	pauses_game = false
@@ -34,12 +35,13 @@ func build() -> void:
 	col.add_child(sub)
 	col.add_child(SD2UI.spacer(false, Vector2(0, 4)))
 	col.add_child(SD2UI.hsep())
+	col.add_child(SD2UI.spacer(false, Vector2(0, 14)))
 	# the numbers on the left, what was asked of the player on the right
 	var cols := SD2UI.hbox(40)
 	cols.alignment = BoxContainer.ALIGNMENT_CENTER
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left := SD2UI.vbox(8)
-	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	left.add_child(SD2UI.caption("The battle", SD2UI.CYAN))
 	var g := SD2UI.grid(2, 7)
 	g.add_theme_constant_override("h_separation", 36)
@@ -51,12 +53,13 @@ func build() -> void:
 		g.add_child(v)
 	left.add_child(g)
 	cols.add_child(left)
-	var goals := bridge.objectives()
+	# standing notes (the hunt, the holds) are not part of the verdict
+	var goals := bridge.objectives().filter(func(o): return not bool(o.get("note", false)))
 	if not goals.is_empty():
 		cols.add_child(VSeparator.new())
 		var right := SD2UI.vbox(8)
 		right.custom_minimum_size.x = 400
-		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		right.add_child(SD2UI.caption("Objectives", SD2UI.CYAN))
 		for o in goals:
 			var done := bool(o.get("done", false))

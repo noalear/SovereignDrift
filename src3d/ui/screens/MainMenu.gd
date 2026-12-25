@@ -14,7 +14,14 @@ const RU_CHOICES := [1000, 1500, 3000, 6000]
 const RACE_COLORS := {"solborn": Color(0.35, 0.68, 1.0), "skethra": Color(1.0, 0.36, 0.3), "ephyri": Color(0.3, 0.95, 0.66)}
 
 ## Skirmish setup, remembered between visits.
-var setup := {"map": "crossing", "enemies": 1, "difficulty": 1, "fleet": 1, "race": "solborn", "ru": 1500}
+var setup := {"map": "crossing", "enemies": 1, "difficulty": 1, "fleet": 1, "race": "solborn", "ru": 1500, "tech": 0}
+## What each difficulty means, in the fleet module's own terms.
+const DIFFICULTY_NOTES := [
+	"Easy: the enemy builds slowly and attacks late. A good first game.",
+	"Normal: a fair fight that an attentive new commander should win.",
+	"Hard: the enemy mines as well as you do, and is richer. Expect to lose ships.",
+]
+const TECH_CHOICES := ["Nothing researched", "Tier 1 researched", "Tier 2 researched", "Tier 3 researched", "Everything researched"]
 var page := ""
 var bridge: SD2UIBridge
 var _art: Texture2D
@@ -371,8 +378,17 @@ func _page_skirmish() -> void:
 	left.add_child(_enemy_pick)
 
 	var dp := Picker.new("Difficulty", SD2Skirmish.DIFFICULTIES, int(setup["difficulty"]))
-	dp.picked.connect(func(i): setup["difficulty"] = i)
 	left.add_child(dp)
+	var dnote := SD2UI.para(_difficulty_note(int(setup["difficulty"])), SD2UI.SIZE_SMALL, SD2UI.MUTE)
+	dnote.name = "DifficultyNote"
+	var dwrap := MarginContainer.new()
+	dwrap.add_theme_constant_override("margin_left", 16)
+	dwrap.add_theme_constant_override("margin_bottom", 4)
+	dwrap.add_child(dnote)
+	left.add_child(dwrap)
+	dp.picked.connect(func(i):
+		setup["difficulty"] = i
+		dnote.text = _difficulty_note(i))
 
 	var races := _races()
 	var race_ids := races.map(func(r): return str(r["id"]))
@@ -390,6 +406,11 @@ func _page_skirmish() -> void:
 	up.picked.connect(func(i): setup["ru"] = RU_CHOICES[i])
 	left.add_child(up)
 
+	var tp := Picker.new("Technology", TECH_CHOICES, clampi(int(setup.get("tech", 0)), 0, TECH_CHOICES.size() - 1))
+	tp.picked.connect(func(i): setup["tech"] = i)
+	SD2Tooltip.attach(tp, {"title": "Technology", "body": "How much of the tree every side starts with. Start with nothing for a full game, or with everything to go straight to the big ships."})
+	left.add_child(tp)
+
 	_race_text = SD2UI.para("", SD2UI.SIZE_SMALL + 2, SD2UI.DIM)
 	_race_text.custom_minimum_size = Vector2(0, 74)
 	left.add_child(_race_text)
@@ -406,6 +427,10 @@ func _page_skirmish() -> void:
 	_page.add_child(go)
 	_sync_map()
 	_sync_race()
+
+
+func _difficulty_note(i: int) -> String:
+	return str(DIFFICULTY_NOTES[clampi(i, 0, DIFFICULTY_NOTES.size() - 1)])
 
 
 func _sync_map() -> void:
@@ -438,6 +463,8 @@ func _launch_skirmish() -> void:
 	SD2UI.sound("ui_confirm", 0.8)
 	var opts := {"map": setup["map"], "enemies": int(setup["enemies"]), "difficulty": int(setup["difficulty"]), "fleet": int(setup["fleet"]),
 		"race": setup["race"], "ru": float(setup["ru"])}
+	if int(setup.get("tech", 0)) > 0:
+		opts["fleet_tech"] = int(setup["tech"])
 	Game.call_deferred("start", "skirmish", opts)
 
 

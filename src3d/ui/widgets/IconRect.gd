@@ -37,8 +37,6 @@ func set_texture(v: Texture2D) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2(pad, pad), size - Vector2(pad, pad) * 2.0)
 	if texture != null:
-		var s := minf(r.size.x / texture.get_width(), r.size.y / texture.get_height())
-		var ts := Vector2(texture.get_size()) * s
-		draw_texture_rect(texture, Rect2(r.position + (r.size - ts) * 0.5, ts), false, Color(1, 1, 1, color.a))
+		SD2UI.draw_portrait(self, texture, r, Color(1, 1, 1, color.a), 0.94)
 	else:
 		SD2Icons.draw(self, icon, r, color)

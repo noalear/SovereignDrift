@@ -161,8 +161,8 @@ static func hull_material(p_faction: String, bell := false) -> ShaderMaterial:
 		mat.shader = load(BELL_SHADER if bell else HULL_SHADERS.get(mesh_faction(p_faction), HULL_SHADERS["solborn"]))
 		if p_faction == "pirate":
 			# rusted, patched plating and furnace-orange drives
-			mat.set_shader_parameter("hull_color", Color(0.34, 0.24, 0.18))
-			mat.set_shader_parameter("trim_color", Color(0.07, 0.06, 0.055))
+			mat.set_shader_parameter("hull_color", Color(0.5, 0.37, 0.28))
+			mat.set_shader_parameter("trim_color", Color(0.3, 0.26, 0.23))
 			mat.set_shader_parameter("glow_color", Color(1.0, 0.55, 0.15))
 			mat.set_shader_parameter("engine_color", Color(1.0, 0.5, 0.15))
 			mat.set_shader_parameter("window_color", Color(1.0, 0.45, 0.2))

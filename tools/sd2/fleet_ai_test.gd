@@ -51,3 +51,25 @@ func run() -> void:
 	# three slipways: the mothership works on more than one ship at a time
 	var ms := w.mothership(team.id)
 	check(fleet.build_lanes(ms) == 3, "the mothership has three slipways")
+
+	# Normal is meant to be beaten by a new player: poorer and slower to attack
+	w = start("skirmish", {"map": "crossing", "enemies": 1, "difficulty": 1, "seed": 78})
+	fleet = Game.modules["fleet"]
+	team = null
+	for t: SD2Team in w.teams:
+		if t.is_ai:
+			team = t
+	ai = null
+	for n in w.scenario.get_children():
+		if n is SD2FleetAI:
+			ai = n
+	check(float(fleet.state(team)["income_mul"]) < 1.0, "a normal commander mines a little slower than the player")
+	advance(w, 170.0)
+	check(int(ai.memory()["wave"]) == 0, "and has not attacked in the first three minutes")
+	var raiders := 0
+	for u: SD2Unit in w.units_of(team.id):
+		if SD2FleetAI.is_warship(u) and u.pos.distance_to(w.mothership(team.id).pos) > 2500.0:
+			raiders += 1
+	check(raiders == 0, "nor sent raiders (%d away from home)" % raiders)
+	ai.set_difficulty(2)
+	check(float(fleet.state(team)["income_mul"]) > 1.0, "set_difficulty changes a commander after setup")

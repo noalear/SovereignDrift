@@ -45,6 +45,13 @@ func beats() -> Array:
 		{"id": "open_2", "do": [
 			["say", "m09_open_3"], ["wait_said"], ["letterbox", false], ["objective", "tethers"], ["objective", "destroyers"], ["objective", "loomship"],
 			["ping", "ta", "tether_a", "Tether"], ["ping", "tb", "tether_b", "Tether"], ["ping", "tc", "tether_c", "Tether"], ["ping", "ls", "loomship", "Loom carrier"]]},
+		# the Loom does not wait to be besieged: sorties until the shield falls
+		{"id": "sortie_1", "when": {"after": ["open_2", 210.0], "not_beat": "t3"}, "do": [
+			["spawn", {"tag": "sortie1", "side": "enemy", "people": "skethra", "ships": {"interceptor": 10, "bomber": 6}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}]]},
+		{"id": "sortie_2", "when": {"after": ["sortie_1", 240.0], "not_beat": "t3"}, "do": [
+			["spawn", {"tag": "sortie2", "side": "enemy", "people": "skethra", "ships": {"interceptor": 12, "bomber": 8, "corvette": 4}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}]]},
+		{"id": "sortie_3", "when": {"after": ["sortie_2", 260.0], "not_beat": "t3"}, "do": [
+			["spawn", {"tag": "sortie3", "side": "enemy", "people": "skethra", "ships": {"interceptor": 12, "bomber": 8, "frigate": 3}, "at": "reinforce", "spread": 8.0, "order": ["attack", "sovereign"], "jump_in": true}]]},
 		{"id": "destroyer_built", "when": {"researched": "capital_hulls", "built": ["destroyer", 1]}, "do": [["complete", "destroyers"], ["say", "m09_destroyer"]]},
 		{"id": "loomship_taken", "when": {"captured": "loomship"}, "do": [["complete", "loomship"], ["unping", "ls"], ["flag", "loomship", "taken"], ["say", "m09_loomship_1"], ["say", "m09_loomship_2"]]},
 		{"id": "loomship_dead", "bad": true, "when": {"dead": "loomship", "not_beat": "loomship_taken"}, "do": [["fail", "loomship"], ["unping", "ls"]]},
