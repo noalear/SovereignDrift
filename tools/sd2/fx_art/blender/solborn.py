@@ -722,6 +722,339 @@ def sensor_array(s):
     s.meta["role"] = "structure"
 
 
+# ------------------------------------------------------------------ specialist hulls
+def _frigate_hull(s):
+    """The frigate's shared hull: bow block, truss neck, engine block, bridge and drives."""
+    s.loft([(8, 13, 9, 0, 6), (22, 14, 10, 0, 6), (36, 10, 7, -0.5, 5), (45, 4, 3, -1.0, 4)], segs=12, smooth=38)
+    s.box((14.2, 3.0, 10.2), (0, 18, 0), mat="accent")
+    s.truss((0, -14, 0), (0, 9, 0), 6.5, bays=5)
+    s.cyl(2.0, 23, at=(0, -2.5, 0), segs=8, mat="trim")
+    s.loft([(-38, 12, 10, 0, 6), (-30, 15, 12, 0, 6), (-18, 14, 11, 0, 6), (-13, 9, 7, 0, 5)], segs=12, smooth=38)
+    bridge(s, 0, 24, 5.0, 7, 10, 6)
+    nozzle(s, 3.9, -39, 2.4, 2.6, sym=True, length=1.3)
+    nozzle(s, 3.9, -39, -2.6, 2.6, sym=True, length=1.3)
+    nav_lights(s, [(7.2, -30, 0), (-7.2, -30, 0)], 0.6)
+    s.meta["role"] = "frigate"
+
+
+def flak(s, x, y, z, sz, up=1, sym=False):
+    """Quad flak mount: a squat drum under a box of four short fat barrels."""
+    def one(x):
+        s.cyl(sz * 0.62, sz * 0.34, at=(x, y, z + up * sz * 0.17), axis="z", segs=10, mat="trim")
+        s.box((sz * 1.15, sz * 0.9, sz * 0.62), (x, y, z + up * sz * 0.62), mat="hull", bevel=sz * 0.08)
+        s.box((sz * 1.17, sz * 0.25, sz * 0.64), (x, y - sz * 0.2, z + up * sz * 0.62), mat="accent")
+        for bx in (-1, 1):
+            for bz in (-1, 1):
+                s.cyl(sz * 0.13, sz * 0.95, at=(x + bx * sz * 0.3, y + sz * 0.85, z + up * sz * 0.62 + bz * sz * 0.16),
+                      segs=6, mat="trim")
+        s.hp("turret", (x, y, z + up * sz * 0.62), (0, 0, up), sz)
+    one(x)
+    if sym:
+        one(-x)
+
+
+def flak_frigate(s):
+    """Flak frigate: four quad mounts, ammunition drums down the neck and a fire-control dish."""
+    _frigate_hull(s)
+    flak(s, 0, 32, 3.4, 4.6)
+    flak(s, 0, -24, 6.0, 5.0)
+    flak(s, 0, 16, -5.2, 4.4, up=-1)
+    flak(s, 9.0, 22, 0, 3.4, sym=True)
+    for y in (-9, -2.5, 4):
+        s.sym(s.cyl(3.4, 5.4, at=(6.4, y, 0), segs=10, mat="hull", bevel=0.3))
+        s.sym(s.cyl(3.5, 1.2, at=(6.4, y, 0), segs=10, mat="accent"))
+    dish(s, 0, -12, 9.5, 5.0, up=(0, 0.4, 1))
+    s.cyl(0.5, 4, at=(0, -12, 7.5), axis="z", segs=5, mat="trim")
+    radiator(s, 7.5, -27, 0, 9, 9)
+    nav_lights(s, [(0, 44.5, -0.2)], 0.6)
+
+
+def lance_frigate(s):
+    """Lance frigate: the whole ship is built round one spinal beam gun that runs out past the bow."""
+    _frigate_hull(s)
+    s.cyl(3.0, 62, at=(0, 37, -5.2), segs=10, mat="trim", bevel=0.3)
+    s.cyl(3.6, 16, at=(0, 12, -5.2), segs=10, mat="hull", bevel=0.4)
+    for y in (30, 42, 54, 64):
+        s.torus(4.6, 0.8, at=(0, y, -5.2), segs=14, rsegs=5, mat="hull")
+        s.torus(4.0, 0.5, at=(0, y + 1.6, -5.2), segs=14, rsegs=4, mat="glow")
+    s.cyl(2.2, 1.0, at=(0, 68.4, -5.2), segs=10, mat="glow")
+    s.hp("beam", (0, 69, -5.2), (0, 1, 0), 3.0)
+    for sx in (1, -1):
+        s.box((3.4, 20, 6.0), (sx * 8.4, -2.5, 0), mat="special", bevel=0.4)
+        s.box((3.6, 2.0, 6.2), (sx * 8.4, -2.5, 0), mat="accent")
+        s.beam((sx * 6.5, 8, -2), (sx * 3.0, 20, -5.2), 1.2, mat="trim")
+    radiator(s, 7.5, -24, 4.0, 14, 16, tilt=-25)
+    radiator(s, 7.5, -24, -4.0, 14, 16, tilt=25)
+    turret(s, 0, -22, 6.0, 2.6)
+    nav_lights(s, [(0, 44.5, 0.6)], 0.6)
+
+
+def support_frigate(s):
+    """Support frigate: a flying workshop with landing pads for strike craft and two repair cranes."""
+    _frigate_hull(s)
+    for sx in (1, -1):
+        # landing pads on outriggers
+        for y in (-4, 12):
+            s.beam((sx * 5, y, -1), (sx * 15, y, -1), 1.6, mat="trim")
+            s.box((9, 9, 0.8), (sx * 17, y, -0.4), mat="hull", bevel=0.2)
+            s.box((6.5, 6.5, 0.2), (sx * 17, y, 0.1), mat="accent")
+            s.box((1.0, 1.0, 0.4), (sx * 20.5, y + 3.5, 0.3), mat="glow")
+            s.hp("dock", (sx * 17, y, 0.6), (0, 0, 1), 4)
+        # cranes
+        s.truss((sx * 6, 26, 3), (sx * 11, 48, 6), 2.6, bays=5)
+        s.cyl(1.5, 3.0, at=(sx * 11, 49, 6), segs=8, mat="hull")
+        s.cyl(0.9, 0.8, at=(sx * 11, 51, 6), segs=8, mat="glow")
+        s.hp("repair", (sx * 11, 51.5, 6), (0, 1, 0), 1.5)
+    for i, y in enumerate((-10, -3, 4)):
+        s.box((5.0, 6.0, 5.0), (0, y, 7.0), mat="hull" if i != 1 else "accent", bevel=0.3)
+        s.box((5.0, 6.0, 5.0), (0, y, -7.0), mat="hull" if i == 1 else "accent", bevel=0.3)
+    turret(s, 0, -22, 6.0, 2.6)
+    s.greeble((0, -24, -6.0), (10, 14), face="-z", count=12, hmax=0.14)
+    nav_lights(s, [(0, 44.5, -0.2)], 0.6)
+
+
+def aegis_frigate(s):
+    """Bulwark frigate: a shield projector ring on four pylons and slab armour over the bow."""
+    _frigate_hull(s)
+    s.torus(22, 1.7, at=(0, -2, 0), segs=28, rsegs=6, mat="hull")
+    s.torus(22, 1.9, at=(0, -2, 0), segs=28, rsegs=6, mat="accent", squash=0.35)
+    for i in range(4):
+        a = TAU * i / 4 + TAU / 8
+        c, sn = math.cos(a), math.sin(a)
+        s.beam((c * 4, -2, sn * 4), (c * 21, -2, sn * 21), 2.0, mat="trim", bevel=0.2)
+        s.box((4.5, 7, 4.5), (c * 22, -2, sn * 22), mat="hull", bevel=0.5)
+        s.cyl(1.5, 2.4, at=(c * 22, 2.6, sn * 22), segs=8, mat="glow")
+    for i in range(4):
+        a = TAU * i / 4
+        c, sn = math.cos(a), math.sin(a)
+        s.box((2.6, 2.6, 2.6), (c * 22, -2, sn * 22), mat="glow")
+    s.hp("special", (0, -2, 0), (0, 1, 0), 22)
+    # slab armour
+    s.sym(s.box((2.4, 30, 9), (9.2, 24, 0), mat="hull", bevel=0.5, taper=(0.9, 0.7)))
+    s.sym(s.box((2.6, 4, 9.2), (9.2, 26, 0), mat="accent"))
+    s.box((12, 26, 1.8), (0, 26, -6.2), mat="trim", bevel=0.4)
+    turret(s, 0, 33, 3.6, 2.8)
+    turret(s, 0, -24, 6.0, 2.8)
+    nav_lights(s, [(0, 44.5, -0.2)], 0.6)
+
+
+def gunship(s):
+    """Gunship corvette: a stubby hull under three all-round ball turrets on outriggers."""
+    s.loft([(-12, 6.0, 4.6, 0, 5), (-5, 7.6, 5.2, 0, 5), (5, 6.6, 4.6, 0, 4.5), (11, 4.2, 3.2, -0.3, 4),
+            (14.5, 2.2, 1.8, -0.5, 3)], segs=12, smooth=40)
+    s.box((3.0, 4.0, 1.4), (0, 8.0, 2.2), bevel=0.2, taper=(0.6, 0.6))
+    s.box((3.02, 1.4, 0.5), (0, 9.4, 2.3), mat="glass")
+    s.box((7.7, 2.2, 5.3), (0, -3.5, 0), mat="accent")
+
+    def ball(x, y, z, r, up):
+        s.cyl(r * 0.8, r * 0.5, at=(x, y, z - up * r * 0.5), axis="z", segs=10, mat="trim")
+        s.ellipsoid((r, r, r), at=(x, y, z), segs=10, rings=6, mat="hull", smooth=60)
+        s.torus(r * 1.01, r * 0.12, at=(x, y, z), axis="x", segs=12, rsegs=4, mat="accent")
+        for k in (-1, 1):
+            s.cyl(r * 0.13, r * 2.0, at=(x + k * r * 0.35, y + r * 1.3, z + up * r * 0.2), segs=6, mat="trim")
+        s.hp("turret", (x, y, z), (0, 0, up), r)
+    for sx in (1, -1):
+        s.beam((sx * 3, -1, 0.5), (sx * 8.5, -1, 1.2), 1.5, mat="trim", bevel=0.2)
+        ball(sx * 9.2, -1, 1.8, 2.0, 1)
+    ball(0, 2.0, 3.6, 2.0, 1)
+    ball(0, -6.0, -3.4, 1.7, -1)
+    s.greeble((0, -7, 2.5), (4.0, 6.0), count=8, hmax=0.12)
+    nozzle(s, 3.0, -12.5, 0, 1.5, sym=True, length=1.3)
+    nav_lights(s, [(0, 14.6, -0.5)], 0.35)
+    s.meta["role"] = "corvette"
+
+
+def _mine_body(s, r, at=(0, 0, 0), horns=8, mat="hull"):
+    x, y, z = at
+    s.ellipsoid((r, r, r), at=at, segs=8, rings=6, mat=mat, smooth=60)
+    s.torus(r * 1.02, r * 0.14, at=at, segs=10, rsegs=4, mat="accent")
+    for i in range(horns):
+        a = TAU * i / (horns // 2) + (0.4 if i >= horns // 2 else 0)
+        el = 0.62 if i < horns // 2 else -0.62
+        d = (math.cos(a) * math.cos(el), math.sin(el), math.sin(a) * math.cos(el))
+        s.tube((x + d[0] * r * 0.8, y + d[1] * r * 0.8, z + d[2] * r * 0.8),
+               (x + d[0] * r * 1.7, y + d[1] * r * 1.7, z + d[2] * r * 1.7), r * 0.16, r2=r * 0.05, segs=5, mat="trim")
+
+
+def minelayer(s):
+    """Minelayer corvette: a cab and drive block joined by an open stern rack of mines."""
+    s.loft([(-2, 6.4, 4.8, 0, 5), (5, 6.0, 4.6, 0, 4.5), (11, 3.8, 3.0, -0.3, 4), (15, 1.8, 1.5, -0.6, 3)],
+           segs=12, smooth=40)
+    s.box((2.8, 4.0, 1.5), (0, 6.5, 2.3), bevel=0.2, taper=(0.6, 0.6))
+    s.box((2.82, 1.4, 0.5), (0, 8.0, 2.4), mat="glass")
+    s.box((6.5, 2.0, 4.9), (0, 1.5, 0), mat="accent")
+    for sx in (1, -1):
+        s.box((2.4, 18, 3.0), (sx * 5.6, -8, 0), bevel=0.3, taper=(0.8, 0.8))
+        s.beam((sx * 2.2, -1, -1.4), (sx * 2.2, -17, -1.4), 0.5, mat="trim")
+    for y in (-4, -8.4, -12.8):
+        _mine_body(s, 1.7, at=(0, y, 0.6), horns=6)
+        s.box((0.5, 0.5, 0.5), (0, y, 2.5), mat="glow")
+    s.box((9, 1.0, 4.0), (0, -17.2, 0), mat="trim", bevel=0.2)
+    s.box((10.5, 3.4, 2.6), (0, -0.6, 0), mat="trim", bevel=0.3)
+    s.box((9.4, 1.2, 0.8), (0, -9, -1.6), mat="trim")
+    s.hp("mine", (0, -18, 0), (0, -1, 0), 1.5)
+    turret(s, 0, 3.5, 2.5, 1.8)
+    nozzle(s, 5.6, -17.4, 0, 1.4, sym=True, length=1.3)
+    nav_lights(s, [(5.6, -12, 1.8), (-5.6, -12, 1.8)], 0.35)
+    s.meta["role"] = "corvette"
+
+
+def missile_destroyer(s):
+    """Missile destroyer: a slim hull stacked with launch cells and canister racks."""
+    s.loft([(-70, 18, 15, 0, 6), (-45, 24, 19, 0, 6), (0, 22, 17, 0, 6), (45, 15, 11, -1, 5), (70, 7, 5, -2, 4),
+            (80, 2, 1.5, -2.5, 3)], segs=14, smooth=36)
+    s.box((24.4, 8, 19.4), (0, -30, 0), mat="accent")
+    bridge(s, 0, -40, 9.8, 12, 18, 12)
+    # vertical launch cells: three blocks down the back
+    for bi, y in enumerate((34, 12, -10)):
+        w = 12 - bi * 0.0
+        s.box((w, 16, 4.5), (0, y, 10.2), bevel=0.5, mat="hull")
+        s.box((w + 0.2, 1.5, 4.6), (0, y - 7, 10.2), mat="accent")
+        for ix in range(3):
+            for iy in range(4):
+                s.box((2.4, 2.4, 0.5), ((ix - 1) * 3.6, y - 5.2 + iy * 3.6, 12.4), mat="trim")
+                s.box((1.5, 1.5, 0.3), ((ix - 1) * 3.6, y - 5.2 + iy * 3.6, 12.75), mat="glow")
+        s.hp("torpedo", (0, y, 12.8), (0, 0, 1), 5)
+    # canister racks angled out from the flanks
+    for sx in (1, -1):
+        for y in (22, -4):
+            s.box((7, 18, 7), (sx * 14.5, y, -1), mat="hull", bevel=0.6, rot=(0, sx * -20, 0))
+            for k in range(4):
+                s.cyl(1.3, 0.6, at=(sx * (13.2 + (k % 2) * 3.0), y + 9.2, -2.4 + (k // 2) * 3.0), segs=8, mat="glow")
+            s.hp("torpedo", (sx * 14.5, y + 9.5, -1), (0, 1, 0), 3)
+    turret(s, 0, 56, 6.0, 3.6)
+    turret(s, 0, 10, -10.0, 3.6, up=-1)
+    s.sym(s.box((6, 36, 8), (13, -44, 0), bevel=1.0, taper=(0.5, 0.7)))
+    radiator(s, 16, -54, 0, 16, 14, tilt=-20)
+    s.greeble((11.2, 40, 0), (30, 8), face="+x", count=12, hmax=0.12, smax=0.2)
+    s.greeble((-11.2, 40, 0), (30, 8), face="-x", count=12, hmax=0.12, smax=0.2)
+    nozzle(s, 0, -74, 0, 4.8, length=1.2)
+    nozzle(s, 12.5, -64, 0, 3.4, sym=True, length=1.2)
+    nav_lights(s, [(0, 80, -2.4), (12.5, -50, 4.5), (-12.5, -50, 4.5), (0, -43, 23)], 1.0)
+    s.meta["role"] = "capital"
+
+
+def mine(s):
+    """Proximity mine: a horned ball with a warning band."""
+    _mine_body(s, 1.2, horns=10)
+    for sz in (1, -1):
+        s.box((0.4, 0.4, 0.4), (0, sz * 1.25, 0), mat="glow")
+    s.meta["role"] = "structure"
+
+
+def drone(s):
+    """Tender-controlled drone: a gun, an eye and an engine."""
+    s.loft([(-2.4, 1.6, 1.2, 0, 4), (0, 2.0, 1.3, 0, 4), (2.2, 1.0, 0.8, 0, 3), (3.2, 0.3, 0.3, 0, 3)], segs=8, smooth=40)
+    s.box((2.05, 0.8, 1.35), (0, -0.6, 0), mat="accent")
+    s.ellipsoid((0.45, 0.45, 0.45), at=(0, 1.6, 0.55), segs=6, rings=4, mat="glow")
+    s.sym(s.box((2.2, 1.6, 0.12), (1.8, -1.0, 0), mat="hull", taper=(0.4, 1.0)))
+    s.cyl(0.14, 2.6, at=(0, 2.6, -0.5), segs=5, mat="trim")
+    s.hp("gun", (0, 3.9, -0.5), (0, 1, 0), 0.3)
+    nozzle(s, 0, -2.6, 0, 0.55, length=1.2)
+    s.meta["role"] = "strike"
+
+
+def bulwark(s):
+    """Escort fighter: slab-sided and slow for a fighter, with a point-defence ball on its back."""
+    s.loft([(-5, 2.6, 2.0, 0, 5), (-1, 3.2, 2.3, 0, 5), (3, 2.4, 1.8, -0.1, 4), (6, 0.9, 0.8, -0.3, 3)],
+           segs=10, smooth=40)
+    s.box((1.5, 2.0, 0.7), (0, 2.4, 1.0), mat="glass", bevel=0.15, taper=(0.6, 0.6))
+    s.sym(s.box((0.5, 6.5, 2.6), (2.0, -1.0, 0), mat="hull", bevel=0.1, taper=(0.9, 0.7)))
+    s.sym(s.box((0.55, 1.2, 2.65), (2.0, -1.5, 0), mat="accent"))
+    s.sym(s.box((3.2, 3.4, 0.25), (3.6, -2.4, -0.2), mat="hull", taper=(0.5, 1.0)))
+    s.sym(s.cyl(0.16, 3.0, at=(4.6, -0.6, -0.2), segs=5, mat="trim"))
+    s.hp("gun", (4.6, 1.0, -0.2), (0, 1, 0), 0.3, sym=True)
+    s.cyl(0.8, 0.4, at=(0, -1.6, 1.25), axis="z", segs=8, mat="trim")
+    s.ellipsoid((0.8, 0.8, 0.8), at=(0, -1.6, 1.7), segs=8, rings=5, mat="hull", smooth=60)
+    for k in (-1, 1):
+        s.cyl(0.08, 1.5, at=(k * 0.3, -0.6, 1.8), segs=5, mat="trim")
+    s.hp("turret", (0, -1.6, 1.7), (0, 0, 1), 0.8)
+    nozzle(s, 1.1, -5.4, 0, 0.75, sym=True, length=1.2)
+    s.meta["role"] = "strike"
+
+
+def _utility_stern(s):
+    """Small drive section shared by the field generators: engine block, bridge, tanks."""
+    s.loft([(-76, 26, 22, 0, 6), (-56, 32, 26, 0, 6), (-34, 28, 22, 0, 6), (-22, 14, 12, 0, 5)], segs=12, smooth=38)
+    s.box((32.4, 6, 26.4), (0, -58, 0), mat="accent")
+    bridge(s, 0, -46, 12, 14, 18, 12)
+    radiator(s, 15, -62, 0, 14, 18)
+    nozzle(s, 7, -78, 0, 6.0, sym=True, length=1.2)
+    s.meta["role"] = "support"
+
+
+def cloak_generator(s):
+    """Cloak generator: a dark glass sphere caged in three field rings, pushed by a small drive."""
+    _utility_stern(s)
+    s.truss((0, -24, 0), (0, 6, 0), 9, bays=3)
+    s.ellipsoid((26, 26, 26), at=(0, 36, 0), segs=18, rings=12, mat="special")
+    s.ellipsoid((9, 9, 9), at=(0, 36, 0), segs=10, rings=8, mat="glow")
+    s.torus(31, 2.2, at=(0, 36, 0), axis="y", segs=28, rsegs=6, mat="hull")
+    s.torus(31, 2.2, at=(0, 36, 0), axis="x", segs=28, rsegs=6, mat="hull")
+    s.torus(31, 2.2, at=(0, 36, 0), axis="z", segs=28, rsegs=6, mat="special")
+    for i in range(6):
+        a = TAU * i / 6
+        s.box((5, 5, 5), (math.cos(a) * 31, 36, math.sin(a) * 31), mat="accent", bevel=0.6)
+    s.hp("special", (0, 36, 0), (0, 1, 0), 30)
+    nav_lights(s, [(0, 69, 0)], 1.2)
+
+
+def gravwell_generator(s):
+    """Gravity well generator: a great wheel of mass drivers turning round a burning core."""
+    _utility_stern(s)
+    s.cyl(5, 70, at=(0, 14, 0), segs=10, mat="trim", bevel=0.4)
+    s.torus(40, 4.5, at=(0, 26, 0), segs=30, rsegs=7, mat="hull")
+    s.torus(40, 5.0, at=(0, 26, 0), segs=30, rsegs=7, mat="accent", squash=0.3)
+    for i in range(6):
+        a = TAU * i / 6
+        c, sn = math.cos(a), math.sin(a)
+        s.beam((c * 5, 26, sn * 5), (c * 37, 26, sn * 37), 2.4, mat="trim", bevel=0.2)
+        s.box((11, 14, 11), (c * 40, 26, sn * 40), mat="hull", bevel=1.2)
+        s.box((11.3, 3, 11.3), (c * 40, 26, sn * 40), mat="special")
+    s.ellipsoid((10, 10, 10), at=(0, 26, 0), segs=12, rings=8, mat="glow")
+    s.torus(13, 1.2, at=(0, 26, 0), axis="x", segs=18, rsegs=5, mat="trim")
+    s.torus(13, 1.2, at=(0, 26, 0), axis="z", segs=18, rsegs=5, mat="trim")
+    s.cyl(3, 4, at=(0, 51, 0), segs=8, mat="glow")
+    s.hp("special", (0, 26, 0), (0, 1, 0), 40)
+
+
+def lance_platform(s):
+    """Lance platform: one long beam gun on a raft of capacitors."""
+    s.cyl(11, 5, axis="z", segs=12, mat="hull", bevel=0.8)
+    s.cyl(12, 1.4, axis="z", segs=12, mat="accent")
+    s.cyl(7, 5, at=(0, 0, -5), axis="z", segs=10, mat="trim", r2=9)
+    s.cyl(0.5, 10, at=(0, 0, -12), axis="z", segs=5, mat="trim")
+    s.box((1.2, 1.2, 1.2), (0, 0, -17.5), mat="glow")
+    s.box((9, 16, 6), (0, -2, 5.5), mat="hull", bevel=0.8, taper=(0.8, 0.8))
+    s.cyl(2.4, 44, at=(0, 22, 6), segs=10, mat="trim", bevel=0.3)
+    for y in (16, 27, 38):
+        s.torus(3.8, 0.7, at=(0, y, 6), segs=12, rsegs=4, mat="hull")
+        s.torus(3.3, 0.45, at=(0, y + 1.4, 6), segs=12, rsegs=4, mat="glow")
+    s.cyl(1.8, 0.8, at=(0, 44.3, 6), segs=8, mat="glow")
+    s.hp("beam", (0, 45, 6), (0, 1, 0), 2.4)
+    s.hp("turret", (0, 0, 6), (0, 0, 1), 10)
+    for sx in (1, -1):
+        s.box((5, 14, 5), (sx * 9, -6, 3), mat="special", bevel=0.5)
+        s.box((10, 7, 0.3), (sx * 19, -6, 0), mat="special")
+        s.beam((sx * 11, -6, 0), (sx * 19, -6, 0), 0.8)
+    s.meta["role"] = "structure"
+
+
+def proximity_sensor(s):
+    """Proximity sensor: a small buoy with three long listening prongs."""
+    s.ellipsoid((1.1, 1.4, 1.1), segs=10, rings=6, smooth=60)
+    s.torus(1.12, 0.12, segs=12, rsegs=4, mat="accent")
+    for i in range(3):
+        a = TAU * i / 3 + TAU / 4
+        c, sn = math.cos(a), math.sin(a)
+        s.tube((c * 0.9, 0, sn * 0.9), (c * 4.6, 1.4, sn * 4.6), 0.12, r2=0.04, segs=5, mat="trim")
+        s.box((0.3, 0.3, 0.3), (c * 4.6, 1.4, sn * 4.6), mat="glow")
+    s.torus(2.6, 0.07, at=(0, 0.6, 0), segs=16, rsegs=3, mat="trim")
+    s.ellipsoid((0.5, 0.5, 0.5), at=(0, 1.5, 0), segs=6, rings=4, mat="glow")
+    nozzle(s, 0, -2.0, 0, 0.5, length=1.3)
+    s.meta["role"] = "support"
+
+
 SHIPS = {
     "scout": scout, "interceptor": interceptor, "bomber": bomber, "corvette": corvette, "frigate": frigate,
     "destroyer": destroyer, "cruiser": cruiser, "battlecruiser": battlecruiser, "battleship": battleship,
@@ -729,4 +1062,9 @@ SHIPS = {
     "refinery": refinery, "research": research, "repair": repair, "salvager": salvager, "freighter": freighter,
     "constructor": constructor, "probe": probe, "dropship": dropship, "turret_platform": turret_platform,
     "sensor_array": sensor_array,
+    "flak_frigate": flak_frigate, "lance_frigate": lance_frigate, "support_frigate": support_frigate,
+    "aegis_frigate": aegis_frigate, "gunship": gunship, "minelayer": minelayer,
+    "missile_destroyer": missile_destroyer, "mine": mine, "drone": drone, "bulwark": bulwark,
+    "cloak_generator": cloak_generator, "gravwell_generator": gravwell_generator,
+    "lance_platform": lance_platform, "proximity_sensor": proximity_sensor,
 }

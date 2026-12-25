@@ -12,10 +12,10 @@ func info() -> Dictionary:
 		"animatic": "anim_03", "brief": ["m03_brief_1", "m03_brief_2", "m03_brief_3"],
 		"mood": "tense",
 		"points": {
-			"sovereign": Vector3(0, 0, 0), "mercury": Vector3(-30, -20, -40), "wound": Vector3(0, -10, -230),
+			"sovereign": Vector3(0, 0, 0), "mercury": Vector3(-30, -20, -40), "shade": Vector3(-10, -6, -8), "wound": Vector3(0, -10, -230),
 			"survey_a": Vector3(-60, 0, -110), "survey_b": Vector3(10, 14, -130), "survey_c": Vector3(70, -8, -100),
 			"fragment": Vector3(24, 6, -84), "loom_a": Vector3(120, 10, -60), "loom_b": Vector3(-110, -6, -90),
-			"loom_c": Vector3(40, 30, 110), "rocks": Vector3(-40, -6, 30),
+			"loom_c": Vector3(40, 30, 110), "rocks": Vector3(-34, -6, -6),
 		},
 		"start": {"resources": 1200, "carry_fleet": true, "groups": [
 			{"tag": "sovereign", "side": "player", "people": "solborn", "ships": {"mothership": 1}, "at": "sovereign"},
@@ -41,7 +41,8 @@ func _loom(tag: String, at: String, ships: Dictionary, target: String = "soverei
 func beats() -> Array:
 	return [
 		{"id": "open", "when": {"t": 1.5}, "do": [
-			["letterbox", true], ["camera", "wound", 7.0], ["hazard", "flare", {"strength": 0.1, "from": "wound", "seconds": 99999.0, "shadow": "mercury"}],
+			["letterbox", true], ["camera", "wound", 7.0], ["hazard", "flare", {"strength": 0.1, "from": "wound", "seconds": 99999.0, "shadow": "shade", "radius": 900.0}],
+			["ping", "shade", "shade", "Mercury's shadow"],
 			["say", "m03_open_1"], ["say", "m03_open_2"], ["wait_said"], ["letterbox", false],
 			["say", "m03_open_3"], ["objective", "probes"]]},
 		{"id": "probes_built", "when": {"built": ["probe", 3]}, "do": [

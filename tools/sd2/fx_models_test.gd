@@ -2,6 +2,8 @@
 ## the model factory resolves every unit def; effects run without a display.
 extends SD2Test
 
+## Hulls only one race builds (the other races have their own in the same slot).
+const RACE_ONLY := ["aegis_frigate", "bulwark", "drone_frigate", "mote", "web_frigate", "lurker"]
 const TRI_BUDGET := {"fighter": 2500, "default": 20000, "mothership": 30000}
 
 
@@ -19,6 +21,8 @@ func run() -> void:
 			continue
 		var missing := 0
 		for need: String in solborn:
+			if RACE_ONLY.has(need):
+				continue
 			if not have.has(need):
 				missing += 1
 				print("    missing: ", faction, "/", need)
@@ -91,6 +95,25 @@ func run() -> void:
 	check(fxm.model_for("solborn", "mystery", "frigate")[1] == "frigate", "unknown hint falls back by class")
 	check(fxm.model_for("pirate", "bomber", "fighter") == ["pirate", "bomber"], "pirates reuse solborn hulls")
 	check(fxm.icon_for("skethra", "heavy_cruiser", "capital") != null, "icon_for resolves a def to a portrait")
+	# unit types with a hull of their own get it, whatever their "model" hint says
+	check(fxm.model_for("ephyri", "frigate", "frigate", "flak_frigate") == ["ephyri", "flak_frigate"], "flak frigate has its own hull")
+	check(fxm.model_for("pirate", "corvette", "corvette", "minelayer") == ["pirate", "minelayer"], "pirates get the specialist hulls too")
+	check(fxm.model_for("solborn", "interceptor", "fighter", "lurker") == ["skethra", "lurker"], "a race-only hull keeps its shape in other hands")
+	check(fxm.model_for("solborn", "frigate", "frigate", "no_such_type")[1] == "frigate", "an unknown type falls back to its hint")
+	SD2Defs.ensure_base()
+	var shared := {}
+	for id: String in SD2Defs.all_ids():
+		var d := SD2Defs.unit(id)
+		for race: String in ["solborn", "ephyri", "skethra"]:
+			if str(d.get("race", "")) != "" and str(d["race"]) != race:
+				continue
+			var pick: Array = fxm.model_for(race, str(d.get("model", id)), str(d.get("class", "fighter")), id)
+			var key := "%s/%s" % [pick[0], pick[1]]
+			if shared.has(key) and shared[key] != id:
+				print("    shares a hull: ", id, " and ", shared[key], " -> ", key)
+			shared[key] = id
+	check(fxm.icon_for_def("skethra", SD2Defs.unit("mine") if SD2Defs.has_unit("mine") else {"id": "mine"}) != null,
+			"icon_for_def gives a specialist portrait")
 	for race in ["ephyri", "skethra"]:
 		var pick: Array = fxm.model_for(race, "mothership", "mothership")
 		check(SD2ShipModel.has_ship(SD2ShipModel.mesh_faction(pick[0]), pick[1]), "%s mothership resolves to a mesh" % race)

@@ -30,7 +30,8 @@ const WHEN_KEYS := ["t", "after", "beat", "not_beat", "obj_done", "obj_failed", 
 
 const ACTIONS := ["say", "say_now", "bark", "objective", "complete", "fail", "retext", "spawn", "order", "remove",
 	"ping", "unping", "camera", "letterbox", "flag", "var", "add", "timer", "stop_timer", "grant", "choice",
-	"mood", "sfx", "hazard", "invulnerable", "stance", "wait", "wait_said", "run", "win", "lose", "call", "reveal", "hand_over"]
+	"mood", "sfx", "hazard", "invulnerable", "stance", "wait", "wait_said", "run", "win", "lose", "call", "reveal", "hand_over",
+	"animatic"]
 
 
 func info() -> Dictionary:

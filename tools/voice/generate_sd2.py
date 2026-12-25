@@ -165,10 +165,37 @@ def load_manifest():
     return {}
 
 
+def tutorial(data, argv):
+    """The interface's tutorial (src3d/ui/Tutorial.gd, const LINES), in
+    Fleet Command's voice, to assets/sd2/voice/tutorial/<id>.ogg."""
+    import re
+    with open(os.path.join(ROOT, "src3d", "ui", "Tutorial.gd"), encoding="utf-8") as f:
+        src = f.read()
+    block = src[src.index("const LINES := {"):]
+    block = block[:block.index("\n}")]
+    lines = re.findall(r'"([a-z0-9_]+)":\s*"((?:[^"\\]|\\.)*)"', block)
+    out_dir = os.path.join(ROOT, "assets", "sd2", "voice", "tutorial")
+    spk = data["speakers"]["hale"]
+    k = base.kokoro()
+    for lid, text in lines:
+        text = text.replace('\\"', '"')
+        path = os.path.join(out_dir, lid + ".ogg")
+        if "--missing" in argv and os.path.exists(path):
+            continue
+        x = render(k, text, spk, data.get("say", {}))
+        write_ogg(x, path, 5)
+        y, sr = sf.read(path)
+        print("%-12s %5.1f s  %6.1f LUFS  %s" % (lid, len(y) / sr, base.loudness(y, sr), text), flush=True)
+    print("tutorial: %d lines" % len(lines))
+
+
 def main(argv):
     data = read_lines()
     speakers = data["speakers"]
     say = data.get("say", {})
+    if "--tutorial" in argv:
+        tutorial(data, argv)
+        return
     if "--sample" in argv:
         i = argv.index("--sample")
         spk, text = argv[i + 1], argv[i + 2]

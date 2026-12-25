@@ -31,7 +31,7 @@ const ALIASES := {
 	"platform": ["gun_platform", "platform", "defense_platform"],
 }
 
-const _BEAM := {"id": "ephyri_lance", "kind": "beam", "damage": 34.0, "cooldown": 0.9, "range": 420.0, "arc": -1.0, "color": Color(0.4, 1.0, 0.8)}
+const _BEAM := {"id": "ephyri_lance", "kind": "beam", "damage": 34.0, "cooldown": 0.9, "range": 420.0, "arc": -1.0, "vs": {"fighter": 0.6, "corvette": 0.8}, "color": Color(0.4, 1.0, 0.8)}
 const _SPARK := {"id": "ephyri_spark", "kind": "beam", "damage": 9.0, "cooldown": 0.5, "range": 200.0, "arc": 0.9, "color": Color(0.4, 1.0, 0.8)}
 const _TURRET := {"id": "turret", "kind": "gun", "damage": 16.0, "cooldown": 0.5, "range": 300.0, "speed": 420.0, "arc": -1.0, "vs": {"fighter": 0.7}}
 const _CANNON := {"id": "mass_driver", "kind": "gun", "damage": 46.0, "cooldown": 1.3, "range": 480.0, "speed": 380.0, "arc": -1.0, "vs": {"fighter": 0.3}}
@@ -64,7 +64,7 @@ const DEFS := {
 	"bloom_ship": {"name": "Bloom Ship", "class": "capital", "hp": 16000.0, "armor": 3.0, "speed": 24.0, "radius": 48.0, "strike": false},
 	"ephyra_pod": {"name": "Ephyra Pod", "class": "utility", "hp": 800.0, "speed": 50.0, "radius": 4.0},
 	"sentinel": {"name": "Sentinel", "class": "fighter", "hp": 160.0, "speed": 140.0, "radius": 2.6, "weapons": [_SPARK]},
-	"warden": {"name": "Warden", "class": "frigate", "hp": 5200.0, "armor": 6.0, "speed": 34.0, "radius": 20.0, "strike": false, "weapons": [_BEAM, _BEAM, _SPARK]},
+	"warden": {"name": "Warden", "class": "frigate", "hp": 5200.0, "armor": 4.0, "speed": 34.0, "radius": 20.0, "strike": false, "weapons": [_BEAM, _BEAM, _SPARK]},
 	"memory_pearl": {"name": "Memory Pearl", "class": "platform", "hp": 6000.0, "speed": 0.0, "radius": 14.0, "abilities": ["story_cargo"]},
 	# --- Skethra and the Loom
 	"anchor_fragment": {"name": "Anchor Fragment", "class": "platform", "hp": 6000.0, "speed": 0.0, "radius": 12.0, "abilities": ["story_cargo"]},

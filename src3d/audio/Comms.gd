@@ -33,6 +33,8 @@ var _gap := 0.0
 var _since := 99.0
 var _chatter_wait := 0.0
 var _pending_chatter := ""
+var _chatter_skip := false
+var emitting := false             # true while this node itself announces a line
 var _pending_age := 0.0
 var _player: AudioStreamPlayer = null
 var _silent := false
@@ -88,6 +90,15 @@ func say(id: String, now := false) -> void:
 func chatter(id: String) -> void:
 	if id == "" or instant:
 		return
+	# the player's "Ship chatter" setting: off, less or normal
+	var mod = Game.modules.get("audio")
+	var level := str(mod.get("chatter_level")) if mod != null and mod.get("chatter_level") != null else "normal"
+	if level == "off":
+		return
+	if level == "less":
+		_chatter_skip = not _chatter_skip
+		if _chatter_skip:
+			return
 	_pending_chatter = id
 	_pending_age = 0.0
 
@@ -184,7 +195,30 @@ func _begin(id: String, is_chatter: bool) -> void:
 	line_started.emit(id, who, text, seconds)
 	# barks are heard, not subtitled: they would flood the screen
 	if not is_chatter or id.begins_with("cmd_"):
+		emitting = true
 		Bus.speech.emit(info.get("name", who), text, clip if has_clip else "")
+		emitting = false
+
+
+## A voiced line from outside the story (the interface's tutorial): it is
+## heard like a story line and talks over any chatter.
+func speak_clip(clip: String) -> void:
+	if instant or _silent or _player == null or not ResourceLoader.exists(clip):
+		return
+	var st: AudioStream = load(clip)
+	if st == null:
+		return
+	if current != "":
+		_finish()
+	_pending_chatter = ""
+	current = "@" + clip.get_file().get_basename()
+	_is_chatter = false
+	_left = st.get_length()
+	_player.stream = st
+	_player.volume_db = 0.0
+	_player.play()
+	if SD2Audio.inst != null:
+		SD2Audio.inst.duck(true)
 
 
 func _finish() -> void:

@@ -227,6 +227,15 @@ func mood(_name: String) -> void:
 	pass
 
 
+## Play a storyboard over the game (SD2Lines.ANIMATICS).
+func animatic(id: String) -> void:
+	log.append(["animatic", id])
+
+
+func animatic_busy() -> bool:
+	return false
+
+
 func pop_events() -> Array:
 	var out := events
 	events = []

@@ -88,8 +88,18 @@ func model_names() -> Array[String]:
 	return SD2ShipModel.classes("solborn")
 
 
-## Which ship model a unit gets: [faction, class].
-func model_for(race: String, hint: String, klass: String) -> Array:
+## Which ship model a unit gets: [faction, class]. def_id (optional) is the unit type's id: a type that
+## has a mesh of its own (flak_frigate, minelayer, mine...) gets it whatever its "model" hint says.
+func model_for(race: String, hint: String, klass: String, def_id: String = "") -> Array:
+	var own := def_id.to_lower()
+	if own != "":
+		var mf := SD2ShipModel.mesh_faction(race)
+		if SD2ShipModel.has_ship(mf, own):
+			return [race, own]
+		# a race-only hull in another race's hands (captured, or a scripted fleet) keeps its shape
+		for other: String in ["solborn", "ephyri", "skethra"]:
+			if SD2ShipModel.has_ship(other, own):
+				return [other, own]
 	var cls := ""
 	var h := hint.to_lower()
 	if SD2ShipModel.has_ship("solborn", h):
@@ -110,10 +120,17 @@ func model_for(race: String, hint: String, klass: String) -> Array:
 
 
 ## Portrait for a kind of ship, for build buttons and selection cards. race: the team's race;
-## hint: the def's "model" or id; klass: its class. Returns null when no portrait exists.
-func icon_for(race: String, hint: String, klass: String) -> Texture2D:
-	var pick := model_for(race, hint, klass)
+## hint: the def's "model" or id; klass: its class; def_id: the unit type's id (pass it, so specialist
+## types get their own portrait). Returns null when no portrait exists.
+func icon_for(race: String, hint: String, klass: String, def_id: String = "") -> Texture2D:
+	var pick := model_for(race, hint, klass, def_id)
 	return SD2ShipModel.icon(pick[0], pick[1])
+
+
+## Portrait for a unit type by its def (SD2Defs.unit(id)).
+func icon_for_def(race: String, def: Dictionary) -> Texture2D:
+	var id := str(def.get("id", ""))
+	return icon_for(race, str(def.get("model", id)), str(def.get("klass", def.get("class", "fighter"))), id)
 
 
 ## Portrait for a live unit.
@@ -121,7 +138,7 @@ func icon_for_unit(unit: SD2Unit) -> Texture2D:
 	if not SD2Unit.ok(unit):
 		return null
 	var team := unit.team()
-	return icon_for(team.race if team != null else "solborn", str(unit.def.get("model", unit.def_id)), unit.klass)
+	return icon_for(team.race if team != null else "solborn", str(unit.def.get("model", unit.def_id)), unit.klass, unit.def_id)
 
 
 func build_unit_model(unit: SD2Unit) -> Node3D:
@@ -133,7 +150,7 @@ func build_unit_model(unit: SD2Unit) -> Node3D:
 	var race: String = team.race if team != null else "solborn"
 	var color: Color = team.color if team != null else Color(0, 0, 0, 0)
 	var hint: String = str(unit.def.get("model", unit.def_id))
-	var pick := model_for(race, hint, unit.klass)
+	var pick := model_for(race, hint, unit.klass, unit.def_id)
 	var level := 2
 	if unit.klass == "fighter":
 		level = 1

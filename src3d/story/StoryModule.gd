@@ -10,6 +10,13 @@
 ##   story.director()             # the running SD2Story, or null
 ##   story.choose("deal")         # answer a pending choice
 ##
+##   story.open_campaign_screen() # the campaign page (a Control)
+##   story.launch("m03_...")      # storyboard, briefing, then the mission
+##
+## play() and play_next() run the storyboard and the briefing first when
+## there is a screen to show them on; pass {"skip_intro": true} to go
+## straight in.
+##
 ## While a mission runs, the director's signals carry everything a HUD
 ## needs: objective_changed, timer_changed, choice_offered, choice_made,
 ## cinematic_changed, mission_ended.  Lines arrive on Bus.speech and the
@@ -61,14 +68,31 @@ func briefing(id: String) -> Array:
 
 
 ## Start a mission.  The fleet and choices of the campaign so far come
-## along when the mission before it is the one last won.
+## along when the mission before it is the one last won.  With a window
+## to show it in, the storyboard and briefing play first and this returns
+## null; the mission starts when they end.
 func play(id: String, extra: Dictionary = {}) -> SD2World:
 	if not SD2Campaign.MISSIONS.has(id):
 		push_error("SD2 story: no mission %s" % id)
 		return null
+	if _wants_intro(extra):
+		launch(id, extra)
+		return null
+	return start_mission(id, extra)
+
+
+func _wants_intro(extra: Dictionary) -> bool:
+	if bool(extra.get("skip_intro", false)) or Game.test_mode:
+		return false
+	return DisplayServer.get_name() != "headless"
+
+
+## Straight into the mission, no storyboard.
+func start_mission(id: String, extra: Dictionary = {}) -> SD2World:
 	SD2StoryUnits.reset()
 	var s := SD2Campaign.load_state()
 	var opts := extra.duplicate()
+	opts.erase("skip_intro")
 	if not opts.has("flags"):
 		opts["flags"] = s.get("flags", {}).duplicate()
 	var order: Array = SD2Campaign.order()
@@ -81,6 +105,73 @@ func play(id: String, extra: Dictionary = {}) -> SD2World:
 		opts["research"] = s.get("research", [])
 	mission_starting.emit(id, mission_info(id))
 	return Game.start(id, opts)
+
+
+# ------------------------------------------------------------- the screens
+
+func has_campaign_screen() -> bool:
+	return true
+
+
+## The campaign page.  Add it over a menu; it frees itself on Back and
+## when a mission is launched from it.
+func open_campaign_screen() -> Control:
+	var scr := SD2CampaignScreen.new()
+	scr.launch.connect(func(id: String):
+		launch(id)
+		scr.queue_free())
+	scr.watch.connect(func(anim_id: String): show_storyboard(anim_id))
+	return scr
+
+
+## Storyboard, briefing, then the mission.
+func launch(id: String, extra: Dictionary = {}) -> SD2MissionIntro:
+	_drop_intro()
+	if Game.world != null and is_instance_valid(Game.world):
+		Game.stop()
+	var intro := _make_intro()
+	intro.finished.connect(func():
+		_drop_intro()
+		var opts := extra.duplicate()
+		opts["skip_intro"] = true
+		start_mission(id, opts))
+	intro.start(id)
+	return intro
+
+
+## Only the pictures (a replay from the campaign page, or the epilogue).
+func show_storyboard(anim_id: String, then: Callable = Callable()) -> SD2MissionIntro:
+	_drop_intro()
+	var intro := _make_intro()
+	intro.finished.connect(func():
+		_drop_intro()
+		if then.is_valid():
+			then.call())
+	intro.start_storyboard(anim_id)
+	return intro
+
+
+var _intro_layer: CanvasLayer = null
+
+
+func _make_intro() -> SD2MissionIntro:
+	_intro_layer = CanvasLayer.new()
+	_intro_layer.layer = 60          # over menus and the HUD
+	_intro_layer.name = "StoryIntro"
+	get_tree().root.add_child(_intro_layer)
+	var intro := SD2MissionIntro.new()
+	_intro_layer.add_child(intro)
+	return intro
+
+
+func _drop_intro() -> void:
+	if _intro_layer != null and is_instance_valid(_intro_layer):
+		_intro_layer.queue_free()
+	_intro_layer = null
+
+
+func intro_showing() -> bool:
+	return _intro_layer != null and is_instance_valid(_intro_layer)
 
 
 func play_next() -> SD2World:
