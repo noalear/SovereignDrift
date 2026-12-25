@@ -30,6 +30,9 @@ func run() -> void:
 	menu._show_page("skirmish")
 	await _frames(2)
 	check(menu._map_view != null and not menu._map_view.map.is_empty(), "the skirmish page shows the chosen map")
+	var dnote := menu.find_child("DifficultyNote", true, false) as Label
+	check(dnote != null and dnote.text.begins_with(SD2Skirmish.DIFFICULTIES[int(menu.setup["difficulty"])]), "the skirmish page says what the difficulty means")
+	check(SD2MainMenu.DIFFICULTY_NOTES.size() == SD2Skirmish.DIFFICULTIES.size(), "every difficulty has its description")
 	menu.setup["map"] = "belt"
 	menu.setup["enemies"] = 3
 	menu._sync_map()
@@ -313,3 +316,19 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 	check(end != null and end.title != "Victory" and not end.show_close, "the end screen opens with the mission's name and cannot be backed out of")
 	end.close_now()
 	await _frames(3)
+	# pictures are drawn by their used part, so a ship fills its tile
+	var pic: Variant = mod.bridge.unit(ship.uid).get("portrait")
+	if pic is Texture2D:
+		var used := SD2UI.used_rect(pic)
+		check(used.size.x >= 4.0 and used.size.y >= 4.0 and Rect2(Vector2.ZERO, (pic as Texture2D).get_size()).grow(0.5).encloses(used), "a portrait's used part lies inside the picture")
+		check(SD2UI.used_rect(pic) == used, "and is found once")
+	# standing notes from a mode (the hunt, the holds) are not goals
+	Bus.objectives_changed.emit([{"id": "drive", "text": "Drift drive 40%", "done": false},
+		{"id": "hold", "text": "Holds carry 5000 RU", "done": false, "optional": true, "warn": true},
+		{"id": "hunt", "text": "The hunt is far behind", "done": false, "warn": false}])
+	var rows := mod.bridge.objectives()
+	check(rows.size() == 3 and not bool(rows[0].get("note", false)) and bool(rows[1]["note"]) and bool(rows[1]["warn"]) and bool(rows[2]["note"]) and not bool(rows[2]["warn"]), "rows that carry a warning flag are notes")
+	var hold_look := SD2Objectives.look(rows[1])
+	check(str(hold_look["icon"]) == "warn" and not str(hold_look["text"]).begins_with("Bonus") and hold_look["color"] == SD2UI.AMBER, "a warning note is amber and is not called a bonus")
+	check(str(SD2Objectives.look(rows[2])["icon"]) == "info" and str(SD2Objectives.look(rows[0])["icon"]) == "diamond", "a quiet note and a goal look different")
+	check(str(SD2Objectives.look({"text": "Scout", "optional": true})["text"]) == "Bonus: Scout", "a real bonus goal still says so")

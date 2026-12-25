@@ -19,6 +19,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - Soak runs (`--sd2-tool=soak`, `drift_soak`): computer-vs-computer matches on all five maps end in 15 to 26 minutes; an idle Onslaught falls on wave 10, a computer-played one on wave 22; a computer-played Endless Drift run clears two loops.
 - Every mode opened windowed from the title screen and from the exported pack with no script errors (software Vulkan in the cloud session).
 - `story_playthrough_test`: a scripted player wins all twelve campaign missions in the real game (`--all`; three of them in the regular suite). It proves each winning path holds together, not that each mission is well balanced.
+- Interface: every screen was screenshotted from the real game and looked at, at 16:9, 4:3 and ultrawide window shapes (`--sd2-tool=ui_game_shots`, software OpenGL). Gamepad play and key rebinding are tested with made-up input events only; no real controller has been plugged in.
 - **Not checked by ear:** the 602 voice clips and 135 sound effects were measured (loudness, spectrum, loop points), never listened to.
 - **Not checked:** the Windows .exe has not been run on a real Windows PC or a real graphics card. Frame rate, sound output and mouse feel need a play-test there.
 

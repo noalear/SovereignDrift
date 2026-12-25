@@ -51,6 +51,7 @@ const SIZE_HERO := 54
 
 static var _theme: Theme = null
 static var _fonts := {}
+static var _used := {}        # picture instance id -> Rect2 of its drawn part
 
 
 ## Body, label, head (Orbitron, bold and spaced) and caps (small spaced
@@ -60,8 +61,39 @@ static var _fonts := {}
 static func release() -> void:
 	_theme = null
 	_fonts.clear()
+	_used.clear()
 	SD2GameUI.screen_factories.clear()
 	SD2Settings.release()
+
+
+## The part of a picture that is not empty, so a ship fills its tile
+## whatever margin its portrait was rendered with.  Found once per picture.
+static func used_rect(tex: Texture2D) -> Rect2:
+	var whole := Rect2(Vector2.ZERO, tex.get_size())
+	var key := tex.get_instance_id()
+	if _used.has(key):
+		return _used[key]
+	var found := whole
+	var img := tex.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var r := Rect2(img.get_used_rect())
+		# sizes can differ when the picture is stored smaller than it reports
+		var k := whole.size / Vector2(img.get_size())
+		r = Rect2(r.position * k, r.size * k)
+		if r.size.x >= 4.0 and r.size.y >= 4.0:
+			found = r
+	_used[key] = found
+	return found
+
+
+## Draw a ship's picture inside `box`, as large as fits (`fill` of the box).
+static func draw_portrait(ci: CanvasItem, tex: Texture2D, box: Rect2, tone: Color = Color.WHITE, fill: float = 0.92) -> void:
+	var src := used_rect(tex)
+	var s := minf(box.size.x / src.size.x, box.size.y / src.size.y) * fill
+	var ts := src.size * s
+	ci.draw_texture_rect_region(tex, Rect2(box.position + (box.size - ts) * 0.5, ts), src, tone)
 
 
 static func font(which: String = "body") -> Font:
