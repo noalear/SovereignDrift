@@ -80,7 +80,7 @@ func beats() -> Array:
 		{"id": "spindle_half", "when": {"beat": "pulse", "hp_below": ["spindle", 0.5]}, "do": [["say", "m12_ashka_5"]]},
 		{"id": "spindle_dead", "when": {"beat": "pulse", "dead": "spindle"}, "do": [
 			["complete", "spindle"], ["unping", "spindle"], ["sfx", "capexplode", "spindle"], ["mood", "calm"], ["letterbox", true], ["camera", "sun", 12.0], ["wait", 4.0],
-			["say", "m12_end_1"], ["say", "m12_end_2"], ["say", "m12_end_3"], ["say", "m12_end_4"], ["say", "m12_end_5"], ["say", "m12_end_6"], ["wait_said"], ["win"]]},
+			["say", "m12_end_1"], ["say", "m12_end_2"], ["say", "m12_end_3"], ["say", "m12_end_4"], ["say", "m12_end_5"], ["say", "m12_end_6"], ["wait_said"], ["animatic", "anim_13"], ["win"]]},
 		{"id": "dusk", "bad": true, "when": {"timer_done": "dusk", "not_beat": "pulse"}, "do": [["fail", "dusk"], ["lose", "m12_fail"]]},
 		{"id": "sovereign_lost", "bad": true, "when": {"dead": "sovereign"}, "do": [["lose", "cmd_sovereign_lost"]]},
 	]

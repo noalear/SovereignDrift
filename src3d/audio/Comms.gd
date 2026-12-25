@@ -33,6 +33,7 @@ var _gap := 0.0
 var _since := 99.0
 var _chatter_wait := 0.0
 var _pending_chatter := ""
+var _chatter_skip := false
 var _pending_age := 0.0
 var _player: AudioStreamPlayer = null
 var _silent := false
@@ -88,6 +89,15 @@ func say(id: String, now := false) -> void:
 func chatter(id: String) -> void:
 	if id == "" or instant:
 		return
+	# the player's "Ship chatter" setting: off, less or normal
+	var mod = Game.modules.get("audio")
+	var level := str(mod.get("chatter_level")) if mod != null and mod.get("chatter_level") != null else "normal"
+	if level == "off":
+		return
+	if level == "less":
+		_chatter_skip = not _chatter_skip
+		if _chatter_skip:
+			return
 	_pending_chatter = id
 	_pending_age = 0.0
 
