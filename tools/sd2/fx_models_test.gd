@@ -186,6 +186,11 @@ func run() -> void:
 		res.take(300.0)
 		check(ok and body.scale == before and res.model.scale.x < 1.0, "a %s resource has its own look and shrinks as it is mined" % kind)
 		w.remove_resource(res)
+	# weapon fire: a race hue for weapons with no colour of their own, the fleet's colour kept but drawn hot
+	var plain := {"kind": "gun"}
+	check(SD2Fx.shot_color(plain, "ephyri") != SD2Fx.shot_color(plain, "skethra") and SD2Fx.shot_color(plain, "solborn") == SD2Shots.color_of(plain), "each race's plain guns fire their own colour")
+	var named := SD2Fx.shot_color({"kind": "gun", "color": "7affd9"}, "skethra")
+	check(named.g > 2.0 and named.g > named.r and absf(named.r / named.g - 0.478) < 0.02, "a weapon's own colour is kept and drawn hot")
 	var dust := SD2SpaceEnv.make_dust(32)
 	check(dust.multimesh.instance_count == 32, "space dust builds its motes")
 	dust.free()
