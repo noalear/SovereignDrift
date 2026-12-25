@@ -390,8 +390,22 @@ func _integrate(dt: float) -> void:
 			var flat := Vector3(desired.x, clampf(desired.y, -0.12, 0.12) if _want_face != Vector3.ZERO else 0.0, desired.z)
 			if flat.length_squared() > 0.01:
 				desired = flat.normalized()
+	var lift := 0.0
 	if target_speed > 0.0:
 		desired = world.steer_around(self, desired, _want_pos)
+		if not is_strike and absf(desired.y) > 0.34:
+			# a steep trip for a big hull: stay level and rise or sink bodily,
+			# rather than standing on its tail
+			var dy := _want_pos.y - pos.y
+			lift = signf(dy) * minf(absf(dy) / maxf(dt, 0.001), maxf(max_speed * 0.6, 4.0))
+			var flat := Vector3(desired.x, 0.0, desired.z)
+			var share := flat.length()
+			target_speed *= share
+			if share > 0.08:
+				desired = flat / share
+			else:
+				var keep := Vector3(heading.x, 0.0, heading.z)
+				desired = keep.normalized() if keep.length_squared() > 0.01 else Vector3.FORWARD
 	# keep clear of neighbours (staggered; the push is reused between scans)
 	_sep_tick += 1
 	if _sep_tick >= 3:
@@ -418,6 +432,8 @@ func _integrate(dt: float) -> void:
 	speed = move_toward(speed, target_speed, accel * dt)
 	vel = heading * speed
 	pos += vel * dt + _sep * dt
+	if lift != 0.0:
+		pos.y += lift * dt
 	_want_move = false
 	_want_face = Vector3.ZERO
 	position = pos

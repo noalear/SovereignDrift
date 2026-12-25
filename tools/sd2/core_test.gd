@@ -98,3 +98,21 @@ func run() -> void:
 		var again: SD2Unit = w5.unit(scout.uid) if w5 != null else null
 		check(again != null and again.order_type() == "patrol" and again.orders[0].get("from_pos") is Vector3, "the patrol survives a save and load")
 	DirAccess.remove_absolute(Game.save_path("test_core"))
+
+	# a big hull sent steeply up stays level and still arrives
+	var w6 := start("sandbox", {"targets": 0})
+	var big := w6.mothership(Game.player_team_id)
+	check(big != null, "sandbox has a mothership")
+	if big != null:
+		var top := big.pos + Vector3(40, 260, 0)
+		SD2Orders.move([big], top)
+		var worst := 0.0
+		for i in 2400:
+			w6.step(1.0 / 30.0)
+			worst = maxf(worst, absf(big.heading.y))
+		check(worst < 0.4, "a mothership climbing steeply keeps its deck level (worst tilt %.2f)" % worst)
+		check(big.order_type() == "idle" and big.pos.y > 190.0, "and still arrives above where it started")
+		var rest := big.pos
+		for i in 900:
+			w6.step(1.0 / 30.0)
+		check(big.pos.distance_to(rest) < 3.0, "collectors unloading do not push it off station (moved %.1f)" % big.pos.distance_to(rest))
