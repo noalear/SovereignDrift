@@ -29,6 +29,11 @@ var reveal_all := false
 var damage_scale := 0.5
 var last_result: Dictionary = {}
 var test_mode := false
+## Sim seconds between autosaves (slot "autosave"); 0 turns it off.
+var autosave_every := 240.0
+## Where the last thing worth looking at happened (Backspace jumps there).
+var last_event_pos := Vector3.INF
+var _autosave_t := 0.0
 
 # -- hooks (set by modules in sd2_register) ---------------------------------
 ## func(unit: SD2Unit) -> Node3D.  The ship's visual; forward is -Z.
@@ -59,6 +64,32 @@ var _modules_loaded := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SD2Defs.ensure_base()
+	Bus.under_attack.connect(_on_under_attack)
+	Bus.notify.connect(func(_t, _k, pos):
+		if pos is Vector3:
+			last_event_pos = pos)
+	Bus.sim_tick.connect(_on_sim_tick)
+
+
+func _on_under_attack(u, _attacker) -> void:
+	if world == null or u.team_id != player_team_id:
+		return
+	last_event_pos = u.pos
+	if u.klass == "mothership":
+		Bus.notify.emit("The mothership is under attack", "bad", u.pos)
+	elif u.klass == "utility":
+		Bus.notify.emit("%s under attack" % u.display_name(), "warn", u.pos)
+	elif u.klass != "fighter" and u.klass != "corvette":
+		Bus.notify.emit("%s under attack" % u.display_name(), "warn", u.pos)
+
+
+func _on_sim_tick(w, dt: float) -> void:
+	if autosave_every <= 0.0 or test_mode or w != world or w.ended or not w.auto_step:
+		return
+	_autosave_t += dt
+	if _autosave_t >= autosave_every:
+		_autosave_t = 0.0
+		save_game("autosave", true)
 
 
 ## Where worlds are added.  Main sets this; tests may leave it (root).
@@ -139,6 +170,8 @@ func start(scenario_id: String, options: Dictionary = {}) -> SD2World:
 		push_error("SD2: unknown scenario '%s'" % scenario_id)
 		return null
 	_make_world()
+	_autosave_t = 0.0
+	last_event_pos = Vector3.INF
 	if options.has("seed"):
 		world.rng.seed = int(options["seed"])
 		seed(int(options["seed"]))
@@ -256,7 +289,7 @@ func save_path(slot: String) -> String:
 	return "%s/%s.json" % [SAVE_DIR, slot]
 
 
-func save_game(slot := "quick") -> bool:
+func save_game(slot := "quick", quiet := false) -> bool:
 	if world == null:
 		return false
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
@@ -277,7 +310,8 @@ func save_game(slot := "quick") -> bool:
 		return false
 	f.store_string(JSON.stringify(data))
 	f.close()
-	Bus.notify.emit("Game saved", "info", null)
+	if not quiet:
+		Bus.notify.emit("Game saved", "info", null)
 	return true
 
 

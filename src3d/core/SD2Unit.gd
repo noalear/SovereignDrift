@@ -9,6 +9,11 @@ extends Node3D
 
 enum Stance { PASSIVE, NEUTRAL, AGGRESSIVE }
 const STANCE_NAMES := ["Passive", "Neutral", "Aggressive"]
+## xp needed for each rank, as a multiple of the ship's own cost.
+const RANK_AT := [1.0, 3.0, 7.0]
+const RANK_NAMES := ["", "Veteran", "Elite", "Ace"]
+const RANK_HP := 0.12          # hull per rank
+const RANK_DAMAGE := 0.10      # damage per rank
 
 var uid := 0
 var def: Dictionary = {}
@@ -50,6 +55,9 @@ var selected := false
 var seen := true
 var alive := true
 var kills := 0
+## Veterancy: xp comes from the cost of what the ship destroys.
+var xp := 0.0
+var rank := 0
 var last_hit_time := -100.0
 var last_attacker: SD2Unit = null
 ## Module state, saved with the game (plain JSON values only).
@@ -78,6 +86,8 @@ var _alert_time := -100.0
 var _bank := 0.0
 ## Where an idle ship was parked before it went after something.
 var _post := Vector3.INF
+## The way to point once parked (formation moves end facing the same way).
+var _park_face := Vector3.ZERO
 
 
 func setup(p_world: SD2World, p_def: Dictionary, p_team: int) -> void:
@@ -142,6 +152,7 @@ func give_order(order: Dictionary, queued := false) -> void:
 	if not alive:
 		return
 	_post = Vector3.INF
+	_park_face = Vector3.ZERO
 	if not queued:
 		clear_orders()
 	orders.append(order)
@@ -230,6 +241,8 @@ func _run_orders(dt: float) -> void:
 		"move":
 			speed_cap = float(o.get("cap", INF))
 			done = steer_to(o["pos"])
+			if done and o.get("face") is Vector3 and orders.size() == 1:
+				_park_face = o["face"]
 			if not done and orders.size() > 1 and pos.distance_to(o["pos"]) < radius * 1.5 + 8.0:
 				done = true    # waypoints: do not slow to a stop at each one
 		"attack":
@@ -267,6 +280,10 @@ func _idle(_dt: float) -> void:
 		if _post != Vector3.INF:
 			if steer_to(_post, radius + 6.0):
 				_post = Vector3.INF
+		elif _park_face != Vector3.ZERO:
+			face(_park_face)
+			if heading.dot(_park_face) > 0.999:
+				_park_face = Vector3.ZERO
 		return
 	if stance == Stance.AGGRESSIVE and klass != "mothership":
 		if _post == Vector3.INF:
@@ -456,6 +473,27 @@ func take_damage(amount: float, attacker: SD2Unit = null) -> void:
 		die(attacker)
 
 
+func gain_xp(amount: float) -> void:
+	xp += amount
+	var base := maxf(float(def["cost"]), 60.0)
+	while rank < RANK_AT.size() and xp >= base * float(RANK_AT[rank]):
+		set_rank(rank + 1)
+		if team_id == Game.player_team_id:
+			Bus.notify.emit("%s promoted: %s" % [display_name(), RANK_NAMES[rank]], "good", pos)
+		Bus.unit_promoted.emit(self, rank)
+
+
+## Apply a rank's bonuses (also used when a saved or carried-over ship
+## comes back).
+func set_rank(r: int) -> void:
+	r = clampi(r, 0, RANK_AT.size())
+	var frac := hp / max_hp
+	max_hp = max_hp / (1.0 + RANK_HP * rank) * (1.0 + RANK_HP * r)
+	damage_mult = damage_mult / (1.0 + RANK_DAMAGE * rank) * (1.0 + RANK_DAMAGE * r)
+	hp = max_hp * frac
+	rank = r
+
+
 func heal(amount: float) -> void:
 	if alive:
 		hp = minf(max_hp, hp + amount)
@@ -471,6 +509,7 @@ func die(killer: SD2Unit = null) -> void:
 	build_queue.clear()
 	if ok(killer):
 		killer.kills += 1
+		killer.gain_xp(maxf(float(def["cost"]), 40.0))
 		var kt := killer.team()
 		kt.stats["kills"] = int(kt.stats.get("kills", 0)) + 1
 	var mt := team()
@@ -562,7 +601,7 @@ func to_dict() -> Dictionary:
 		"uid": uid, "def": def_id, "team": team_id, "hp": hp,
 		"pos": [pos.x, pos.y, pos.z], "heading": [heading.x, heading.y, heading.z],
 		"speed": speed, "orders": os, "stance": stance, "formation": formation,
-		"queue": build_queue.duplicate(true), "group": group, "kills": kills,
+		"queue": build_queue.duplicate(true), "group": group, "kills": kills, "xp": xp, "rank": rank,
 		"rally": [rally.x, rally.y, rally.z] if rally != Vector3.INF else null,
 		"extra": extra, "frozen": frozen, "damage_mult": damage_mult, "untargetable": untargetable,
 		"max_hp": max_hp, "max_speed": max_speed,
@@ -578,6 +617,8 @@ func from_dict(d: Dictionary) -> void:
 	formation = int(d.get("formation", 0))
 	group = int(d.get("group", -1))
 	kills = int(d.get("kills", 0))
+	xp = float(d.get("xp", 0.0))
+	rank = int(d.get("rank", 0))
 	frozen = bool(d.get("frozen", false))
 	damage_mult = float(d.get("damage_mult", 1.0))
 	untargetable = bool(d.get("untargetable", false))
