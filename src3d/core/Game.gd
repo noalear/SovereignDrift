@@ -48,6 +48,8 @@ var ai_factory: Callable
 var menu_factory: Callable
 ## Each: func(team, def_id, builder) -> String ("" = allowed, else reason).
 var build_filters: Array = []
+## Each: func(unit, dest) -> String ("" = may jump, else reason).
+var jump_filters: Array = []
 ## Each: func(team, builder) -> float multiplier on build speed.
 var build_speed_mods: Array = []
 ## scenario id -> script path (extends SD2Scenario).
@@ -64,11 +66,22 @@ var _modules_loaded := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SD2Defs.ensure_base()
+	SD2Hyperspace.install()
 	Bus.under_attack.connect(_on_under_attack)
 	Bus.notify.connect(func(_t, _k, pos):
 		if pos is Vector3:
 			last_event_pos = pos)
 	Bus.sim_tick.connect(_on_sim_tick)
+
+
+func _exit_tree() -> void:
+	# statics that hold callables or resources must be emptied before the
+	# engine tears scripts down, or it crashes on the way out
+	SD2Orders.handlers.clear()
+	SD2Fallback._mats.clear()
+	build_filters.clear()
+	build_speed_mods.clear()
+	jump_filters.clear()
 
 
 func _on_under_attack(u, _attacker) -> void:

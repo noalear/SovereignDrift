@@ -29,6 +29,12 @@ signal unit_captured(unit, old_team_id)            # (module)
 signal unit_docked(unit, carrier)                  # (module)
 signal unit_launched(unit, carrier)                # (module)
 
+# -- hyperspace (see SD2Hyperspace) ------------------------------------------
+signal hyperspace_charge(unit, dest)
+signal hyperspace_out(unit, from_pos, dest)
+signal hyperspace_in(unit, pos)
+signal hyperspace_aborted(unit)
+
 # -- combat ----------------------------------------------------------------
 ## weapon is the weapon def Dictionary (see docs/SD2_ARCHITECTURE.md).
 ## Fired for every shot, beam or projectile.

@@ -147,6 +147,13 @@ func _process(delta: float) -> void:
 		follow = live
 		if not follow.is_empty():
 			focus = SD2Orders.centroid(follow)
+	# never let the lens sink into the hull it is following
+	if not follow.is_empty() and not sensors:
+		var hull := 0.0
+		for u in follow:
+			hull = maxf(hull, u.radius)
+		if follow.size() == 1:
+			dist = maxf(dist, hull * 1.25 + 6.0)
 	var k := 1.0 - exp(-delta * 9.0)
 	_focus = _focus.lerp(focus, k)
 	_yaw = lerp_angle(_yaw, yaw, k)
@@ -161,6 +168,26 @@ func _apply() -> void:
 	position = _focus + off
 	var up := Vector3.UP
 	look_at(_focus, up)
+
+
+## Swing to a new angle and range over time (story cameras).  Any of the
+## three may be NAN to leave it alone.
+func swing(to_yaw: float, to_pitch: float, to_dist: float) -> void:
+	if not is_nan(to_yaw): yaw = to_yaw
+	if not is_nan(to_pitch): pitch = clampf(to_pitch, -1.45, 1.45)
+	if not is_nan(to_dist): dist = clampf(to_dist, MIN_DIST, SENSORS_DIST * 1.4)
+
+
+## The four corners of the view on the plane y (for a minimap footprint);
+## corners that miss the plane are left out.
+func footprint(y := 0.0) -> Array:
+	var out: Array = []
+	var sz := get_viewport().get_visible_rect().size
+	for c in [Vector2.ZERO, Vector2(sz.x, 0), sz, Vector2(0, sz.y)]:
+		var p = plane_point(c, y)
+		if p != null:
+			out.append(p)
+	return out
 
 
 func to_dict() -> Dictionary:
