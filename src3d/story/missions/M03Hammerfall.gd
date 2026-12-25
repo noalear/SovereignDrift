@@ -26,7 +26,7 @@ func info() -> Dictionary:
 		"objectives": {
 			"probes": {"text": "Build three probes"},
 			"survey": {"text": "Send a probe to each survey point over the Wound"},
-			"salvager": {"text": "Research salvage clamps and build a salvage corvette"},
+			"salvager": {"text": "Research salvage and build a salvage corvette"},
 			"fragment": {"text": "Salvage the anchor fragment and bring it to the Sovereign"},
 			"hold": {"text": "Hold until the drift drive is charged"},
 			"scouts": {"text": "Destroy the Loom scouts before they report", "kind": "secondary"},

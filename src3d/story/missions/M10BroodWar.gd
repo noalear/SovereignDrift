@@ -27,7 +27,7 @@ func info() -> Dictionary:
 			"stall": {"text": "Use the truce: build while she waits"},
 			"survive": {"text": "Survive until the drift drive is charged"},
 			"heddle": {"text": "Destroy the carrier Heddle", "kind": "secondary"},
-			"cruiser": {"text": "Research and build a heavy cruiser", "kind": "secondary"},
+			"cruiser": {"text": "Research and build a battlecruiser", "kind": "secondary"},
 		},
 	}
 
@@ -97,7 +97,7 @@ func lines() -> Array:
 		["m10_ashka_3", "ashka", "Refuse, and I will unpick your ship plate by plate and hang your million in my larder. Choose."],
 		["m10_open_3", "tenn_young", "She lies. I am very new, and even I can tell. But she will wait while she thinks you believe her."],
 		["m10_choice", "hale", "She will hear my answer from my flag officer. Lantern. What do we tell her?"],
-		["m10_cruiser", "voss", "Heavy cruiser Unbowed is away. Biggest thing I have ever built. Biggest thing anyone has built since the Hammer. Use her well."],
+		["m10_cruiser", "voss", "Battlecruiser Unbowed is away. Biggest thing I have ever built. Biggest thing anyone has built since the Hammer. Use her well."],
 		["m10_refuse_1", "hale", "Ashka Varr. This is the Sovereign. We have what is left of three peoples aboard, and none of them is yours to weigh. The answer is no."],
 		["m10_refuse_2", "ashka", "Then you are thread after all. All broods. Take them."],
 		["m10_stall_1", "hale", "Ashka Varr. It is a great deal to ask. My captains must be heard. Give me time to put it to them."],
@@ -106,7 +106,7 @@ func lines() -> Array:
 		["m10_stall_4", "hale", "It was worth the try. All hands, she is coming, and she is angry."],
 		["m10_battle_1", "hale", "All ships, this is it. Hold the line around the Sovereign. Nobody chases. Eight minutes."],
 		["m10_thess_1", "thess", "Solborn. The Unspun are with you. You stood between my brood and the dark. Today I stand between yours."],
-		["m10_battle_2", "marrow", "Second wave, starboard, with ion frigates. They will carve the Sovereign open if they reach her. Kill them at range."],
+		["m10_battle_2", "marrow", "Second wave, starboard, with lance frigates. They will carve the Sovereign open if they reach her. Kill them at range."],
 		["m10_corrigan_1", "corrigan", "Hale! I heard there was a spider fleet out here with nobody picking over it. Thought I would bring the family."],
 		["m10_corrigan_2", "kettle", "Corrigan, I could kiss you. I will not. But I could."],
 		["m10_battle_3", "kettle", "Third wave, coming up from below. Destroyers. Bombers, with me. We go for the engines."],
