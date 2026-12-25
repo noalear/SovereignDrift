@@ -127,8 +127,8 @@ func _update_buttons() -> void:
 func _node_pos(n: Dictionary) -> Vector2:
 	var sz := _root.size
 	var depths := float(SD2Drift.DEPTHS + 1)
-	var x := lerpf(sz.x * 0.2, sz.x * 0.94, float(n["depth"]) / depths)
-	var y := sz.y * 0.47 + float(n["row"]) * 120.0 + sin(float(n["depth"]) * 1.7 + float(n["row"])) * 26.0
+	var x := lerpf(sz.x * 0.21, sz.x * 0.95, float(n["depth"]) / depths)
+	var y := sz.y * 0.45 + float(n["row"]) * 170.0 + sin(float(n["depth"]) * 1.7 + float(n["row"])) * 34.0
 	return Vector2(x, y)
 
 
@@ -157,7 +157,7 @@ func _on_input(ev: InputEvent) -> void:
 
 func _node_at(p: Vector2) -> int:
 	for n in drift.run.get("nodes", []):
-		if _node_pos(n).distance_to(p) < 30.0:
+		if _node_pos(n).distance_to(p) < 36.0:
 			return int(n["id"])
 	return -1
 
@@ -186,13 +186,13 @@ func _draw_chart() -> void:
 	if drift == null or not drift.has_run():
 		return
 	var run := drift.run
-	c.draw_string(_title_font, Vector2(48, 78), "THE LONG DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color(0.75, 0.92, 1.0))
+	c.draw_string(_title_font, Vector2(48, 78), "THE LONG DRIFT", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(0.75, 0.92, 1.0))
 	var cur := drift.current()
 	var sub := "Sector %d of %d" % [int(cur["depth"]), SD2Drift.DEPTHS + 1]
 	if int(run.get("loop", 0)) > 0:
 		sub += "   Loop %d" % (int(run["loop"]) + 1)
 	sub += "   Sectors cleared %d   Best %d" % [int(run.get("sectors", 0)), int(Game.records.get("drift_best", 0))]
-	c.draw_string(_font, Vector2(50, 112), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.55, 0.7, 0.85))
+	c.draw_string(_font, Vector2(50, 118), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.55, 0.7, 0.85))
 	# links
 	var nodes: Array = run["nodes"]
 	var at := int(run["at"])
@@ -216,7 +216,7 @@ func _draw_chart() -> void:
 		var col: Color = KIND_COLORS.get(kind, Color.WHITE)
 		var choice := _is_choice(id)
 		var done := bool(n.get("done", false))
-		var r := 20.0
+		var r := 27.0
 		if not choice and not done and id != at:
 			col = Color(col.r, col.g, col.b, 0.45)
 		c.draw_circle(p, r + 3.0, Color(0.02, 0.04, 0.08))
@@ -232,52 +232,55 @@ func _draw_chart() -> void:
 			var tri := PackedVector2Array([p + Vector2(0, -r - 20), p + Vector2(-9, -r - 34), p + Vector2(9, -r - 34)])
 			c.draw_colored_polygon(tri, Color(0.4, 0.9, 1.0))
 		var icon: String = SD2Drift.KINDS.get(kind, {"icon": ">"})["icon"]
-		var isz := _title_font.get_string_size(icon, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
-		c.draw_string(_title_font, p + Vector2(-isz.x * 0.5, 7), icon, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, col)
+		var isz := _title_font.get_string_size(icon, HORIZONTAL_ALIGNMENT_LEFT, -1, 24)
+		c.draw_string(_title_font, p + Vector2(-isz.x * 0.5, 9), icon, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
+		if choice or id == at:
+			var nm: String = "YOU ARE HERE" if id == at else str(SD2Drift.KINDS[kind]["name"])
+			var ns := _font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+			c.draw_string(_font, p + Vector2(-ns.x * 0.5, r + 30.0), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(col.r, col.g, col.b, 0.95))
 	# the sector under the cursor (or the chosen one)
 	var show := _hover if _hover >= 0 else _selected
 	if show >= 0 and nodes[show]["kind"] != "start":
 		var n2: Dictionary = nodes[show]
 		var k: Dictionary = SD2Drift.KINDS[n2["kind"]]
-		var box := Rect2(sz.x * 0.5 - 380.0, sz.y - 250.0, 760.0, 118.0)
+		var box := Rect2(sz.x * 0.5 - 430.0, sz.y - 270.0, 860.0, 132.0)
 		c.draw_rect(box, Color(0.03, 0.06, 0.11, 0.92))
 		c.draw_rect(box, Color(0.3, 0.55, 0.75, 0.6), false, 1.5)
 		var kc: Color = KIND_COLORS.get(n2["kind"], Color.WHITE)
-		c.draw_string(_title_font, box.position + Vector2(22, 38), str(k["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, kc)
-		c.draw_string(_font, box.position + Vector2(22, 70), k["desc"], HORIZONTAL_ALIGNMENT_LEFT, 716, 21, Color(0.8, 0.88, 0.95))
+		c.draw_string(_title_font, box.position + Vector2(24, 42), str(k["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, kc)
+		c.draw_string(_font, box.position + Vector2(24, 78), k["desc"], HORIZONTAL_ALIGNMENT_LEFT, 812, 25, Color(0.8, 0.88, 0.95))
 		if n2["kind"] != "haven":
 			var threat := int(clampf(drift.threat_budget(n2) / 900.0, 1.0, 10.0))
-			c.draw_string(_font, box.position + Vector2(22, 100), "Threat " + "|".repeat(threat), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.5, 0.4))
+			c.draw_string(_font, box.position + Vector2(24, 112), "Threat " + "|".repeat(threat), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.5, 0.4))
 	# the fleet and the perks, down the left side
-	var y := 170.0
-	c.draw_string(_title_font, Vector2(50, y), "FLEET", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.5, 0.85, 1.0))
-	y += 30.0
-	c.draw_string(_font, Vector2(50, y), "%d RU" % int(run.get("ru", 0.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.85, 0.5))
-	y += 28.0
+	var y := 190.0
+	c.draw_string(_title_font, Vector2(50, y), "FLEET", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.5, 0.85, 1.0))
+	y += 36.0
+	c.draw_string(_font, Vector2(50, y), "%d RU" % int(run.get("ru", 0.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.95, 0.85, 0.5))
+	y += 34.0
 	var counts := {}
 	var hurt := 0
 	for item in run.get("fleet", []):
-		var d := SD2Defs.unit(str(item["def"]))
-		var nm: String = d.get("name", str(item["def"]))
+		var nm: String = drift.ship_name(str(item["def"]))
 		counts[nm] = int(counts.get(nm, 0)) + 1
 		if float(item.get("hp", 1.0)) < 0.6:
 			hurt += 1
 	for nm in counts:
-		c.draw_string(_font, Vector2(50, y), "%d  %s" % [counts[nm], nm], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.8, 0.88, 0.95))
-		y += 24.0
+		c.draw_string(_font, Vector2(50, y), "%d  %s" % [counts[nm], nm], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.8, 0.88, 0.95))
+		y += 28.0
 	if hurt > 0:
-		c.draw_string(_font, Vector2(50, y), "%d badly damaged" % hurt, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.55, 0.4))
-		y += 24.0
+		c.draw_string(_font, Vector2(50, y), "%d badly damaged" % hurt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.55, 0.4))
+		y += 28.0
 	var perks: Dictionary = run.get("perks", {})
 	if not perks.is_empty():
 		y += 16.0
-		c.draw_string(_title_font, Vector2(50, y), "IMPROVEMENTS", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.5, 1.0, 0.7))
-		y += 30.0
+		c.draw_string(_title_font, Vector2(50, y), "IMPROVEMENTS", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.5, 1.0, 0.7))
+		y += 36.0
 		for id in perks:
 			var pn: String = SD2Drift.PERKS[id]["name"]
 			var cnt := int(perks[id])
-			c.draw_string(_font, Vector2(50, y), pn + ("  x%d" % cnt if cnt > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.8, 0.95, 0.85))
-			y += 24.0
+			c.draw_string(_font, Vector2(50, y), pn + ("  x%d" % cnt if cnt > 1 else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.8, 0.95, 0.85))
+			y += 28.0
 	if not drift.pending_perks.is_empty():
 		c.draw_rect(Rect2(Vector2.ZERO, sz), Color(0, 0.01, 0.03, 0.72))
 		var head := "CHOOSE AN IMPROVEMENT"

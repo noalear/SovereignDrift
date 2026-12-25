@@ -196,6 +196,18 @@ func threat_budget(n: Dictionary) -> float:
 	return (520.0 + 330.0 * pow(depth, 1.25)) * (1.0 + 0.45 * loop)
 
 
+## What the player's people call a hull (the fleet module renames them by race).
+func ship_name(def_id: String) -> String:
+	var path := "res://src3d/fleet/FleetCatalog.gd"
+	if Game.modules.has("fleet") and ResourceLoader.exists(path):
+		var cat = load(path)
+		if cat != null and cat.has_method("race_def"):
+			var d: Dictionary = cat.race_def(str(run.get("race", "solborn")), def_id)
+			if d.has("name"):
+				return str(d["name"])
+	return str(SD2Defs.unit(def_id).get("name", def_id))
+
+
 func perk_count(id: String) -> int:
 	return int((run.get("perks", {}) as Dictionary).get(id, 0))
 
