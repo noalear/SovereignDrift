@@ -183,6 +183,16 @@ func run() -> void:
 	var st := mod.bridge.stats()
 	var names := (st.get("lines", []) as Array).map(func(l): return "%s=%s" % [l["name"], l["value"]])
 	check(int(st.get("stars", 0)) == 2 and str(st.get("difficulty", "")) == "Captain" and names.has("Bonus objectives=1 of 2"), "a scored mission reports stars, difficulty and bonus count: %s %s" % [str(st.get("stars")), str(st.get("difficulty"))])
+	# restarting from inside a match covers the screen first, then builds the new world
+	var old_ui := mod.game_ui
+	mod.bridge.send("load", {"slot": "ui_test_no_such_slot"})
+	check(old_ui.get_node_or_null("Busy") == null, "loading a slot that is not there covers nothing")
+	mod.bridge.send("restart")
+	mod.bridge.send("restart")          # a second press does nothing
+	check(old_ui.get_node_or_null("Busy") != null and Game.world == mw, "restarting covers the screen before the new world is built")
+	await _frames(5)
+	check(Game.world != null and Game.world != mw and mod.game_ui != null and mod.game_ui != old_ui and mod.game_ui.get_node_or_null("Busy") == null, "then the mission starts again, uncovered")
+	check(Game.world != null and Game.world.scenario != null and str(Game.world.scenario.scenario_id) == "m01_slipway", "and it is the same mission")
 	Game.stop()
 	await _frames(2)
 

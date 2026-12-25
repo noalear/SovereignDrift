@@ -96,6 +96,30 @@ func _ready() -> void:
 		root.add_child(Intro.new(str(bridge._ask("ui_intro_title", ""))))
 
 
+## A dark sheet over everything with one word on it, while the next world is
+## being built ("LOADING", "RESTARTING").  It goes away with this world.
+func show_busy(word: String) -> void:
+	hide_busy()
+	var veil := ColorRect.new()
+	veil.name = "Busy"
+	veil.color = Color(0.008, 0.016, 0.035)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(veil)
+	var text := SD2UI.heading(word, SD2UI.SIZE_TITLE, SD2UI.DIM)
+	text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	veil.add_child(text)
+
+
+func hide_busy() -> void:
+	var veil := get_node_or_null("Busy")
+	if veil != null:
+		remove_child(veil)
+		veil.queue_free()
+
+
 ## The first seconds of a mission: up from black, with its name.
 class Intro extends Control:
 	var title := ""
