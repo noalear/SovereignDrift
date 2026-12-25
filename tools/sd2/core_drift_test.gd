@@ -112,7 +112,8 @@ func run() -> void:
 	w = _enter("battle")
 	pid = Game.player_team_id
 	var i: SD2Unit = w.first_of(pid, "interceptor")
-	check(absf(i.max_hp - float(i.def["hp"]) * 1.12) < 1.0, "reinforced hulls apply to carried ships")
+	var plain := w.spawn_unit("interceptor", pid, Vector3(0, 500, 0))
+	check(absf(i.max_hp / plain.max_hp - 1.12) < 0.01, "reinforced hulls apply to carried ships (x%.2f)" % (i.max_hp / plain.max_hp))
 
 	# haven repairs and offers a perk without a battle
 	var h: Dictionary = d.choices()[0]

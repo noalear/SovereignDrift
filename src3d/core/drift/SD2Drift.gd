@@ -316,17 +316,11 @@ func take_perk(id: String) -> void:
 
 ## Apply the run's perks to a freshly spawned player ship.
 func apply_perks(u: SD2Unit, fresh_build := false) -> void:
-	var h := perk_count("hulls")
-	if h > 0:
-		var f := u.hp / u.max_hp
-		u.max_hp *= 1.0 + 0.12 * h
-		u.hp = u.max_hp * f
-	u.damage_mult *= 1.0 + 0.10 * perk_count("gunnery")
-	var b := perk_count("burners")
-	u.max_speed *= 1.0 + 0.10 * b
-	u.turn_rate *= 1.0 + 0.10 * b
-	u.accel *= 1.0 + 0.10 * b
-	u.sensor *= 1.0 + 0.35 * perk_count("scanners")
+	u.set_mult("hp", 1.0 + 0.12 * perk_count("hulls"))
+	u.set_mult("damage", u.damage_mult / float(u.extra.get("perk_dmg", 1.0)) * (1.0 + 0.10 * perk_count("gunnery")))
+	u.extra["perk_dmg"] = 1.0 + 0.10 * perk_count("gunnery")
+	u.set_mult("speed", 1.0 + 0.10 * perk_count("burners"))
+	u.set_mult("sensor", 1.0 + 0.35 * perk_count("scanners"))
 	if fresh_build and perk_count("crews") > 0 and u.rank < 1:
 		u.set_rank(1)
 

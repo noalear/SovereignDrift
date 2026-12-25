@@ -239,12 +239,12 @@ func apply_def(u: SD2Unit, fresh: bool) -> void:
 		u.extra["jit"] = snappedf(u.max_speed / base_speed, 0.001) if base_speed > 0.0 else 1.0
 	u.def = d
 	# veterancy (core) multiplies the hull: keep it on top of the row
-	u.max_hp = float(d["hp"]) * (1.0 + SD2Unit.RANK_HP * u.rank)
+	u.max_hp = float(d["hp"]) * (1.0 + SD2Unit.RANK_HP * u.rank) * u.hp_mult
 	u.hp = maxf(1.0, u.max_hp * frac) if not fresh else u.max_hp
 	u.armor = float(d["armor"])
-	u.sensor = float(d["sensor"])
-	u.accel = float(d["accel"])
-	u.max_speed = float(d["speed"]) * float(u.extra["jit"]) * speed_factor(u)
+	u.sensor = float(d["sensor"]) * u.sensor_mult
+	u.accel = float(d["accel"]) * u.speed_mult
+	u.max_speed = float(d["speed"]) * float(u.extra["jit"]) * speed_factor(u) * u.speed_mult
 	var ws: Array = d["weapons"]
 	var old: Array = u.weapons
 	var fresh_ws: Array = []
