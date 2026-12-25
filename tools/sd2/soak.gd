@@ -10,6 +10,7 @@ func _ready() -> void:
 	var minutes := 20.0
 	var opts := {"view": false, "seed": 11, "enemies": 1}
 	var auto_player := true
+	var every := 60.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--scenario="): scenario = a.trim_prefix("--scenario=")
 		elif a.begins_with("--minutes="): minutes = float(a.trim_prefix("--minutes="))
@@ -18,6 +19,7 @@ func _ready() -> void:
 		elif a.begins_with("--difficulty="): opts["difficulty"] = int(a.trim_prefix("--difficulty="))
 		elif a.begins_with("--seed="): opts["seed"] = int(a.trim_prefix("--seed="))
 		elif a == "--idle-player": auto_player = false
+		elif a.begins_with("--every="): every = float(a.trim_prefix("--every="))
 	Game.test_mode = true
 	var w: SD2World = Game.start(scenario, opts)
 	w.auto_step = false
@@ -46,7 +48,7 @@ func _ready() -> void:
 			print("   slow step %.1f ms at %.2f s, %d units, %d shots" % [took / 1000.0, w.time, w.units.size(), w.shots.list.size()])
 		worst = maxi(worst, took)
 		if w.time >= next_print:
-			next_print += 60.0
+			next_print += every
 			var line := "%2d:%02d " % [int(w.time) / 60, int(w.time) % 60]
 			for t in w.teams:
 				var by := {}
@@ -54,6 +56,8 @@ func _ready() -> void:
 					by[u.klass] = int(by.get(u.klass, 0)) + 1
 				line += " | %s ru %d units %d %s tech %d k%d l%d" % [t.name.left(10), int(t.ru), w.units_of(t.id).size(),
 					str(by).replace("\"", ""), t.research.size(), int(t.stats.get("kills", 0)), int(t.stats.get("lost", 0))]
+			var pms := w.mothership(pid)
+			line += " | home %d%%" % (int(pms.hp / pms.max_hp * 100.0) if pms != null else 0)
 			line += " | rocks %d shots %d worst %.1f ms" % [w.resources.size(), w.shots.list.size(), worst / 1000.0]
 			worst = 0
 			print(line)

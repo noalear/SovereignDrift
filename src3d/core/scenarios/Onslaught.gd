@@ -99,7 +99,7 @@ func _spawn_wave() -> void:
 	var roster := _roster()
 	if roster.is_empty():
 		return
-	var cap := 120.0 + wave * 90.0            # dearest hull allowed this wave
+	var cap := 100.0 + (wave - 1) * 80.0      # dearest hull allowed: strike craft first, frigates by wave 5
 	var ang := world.rng.randf() * TAU
 	var from := Vector3(cos(ang), world.rng.randf_range(-0.2, 0.2), sin(ang)) * 2700.0
 	var facing := -from.normalized()
