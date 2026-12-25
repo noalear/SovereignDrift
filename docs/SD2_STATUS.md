@@ -26,7 +26,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 ## Known gaps
 
 - No music yet (by request).
-- Balance has had two passes with the matchup report (`docs/SD2_FLEET.md`, "Who beats what") but no human play-test. Normal is tuned to lose to an attentive new player: in headless matches a hard commander on the player's side beat a normal enemy on Crossing and Kuiper Reach and lost a 29 minute game on The Deep. Whether Normal feels fair to a person is not checked.
+- Balance has had two passes with the matchup report (`docs/SD2_FLEET.md`, "Who beats what") but no human play-test. Normal is tuned to lose to an attentive new player: in headless matches a hard commander on the player's side beat a normal enemy in all ten matches across the five maps, in 18 to 25 minutes. Whether Normal feels fair to a person is not checked.
 - The Endless Drift gets harder slowly for a strong player; later loops want sharper teeth.
 - One stutter of about 0.1 s the first time research is started in a match.
 - No multiplayer.
