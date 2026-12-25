@@ -1,4 +1,4 @@
-## The Long Drift: chart generation, every sector kind, the drive, the Hunt,
+## The Endless Drift: chart generation, every sector kind, the drive, the Hunt,
 ## jumping out with the fleet, perks, havens, losing, and the Gate.
 extends SD2Test
 

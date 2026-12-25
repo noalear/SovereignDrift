@@ -72,9 +72,32 @@ func _drift_shots() -> void:
 	d.abandon()
 
 
+## --only=play: any scenario, a few moments apart, camera on your fleet.
+func _play_shots() -> void:
+	var secs := 20.0
+	var dist := 700.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--secs="): secs = float(a.trim_prefix("--secs="))
+		elif a.begins_with("--dist="): dist = float(a.trim_prefix("--dist="))
+	var w := Game.start(scenario, {"seed": 7, "force_view": true})
+	w.auto_step = false
+	for i in 3:
+		await sim(secs)
+		var ms := w.mothership(Game.player_team_id)
+		var at: Vector3 = ms.pos if ms != null else SD2Orders.centroid(w.units_of(Game.player_team_id))
+		Game.camera.jump_to(at, dist)
+		Game.camera.yaw = 0.7 + i * 0.9
+		Game.camera.pitch = 0.3
+		Game.camera.from_dict(Game.camera.to_dict())
+		await snap("play_%s_%d" % [scenario, i])
+
+
 func _run() -> void:
 	if only == "drift":
 		await _drift_shots()
+		return
+	if only == "play":
+		await _play_shots()
 		return
 	var w := Game.start(scenario, {"seed": 7, "force_view": true})
 	w.auto_step = false

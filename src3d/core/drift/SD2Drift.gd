@@ -1,4 +1,4 @@
-## SD2Drift -- "The Long Drift", the run mode (Game.drift).
+## SD2Drift -- "The Endless Drift", the run mode (Game.drift).
 ##
 ## One run: the mothership and whatever fleet survives jump from sector to
 ## sector along a branching chart toward the Anchorage.  Each sector is an

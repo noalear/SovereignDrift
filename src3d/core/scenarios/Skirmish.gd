@@ -16,28 +16,28 @@ const MAP_ORDER := ["crossing", "belt", "deep", "triad", "shoals"]
 ## home is the player's start, foes the enemy starts (first N used), fields
 ## are [x, y, z, rocks, spread, amount each].
 const MAPS := {
-	"crossing": {"name": "The Crossing", "max_enemies": 2,
+	"crossing": {"sky": "azure", "name": "The Crossing", "max_enemies": 2,
 		"desc": "Two fleets, one rich field between them. A straight fight.",
 		"bounds": 5200.0, "home": [0, 0, 1900],
 		"foes": [[0, 0, -2600], [2600, 150, -700]],
 		"fields": [[0, 60, -350, 14, 420, 2200], [-1500, -80, 300, 7, 260, 1800], [1500, 90, 200, 7, 260, 1800]]},
-	"belt": {"name": "Kuiper Reach", "max_enemies": 3,
+	"belt": {"sky": "ember", "name": "Kuiper Reach", "max_enemies": 3,
 		"desc": "A thick belt of rock rings the map. Plenty to mine, nowhere to hide.",
 		"bounds": 5600.0, "home": [0, 0, 2800],
 		"foes": [[0, 0, -2800], [2800, 0, 0], [-2800, 0, 0]],
 		"fields": [[1400, 0, 1400, 10, 380, 1800], [-1400, 0, 1400, 10, 380, 1800],
 			[1400, 0, -1400, 10, 380, 1800], [-1400, 0, -1400, 10, 380, 1800], [0, 0, 0, 16, 520, 2600]]},
-	"deep": {"name": "The Deep", "max_enemies": 2,
+	"deep": {"sky": "violet", "name": "The Deep", "max_enemies": 2,
 		"desc": "The enemy sits far below you. Use the height: come down on them.",
 		"bounds": 5200.0, "home": [0, 900, 1700],
 		"foes": [[0, -900, -1900], [-2400, -600, 400]],
 		"fields": [[0, 0, 0, 12, 380, 2400], [900, 500, 900, 6, 220, 1600], [-900, -500, -900, 6, 220, 1600]]},
-	"triad": {"name": "Triad", "max_enemies": 2,
+	"triad": {"sky": "verdant", "name": "Triad", "max_enemies": 2,
 		"desc": "Three corners, one centre. Whoever holds the middle gets rich.",
 		"bounds": 5400.0, "home": [0, 0, 2700],
 		"foes": [[2340, 0, -1350], [-2340, 0, -1350]],
 		"fields": [[0, 0, 0, 18, 480, 2600], [1300, 60, 800, 6, 240, 1500], [-1300, -60, 800, 6, 240, 1500], [0, 0, -1500, 6, 240, 1500]]},
-	"shoals": {"name": "Ember Shoals", "max_enemies": 3,
+	"shoals": {"sky": "ember", "name": "Ember Shoals", "max_enemies": 3,
 		"desc": "Small poor fields everywhere. Expand early or starve.",
 		"bounds": 5600.0, "home": [-2400, 0, 2400],
 		"foes": [[2400, 0, -2400], [2400, 200, 2400], [-2400, -200, -2400]],
@@ -65,6 +65,7 @@ func setup(w: SD2World) -> void:
 	var start_ru: float = options.get("ru", 1500.0)
 	w.bounds = float(map["bounds"])
 	w.data["map"] = map_id
+	w.data["sky"] = options.get("sky", map.get("sky", "azure"))
 	var p := w.add_team("Sovereign Fleet", race, COLORS.get(race, Color.CORNFLOWER_BLUE),
 		{"is_player": true, "ru": start_ru, "income": 6.0})
 	Game.player_team_id = p.id
