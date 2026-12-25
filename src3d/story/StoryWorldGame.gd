@@ -24,6 +24,10 @@ const TEAM_NAMES := {"ally:solborn": "Solborn Yards", "ally:ephyri": "The Ephyri
 const FIELDS := {"asteroid_field": ["ore", 9, 1500.0], "ice_field": ["ore", 10, 1400.0], "gas_cloud": ["nebula", 10, 1200.0],
 	"debris_field": ["wreck", 7, 900.0], "derelict_field": ["wreck", 8, 1300.0]}
 ## A tech is also taken as known once the player owns the hull it unlocks.
+## The backdrop of each mission (the fx module's sky presets).
+const SKIES := {"m01_slipway": "ember", "m02_last_convoy": "azure", "m03_hammerfall": "ember", "m04_dead_reckoning": "void",
+	"m05_tidewrack": "verdant", "m06_the_web": "violet", "m07_cutstrand": "void", "m08_deep_water": "verdant",
+	"m09_lantern_road": "ember", "m10_brood_war": "violet", "m11_aurelia": "azure", "m12_cut_the_thread": "ember"}
 const TECH_HULL := {"corvette_frames": "corvette", "salvage_clamps": "salvager", "bomber_frames": "bomber", "frigate_hulls": "frigate",
 	"ion_cannons": "ion_frigate", "field_repair": "repair_corvette", "capital_hulls": "destroyer", "heavy_cruisers": "cruiser"}
 ## Story tech -> ids the fleet's tech tree might use for it.
@@ -66,6 +70,11 @@ var _t_slow := 0.0
 var _time := 0.0
 var _removed := {}            # uids the story took off the map (not losses)
 var _letterbox := false
+var scenery: SD2StoryScenery = null
+var _scenery_tried := false
+var _cam_saved := {}
+var _opening := true          # the first scripted moment sets the play camera's angle
+var _animatic_on := false
 
 
 func bind(world: SD2World, sc: Node, opts: Dictionary) -> void:
@@ -97,6 +106,7 @@ func setup(mission_info: Dictionary) -> void:
 		points[k] = pts[k] * SCALE
 	var start: Dictionary = info.get("start", {})
 	w.bounds = 5600.0
+	w.data["sky"] = str(info.get("sky", SKIES.get(str(info.get("id", "")), "void")))
 	var ru := float(start.get("resources", 0))
 	var carried: Array = options.get("fleet", [])
 	if not carried.is_empty():
@@ -589,21 +599,82 @@ func ping(id: String, p, label: String) -> void:
 func camera(target, _seconds: float) -> void:
 	if Game.camera == null:
 		return
+	_make_scenery()
+	var cam = Game.camera
 	var p := point(target)
-	var d := 900.0
 	if target is String and not points.has(target):
-		for u in group(target):
-			d = maxf(d, u.radius * 6.0)
-	Game.camera.focus_on(p, d)
+		# a ship or a group: come in close and low
+		var units := group(target)
+		var d := 260.0
+		for u in units:
+			d = maxf(d, u.radius * 4.2)
+		cam.focus_on(p, d)
+		cam.follow = units.duplicate()
+		cam.swing(_hero_yaw(), 0.34, d)
+		return
+	if target is String and scenery != null and scenery.has_body(target):
+		# a world or a star: frame the Sovereign against it
+		var dir := scenery.direction(target)
+		var ms := w.mothership(player_id)
+		var at := ms.pos if ms != null else Vector3.ZERO
+		var d := (ms.radius * 5.0) if ms != null else 600.0
+		cam.focus_on(at, d)
+		var size := deg_to_rad(float(scenery.bodies[target].size))
+		var want_pitch := clampf(asin(clampf(-dir.y, -1.0, 1.0)) - size * 0.8, 0.1, 0.6)
+		cam.swing(scenery.yaw_to(target, -0.1), want_pitch, d)
+		return
+	var near := false
+	for u in w.units:
+		if SD2Unit.ok(u) and u.pos.distance_to(p) < 700.0:
+			near = true
+			break
+	cam.focus_on(p, 620.0 if near else 900.0)
+	cam.swing(NAN, 0.4, NAN)
 
 
 func letterbox(on: bool) -> void:
 	cinematic = on
-	_letterbox = on
 	if Game.camera != null:
-		Game.camera.locked = on
+		var cam = Game.camera
+		if on and not _letterbox:
+			_cam_saved = {"yaw": cam.yaw, "pitch": cam.pitch, "dist": cam.dist}
+		elif not on and _letterbox and not _cam_saved.is_empty():
+			# hand the camera back the way the player had it, on the flagship
+			cam.follow = []
+			cam.swing(_hero_yaw() if _opening else NAN, float(_cam_saved.pitch), float(_cam_saved.dist))
+			_opening = false
+			var ms := w.mothership(player_id)
+			if ms != null:
+				cam.focus_on(ms.pos, float(_cam_saved.dist))
+			_cam_saved = {}
+		cam.locked = on
+	_letterbox = on
 	if Game.input != null:
 		Game.input.blocked = on
+
+
+## The camera angle that puts the mission's own world behind the subject
+## (NAN, which leaves the angle alone, when the mission has none).
+func _hero_yaw() -> float:
+	if scenery == null or scenery.hero() == "":
+		return NAN
+	return scenery.yaw_to(scenery.hero(), 0.12)
+
+
+## The worlds behind the mission (only where there is a screen to see them).
+func _make_scenery() -> void:
+	if _scenery_tried:
+		return
+	_scenery_tried = true
+	if DisplayServer.get_name() == "headless" or w == null:
+		return
+	if SD2StoryScenery.bodies_for(str(info.get("id", ""))).is_empty():
+		return
+	scenery = SD2StoryScenery.make(str(info.get("id", "")))
+	w.add_child(scenery)
+	var fx = Game.modules.get("fx")
+	if fx != null and fx.get("env") != null and is_instance_valid(fx.env):
+		scenery.light(fx.env.sun)
 
 
 func invulnerable(tag: String, on: bool) -> void:
@@ -648,6 +719,18 @@ func _dim(u: SD2Unit) -> void:
 
 func mood(mood_name: String) -> void:
 	w.data["story_mood"] = mood_name
+
+
+func animatic(id: String) -> void:
+	var mod = Game.modules.get("story")
+	if mod == null or Game.test_mode or DisplayServer.get_name() == "headless":
+		return
+	_animatic_on = true
+	mod.show_storyboard(id, func(): _animatic_on = false)
+
+
+func animatic_busy() -> bool:
+	return _animatic_on
 
 
 func finish(won: bool) -> void:
@@ -703,6 +786,10 @@ func _on_captured(u, _old_team) -> void:
 
 func tick(dt: float) -> void:
 	_time += dt
+	_make_scenery()
+	if _letterbox and Game.camera != null:
+		# a slow drift around the subject while the talking is done
+		Game.camera.yaw += dt * 0.009
 	_t_orders -= dt
 	_t_slow -= dt
 	if _t_orders <= 0.0:

@@ -102,18 +102,24 @@ func _process(delta: float) -> void:
 	_view.queue_redraw()
 
 
+## How far the map is turned: the camera's heading when the player asked
+## for a map that turns with the view, else nothing (north up).
+func _turn() -> float:
+	return float(_info.get("yaw", 0.0)) if bool(SD2Settings.get_value("minimap_rotate")) else 0.0
+
+
 func to_map(world: Vector2) -> Vector2:
 	var center: Vector2 = _info.get("center", Vector2.ZERO)
 	var radius := maxf(float(_info.get("radius", 1000.0)), 1.0)
 	var half := _view.size * 0.5
-	return half + (world - center) / radius * half
+	return half + (world - center).rotated(_turn()) / radius * half
 
 
 func to_world(local: Vector2) -> Vector2:
 	var center: Vector2 = _info.get("center", Vector2.ZERO)
 	var radius := maxf(float(_info.get("radius", 1000.0)), 1.0)
 	var half := _view.size * 0.5
-	return center + (local - half) / half * radius
+	return center + ((local - half) / half * radius).rotated(-_turn())
 
 
 func _map_input(ev: InputEvent) -> void:
@@ -191,10 +197,19 @@ func _draw_map() -> void:
 	var cam: PackedVector2Array = _info.get("camera", PackedVector2Array())
 	if cam.size() >= 3:
 		var pts := PackedVector2Array()
+		var inside := 0
 		for q in cam:
-			pts.append(to_map(q).clamp(Vector2(-40, -40), s + Vector2(40, 40)))
-		pts.append(pts[0])
-		v.draw_polyline(pts, Color(1, 1, 1, 0.85), 1.2, true)
+			var mp := to_map(q)
+			if Rect2(Vector2.ZERO, s).has_point(mp):
+				inside += 1
+			pts.append(mp)
+		# pulled right back, the view holds the whole map: a frame says more
+		# than stray edges cutting across it
+		if inside == 0 and Geometry2D.is_point_in_polygon(half, pts):
+			v.draw_rect(Rect2(Vector2(3, 3), s - Vector2(6, 6)), Color(1, 1, 1, 0.5), false, 1.0)
+		else:
+			pts.append(pts[0])
+			v.draw_polyline(pts, Color(1, 1, 1, 0.85), 1.2, true)
 	for p in _pings:
 		var f: float = p["t"] / PING_TIME
 		var mp := to_map(p["pos"])

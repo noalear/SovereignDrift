@@ -14,6 +14,9 @@ const STATUS_GAP := {"ms_attack": 14.0, "collector_attack": 20.0, "under_attack"
 var audio: SD2Audio
 var comms: SD2Comms
 var world: SD2World = null
+## The "Ship chatter" setting: "normal", "less" (about half the status
+## calls and barks) or "off".  Story lines are never dropped.
+var chatter_level := "normal"
 var _status_at := {}
 var _last_select := -10.0
 var _last_order := -10.0

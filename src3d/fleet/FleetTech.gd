@@ -187,6 +187,7 @@ const TECHS := {
 }
 
 static var _order: Array = []
+static var _trees: Dictionary = {}             # race -> the rows of tree() (do not edit)
 
 ## Labs a side needs before it may start a technology of each tier.
 const TIER_LABS := {1: 1, 2: 1, 3: 2, 4: 3}
@@ -226,6 +227,8 @@ static func unlocks(race: String, id: String) -> Array:
 ## with id, name, branch, tier, costs, time, prerequisites, labs and what
 ## it unlocks (ids and player-facing names).
 static func tree(race: String) -> Array:
+	if _trees.has(race):
+		return _trees[race]
 	var out: Array = []
 	for id: String in for_race(race):
 		var t: Dictionary = TECHS[id]
@@ -240,4 +243,5 @@ static func tree(race: String) -> Array:
 			"time": t["time"], "prerequisites": t["req"], "labs": t["labs"],
 			"description": t["desc"], "unlocks_ids": ships, "unlocks": names,
 		})
+	_trees[race] = out
 	return out

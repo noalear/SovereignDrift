@@ -408,6 +408,8 @@ func ui_unit(id: Variant) -> Dictionary:
 		"building": str(u.build_queue[0].get("id", "")) if not u.build_queue.is_empty() else "", "speed": u.max_speed,
 		"dps": weapon_dps(u.def) * u.damage_mult, "range": u.attack_range, "abilities": [], "pos": u.pos}
 	_fleet_unit(u, d)
+	var owner := u.team()
+	d["portrait"] = _portrait(owner.race if owner != null else "solborn", u.def, u.def_id)
 	for m in _modules_with("ui_unit"):
 		var extra: Variant = m.ui_unit(_team(), u)
 		if extra is Dictionary:
@@ -441,6 +443,8 @@ func ui_unit_type(type: String) -> Dictionary:
 		"range": _max_range(def), "armor": ("%d" % int(armor)) if armor > 0.0 else "", "requires": def.get("requires", []), "limit": int(def.get("limit", 0)),
 		"strong": strong, "weak": weak}
 	_fleet_type(type, d)
+	var mine := _team()
+	d["portrait"] = _portrait(str(def.get("race", mine.race if mine != null else "solborn")), def, type)
 	for m in _modules_with("ui_unit_type"):
 		var extra: Variant = m.ui_unit_type(type)
 		if extra is Dictionary:
@@ -579,12 +583,16 @@ func ui_producers() -> Array:
 		if not SD2Unit.ok(u) or not u.is_builder():
 			continue
 		var q := []
+		var f := _fleet()
+		var lanes := maxi(1, int(f.build_lanes(u))) if f != null and f.has_method("build_lanes") else 1
 		for i in u.build_queue.size():
 			var job: Dictionary = u.build_queue[i]
 			var total := maxf(float(job.get("time", 1.0)), 0.01)
-			var frac: float = u.build_fraction() if i == 0 else 0.0
-			q.append({"uid": i, "type": str(job.get("id", "")), "progress": frac, "remaining": (1.0 - frac) * total / maxf(Game.build_speed(_team(), u), 0.01), "paused": bool(u.extra.get("build_paused", false)) and i == 0, "count": 1})
-		out.append({"id": u.uid, "name": u.display_name(), "type": u.def_id, "icon": icon_for(u.def), "options": _build_menu(u), "queue": q,
+			# a yard with several slipways works on the first few at once
+			var frac := clampf(float(job.get("progress", 0.0)) / total, 0.0, 1.0)
+			q.append({"uid": i, "type": str(job.get("id", "")), "progress": frac, "active": i < lanes, "remaining": (1.0 - frac) * total / maxf(Game.build_speed(_team(), u), 0.01),
+				"paused": bool(u.extra.get("build_paused", false)) and i < lanes, "count": 1})
+		out.append({"id": u.uid, "name": u.display_name(), "type": u.def_id, "icon": icon_for(u.def), "options": _build_menu(u), "queue": q, "lanes": lanes,
 			"queue_max": int(u.def.get("queue_max", 0)), "rally": u.rally if u.rally != Vector3.INF else null})
 	return out
 
@@ -772,7 +780,55 @@ func ui_map() -> Dictionary:
 			var c := flat(Game.camera.focus)
 			var s := Game.camera.dist * 0.6
 			foot = PackedVector2Array([c + Vector2(-s, -s), c + Vector2(s, -s), c + Vector2(s, s), c + Vector2(-s, s)])
-	return {"center": Vector2.ZERO, "radius": (world.bounds if world != null else 5000.0) * 1.05, "camera": foot, "fog": not Game.reveal_all}
+	var yaw := Game.camera.yaw if Game.camera != null and is_instance_valid(Game.camera) else 0.0
+	return {"center": Vector2.ZERO, "radius": (world.bounds if world != null else 5000.0) * 1.05, "camera": foot, "fog": not Game.reveal_all, "yaw": yaw}
+
+
+## The art module's rendered picture of a ship, or null when there is none
+## (the interface then draws its own glyph).
+func _portrait(race: String, def: Dictionary, id: String) -> Texture2D:
+	var key := race + "/" + id
+	if not _portraits.has(key):
+		var fx: Object = Game.modules.get("fx")
+		var tex: Variant = null
+		if fx != null and fx.has_method("icon_for"):
+			tex = fx.icon_for(race, str(def.get("model", id)), str(def.get("class", "")))
+		_portraits[key] = tex if tex is Texture2D else null
+	return _portraits[key]
+
+
+var _portraits := {}
+
+
+## First-time hints stay out of automated runs.
+func ui_hints_allowed() -> bool:
+	return not Game.test_mode
+
+
+## Weapon reach of the selected warships as rings on the screen, for the
+## "range rings" setting: [{points: PackedVector2Array, color}].  One ring
+## per ship up to a dozen, longest reach first.
+func ui_range_rings() -> Array:
+	var out := []
+	var cam: SD2Camera = Game.camera
+	var inp: SD2Input = Game.input
+	if cam == null or inp == null or not is_instance_valid(cam) or not cam.is_inside_tree():
+		return out
+	var armed: Array = inp.selection.filter(func(u): return SD2Unit.ok(u) and u.attack_range > 1.0)
+	armed.sort_custom(func(a, b): return a.attack_range > b.attack_range)
+	for u in armed.slice(0, 12):
+		var pts := PackedVector2Array()
+		var whole := true
+		for i in 49:
+			var a := i * TAU / 48.0
+			var p: Vector3 = u.pos + Vector3(cos(a), 0.0, sin(a)) * u.attack_range
+			if cam.is_position_behind(p):
+				whole = false
+				break
+			pts.append(cam.unproject_position(p))
+		if whole:
+			out.append({"points": pts, "color": SD2Settings.relation_color("own" if u.team_id == Game.player_team_id else "enemy")})
+	return out
 
 
 func ui_objectives() -> Array:
@@ -1282,3 +1338,7 @@ func _fleet_type(type: String, d: Dictionary) -> void:
 				weak.append(CLASS_PLURALS[k])
 		d["strong"] = strong if strong.size() < CLASS_PLURALS.size() else []
 		d["weak"] = weak
+		# a ship that barely scratches paint has no business claiming a strength
+		if best < 20.0 or str(row.get("role", "")).to_lower() in ["recon", "harvest", "repair", "salvage", "support", "research", "refine"]:
+			d["strong"] = []
+			d["weak"] = []
