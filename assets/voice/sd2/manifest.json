@@ -2699,6 +2699,18 @@
   "speaker": "kettle",
   "text": "Jump signatures behind us. A relief force, and they have a destroyer with them. Somebody watch the Sovereign."
  },
+ "m09_sortie_1": {
+  "key": "fb64df02fff1",
+  "seconds": 7.44,
+  "speaker": "kettle",
+  "text": "Strike craft coming off the Loom yards, straight for the Sovereign. They are not going to sit and watch us cut their strings."
+ },
+ "m09_sortie_2": {
+  "key": "0802a70e04aa",
+  "seconds": 4.57,
+  "speaker": "marrow",
+  "text": "Another sortie, bigger than the last. They will keep coming until that shield is down."
+ },
  "m09_t1": {
   "key": "d5d6ad204831",
   "seconds": 3.42,
