@@ -85,9 +85,22 @@ func on_world_ready(w: SD2World) -> void:
 			t.income = BASE_INCOME if w.mothership(t.id) != null else 0.0
 			if not st.has("started"):
 				st["started"] = true
-				st["exotics"] = float(st["exotics"]) + START_EXOTICS
+				var start_x := START_EXOTICS
+				if w.scenario != null:
+					start_x = float(w.scenario.options.get("fleet_exotics", START_EXOTICS))
+				st["exotics"] = float(st["exotics"]) + start_x
 		if not no_nebula:
 			_seed_nebulae(w)
+		# scenario option fleet_tech: start every side with the tree
+		# researched up to that tier (1..4)
+		var tier := 0
+		if w.scenario != null:
+			tier = clampi(int(w.scenario.options.get("fleet_tech", 0)), 0, 4)
+		if tier > 0:
+			for t2: SD2Team in w.teams:
+				for id: String in SD2FleetTech.for_race(t2.race):
+					if int(SD2FleetTech.TECHS[id]["tier"]) <= tier and not t2.research.has(id):
+						fleet.research.grant(t2, id, false)
 	for u: SD2Unit in w.units:
 		if u.has_ability("harvest") and u.orders.is_empty() and (first or u.extra.has("res")):
 			u.give_order({"type": "harvest"})
