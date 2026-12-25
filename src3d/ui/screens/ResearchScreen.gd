@@ -113,7 +113,7 @@ func _init(b: SD2UIBridge, args: Dictionary = {}) -> void:
 	super(b)
 	title = "Research"
 	icon = "science"
-	window_size = Vector2(1680, 920)
+	window_size = Vector2(1680, 880)
 	selected = str(args.get("tech", ""))
 	_reveal = not selected.is_empty()
 	add_hint("Enter", "Research or queue", true)
