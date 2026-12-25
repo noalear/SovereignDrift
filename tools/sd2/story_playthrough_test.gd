@@ -64,10 +64,9 @@ func _play(mid: String) -> Dictionary:
 	for b in beats:
 		if not story.fired.has(b.get("id", "")) and not b.get("bad", false) and b.has("when"):
 			unfired.append(b.get("id", ""))
-	if story.won and not str(Game.last_result.get("reason", "")).begins_with("Mission complete: "):
-		errors.append("no result on the end screen: %s" % str(Game.last_result.get("reason", "")))
+	if story.won and str(Game.last_result.get("reason", "")) != "Mission complete":
+		errors.append("wrong line on the end screen: %s" % str(Game.last_result.get("reason", "")))
 	print("  path %s: %s" % [mid, " ".join(story.fired.keys())])
-	print("  end screen: ", Game.last_result.get("reason", ""))
 	var res := {"won": story.won, "time": story.time, "open": open, "unfired": [] if story.won else unfired, "errors": errors}
 	Game.stop()
 	return res
