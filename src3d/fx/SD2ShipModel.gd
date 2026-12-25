@@ -111,6 +111,35 @@ static func create(p_faction: String, p_class: String, p_team := Color(0, 0, 0, 
 	return m
 
 
+## A dead hull for a wreck resource: burnt through, dark, and broken off along a slanted tear.
+static func wreck(p_faction: String, p_class: String, variant := 0) -> SD2ShipModel:
+	var m := SD2ShipModel.new()
+	m.setup(p_faction, p_class, Color(0.12, 0.12, 0.12), 0)
+	for p in m.plumes:
+		p.free()
+	for f in m.flares:
+		f.free()
+	m.plumes.clear()
+	m.flares.clear()
+	m.thrust = 0.0
+	m.damage = 1.0
+	if m.shield != null:
+		m.shield.visible = false
+	if m.mesh:
+		var c: Array = m.data.get("center", [0, 0, 0])
+		var length: float = m.data.get("length", 50.0)
+		var side := 1.0 if variant % 2 == 0 else -1.0
+		var n := Vector3(0.38 * (1.0 if variant % 3 == 0 else -1.0), 0.22, side).normalized()
+		var at := Vector3(c[0], c[1], c[2] + side * length * (0.08 + 0.05 * float(variant % 4)))
+		m.mesh.set_instance_shader_parameter("clip_plane", Vector4(n.x, n.y, n.z, n.dot(at)))
+		m.mesh.set_instance_shader_parameter("clip_glow", Color(0.3, 0.09, 0.02))
+		# embers still drifting off the hulk, so a wreck can be spotted against the dark
+		var embers := SD2Asteroid.gas_cloud(length * 0.3, "salvage", variant, 0, 9)
+		embers.position = Vector3(c[0], c[1], c[2])
+		m.add_child(embers)
+	return m
+
+
 ## A rendered portrait of a ship for the interface (256 px, transparent), or null if there is none.
 ## Made by tools/sd2/fx_icons.gd.
 static func icon(p_faction: String, p_class: String) -> Texture2D:

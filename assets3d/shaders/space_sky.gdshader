@@ -6,6 +6,10 @@ uniform bool has_nebula = false;
 uniform float nebula_energy = 1.0;
 uniform vec3 nebula_tint : source_color = vec3(1.0);
 uniform float star_energy = 1.0;
+// The home galaxy seen edge-on: a band of star haze and dust lanes below the horizon.
+uniform float galaxy_drop = 0.55;
+uniform vec3 galaxy_core = vec3(-0.35, -0.75, -0.55);
+uniform float galaxy_energy = 1.0;
 uniform float sun_size = 0.012;
 uniform float yaw = 0.0;
 // turns the baked panorama so its bright band sits where the map wants it
@@ -157,6 +161,23 @@ void sky() {
 				+ star_layer(dr.zxy, 230.0, 0.09, 43.0) * 0.35;
 		// dust dims the stars behind bright nebula
 		float lum = dot(col, vec3(0.3, 0.5, 0.2));
+		if (galaxy_energy > 0.0) {
+			// The battle camera always looks down at about the same slope, so the band is laid along
+			// that slope (wavering a little) and some of it shows whichever way the player turns.
+			float az = atan(d.x, d.z);
+			float gl = d.y + galaxy_drop + 0.16 * sin(az * 2.0 + 1.0) + 0.07 * sin(az * 5.0);
+			float band = exp(-gl * gl * 11.0);
+			float wide = exp(-gl * gl * 2.5);
+			float clouds = fbm3(d * 4.5 + 2.0);
+			float lanes = fbm3(d * 10.0 + 9.0);
+			float heart = max(0.0, dot(d, normalize(galaxy_core)));
+			heart *= heart;
+			float dark = smoothstep(0.42, 0.68, lanes) * band;
+			vec3 gcol = mix(vec3(0.16, 0.2, 0.36), vec3(0.5, 0.4, 0.3), heart);
+			float dens = band * (0.25 + 1.1 * clouds * clouds) * (0.55 + 0.9 * heart) + wide * 0.08;
+			col += gcol * dens * (1.0 - 0.8 * dark) * 0.17 * galaxy_energy * (1.0 - clamp(lum * 1.6, 0.0, 0.75));
+			st += star_layer(d.yzx, 320.0, 0.2, 71.0) * band * (1.0 - dark) * 0.55;
+		}
 		col += st * star_energy * (1.0 - clamp(lum * 1.6, 0.0, 0.75));
 	}
 	vec3 light = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.3, 0.6, 0.4);

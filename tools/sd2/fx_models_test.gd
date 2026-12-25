@@ -134,9 +134,10 @@ func run() -> void:
 	check(fxm.fx != null, "an effects node exists for the world")
 	var rocks := 0
 	for r in w.resources:
-		if r.model is MeshInstance3D:
+		if r.model != null and r.model.get_node_or_null("Body") is GeometryInstance3D or \
+				(r.model != null and r.model.get_node_or_null("Body") is SD2ShipModel):
 			rocks += 1
-	check(rocks == w.resources.size() and rocks > 0, "every resource got an asteroid model")
+	check(rocks == w.resources.size() and rocks > 0, "every resource got a model of its kind")
 	# effects are safe to call with no display
 	fxm.fx.explosion(Vector3.ZERO, 20.0, "solborn")
 	fxm.fx.impact(Vector3.ZERO, "missile", Color.WHITE)
@@ -172,6 +173,19 @@ func run() -> void:
 		fxm._step_fields(0.05)
 	check(not fxm._fields.has(ms.uid), "the disc fades out when the generator stops")
 	ms.def["abilities"] = had_ab
+	# resources: rock, nebula pocket, wreck; each keeps its size when the core scales the holder
+	for kind: String in ["ore", "nebula", "wreck"]:
+		var res := w.add_resource(Vector3(400, 0, 400), 900.0, 2.0, kind)
+		var body: Node3D = res.model.get_node_or_null("Body") if res.model != null else null
+		var ok := body != null
+		if ok and kind == "nebula":
+			ok = body is MultiMeshInstance3D
+		elif ok and kind == "wreck":
+			ok = body is SD2ShipModel and (body as SD2ShipModel).damage == 1.0 and (body as SD2ShipModel).plumes.is_empty()
+		var before: Vector3 = body.scale if body != null else Vector3.ZERO
+		res.take(300.0)
+		check(ok and body.scale == before and res.model.scale.x < 1.0, "a %s resource has its own look and shrinks as it is mined" % kind)
+		w.remove_resource(res)
 	var dust := SD2SpaceEnv.make_dust(32)
 	check(dust.multimesh.instance_count == 32, "space dust builds its motes")
 	dust.free()
