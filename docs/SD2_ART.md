@@ -42,6 +42,13 @@ One shader per people (`assets3d/shaders/<people>_hull.gdshader`) sharing
 (ghost look, dithered so the hull stays opaque), `clip_plane` and `clip_glow` (the build-in
 wipe and the torn edge of wrecks).
 
+Forward+ keeps these in a global buffer with room for thousands of meshes. The Compatibility
+renderer (Godot's fallback on a PC without Vulkan) has room for 256, and past that a ship
+silently gets the defaults: an enemy in the default blue. So there every ship and resource
+rock carries its own material copy with the same values as plain uniforms (`SD2Inst`).
+Always set them through `SD2ShipModel.put()` and `SD2Inst.put()`, never straight on the mesh.
+`--sd2-own-materials` tries that path on any renderer.
+
 ## Effects
 
 `SD2Fx` is one node drawing every particle through a handful of multimeshes: puffs, streaks,
@@ -99,6 +106,9 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
 - Static caches of resources must be cleared in `FxModule._exit_tree`.
 
 ## Not done
+
+- The Compatibility fallback works but is plainer: darker, no bloom on some drivers, and the
+  nebula backdrop did not show under software OpenGL here.
 
 - Turrets are part of the hull mesh and do not turn to track.
 - No hand-painted textures or normal maps; close-ups show procedural plating.

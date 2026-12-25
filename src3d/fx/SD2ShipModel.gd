@@ -42,6 +42,8 @@ var faction := "solborn"
 var ship_class := "frigate"
 var data: Dictionary = {}
 var mesh: MeshInstance3D
+## This ship's own material copies, where the renderer has no room for per-mesh values (SD2Inst).
+var _own: Array = []
 var team_color := Color(0.16, 0.45, 1.0): set = set_team_color
 ## 0 = drifting, 1 = full burn. Drives nozzle glow, plume length and radiators.
 var thrust := 0.35: set = set_thrust
@@ -105,6 +107,22 @@ static func clear_cache() -> void:
 	_manifest = {}
 
 
+## Set a per-ship shader value (team colour, thrust, damage...), whichever way this renderer
+## carries them. See SD2Inst.
+func put(param: StringName, value: Variant) -> void:
+	if mesh != null:
+		SD2Inst.put(mesh, _own, param, value)
+
+
+## Read back a per-ship shader value.
+func got(param: StringName) -> Variant:
+	if mesh == null:
+		return null
+	if _own.is_empty():
+		return mesh.get_instance_shader_parameter(param)
+	return (_own[0] as ShaderMaterial).get_shader_parameter(param)
+
+
 static func create(p_faction: String, p_class: String, p_team := Color(0, 0, 0, 0), fx_level := 2) -> SD2ShipModel:
 	var m := SD2ShipModel.new()
 	m.setup(p_faction, p_class, p_team, fx_level)
@@ -131,8 +149,8 @@ static func wreck(p_faction: String, p_class: String, variant := 0) -> SD2ShipMo
 		var side := 1.0 if variant % 2 == 0 else -1.0
 		var n := Vector3(0.38 * (1.0 if variant % 3 == 0 else -1.0), 0.22, side).normalized()
 		var at := Vector3(c[0], c[1], c[2] + side * length * (0.08 + 0.05 * float(variant % 4)))
-		m.mesh.set_instance_shader_parameter("clip_plane", Vector4(n.x, n.y, n.z, n.dot(at)))
-		m.mesh.set_instance_shader_parameter("clip_glow", Color(0.3, 0.09, 0.02))
+		m.put("clip_plane", Vector4(n.x, n.y, n.z, n.dot(at)))
+		m.put("clip_glow", Color(0.3, 0.09, 0.02))
 		# embers still drifting off the hulk, so a wreck can be spotted against the dark
 		var embers := SD2Asteroid.gas_cloud(length * 0.3, "salvage", variant, 0, 9)
 		embers.position = Vector3(c[0], c[1], c[2])
@@ -158,7 +176,7 @@ static func hull_material(p_faction: String, bell := false) -> ShaderMaterial:
 	var key := p_faction + ("/bell" if bell else "")
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
-		mat.shader = load(BELL_SHADER if bell else HULL_SHADERS.get(mesh_faction(p_faction), HULL_SHADERS["solborn"]))
+		mat.shader = SD2Inst.shader(BELL_SHADER if bell else HULL_SHADERS.get(mesh_faction(p_faction), HULL_SHADERS["solborn"]))
 		if p_faction == "pirate":
 			# rusted, patched plating and furnace-orange drives
 			mat.set_shader_parameter("hull_color", Color(0.5, 0.37, 0.28))
@@ -189,15 +207,24 @@ func setup(p_faction: String, p_class: String, p_team := Color(0, 0, 0, 0), fx_l
 	mesh = _find_mesh(root)
 	if mesh == null:
 		return
+	var own := {}
 	for i in mesh.mesh.get_surface_count():
 		var mat_name := ""
 		var src := mesh.mesh.surface_get_material(i)
 		if src:
 			mat_name = src.resource_name
-		mesh.set_surface_override_material(i, hull_material(faction, mat_name == "bell"))
+		var bell := mat_name == "bell"
+		var mat := hull_material(faction, bell)
+		if SD2Inst.own_materials():
+			# no room for per-mesh values on this renderer: this ship gets its own materials
+			if not own.has(bell):
+				own[bell] = mat.duplicate()
+			mat = own[bell]
+		mesh.set_surface_override_material(i, mat)
+	_own = own.values()
 	var length: float = data.get("length", 50.0)
-	mesh.set_instance_shader_parameter("ship_len", length)
-	mesh.set_instance_shader_parameter("seed", float(hash(key) % 97) * 0.37)
+	put("ship_len", length)
+	put("seed", float(hash(key) % 97) * 0.37)
 	# far ships can drop out of the shadow pass
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if length > 25.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_plume_color = ENGINE_COLORS.get(faction, Color.WHITE)
@@ -312,13 +339,13 @@ func _build_engines(fx_level := 2) -> void:
 func set_team_color(c: Color) -> void:
 	team_color = c
 	if mesh:
-		mesh.set_instance_shader_parameter("team_color", Color(c.r, c.g, c.b))
+		put("team_color", Color(c.r, c.g, c.b))
 
 
 func set_thrust(v: float) -> void:
 	thrust = clampf(v, 0.0, 1.0)
 	if mesh:
-		mesh.set_instance_shader_parameter("thrust", thrust)
+		put("thrust", thrust)
 	var lit := 1.0 - cloak * 0.9
 	for p in plumes:
 		var l := lerpf(1.5, 6.5, thrust)
@@ -338,14 +365,14 @@ func set_cloak(v: float) -> void:
 		return
 	cloak = v
 	if mesh:
-		mesh.set_instance_shader_parameter("cloak", cloak)
+		put("cloak", cloak)
 	set_thrust(thrust)
 
 
 func set_damage(v: float) -> void:
 	damage = clampf(v, 0.0, 1.0)
 	if mesh:
-		mesh.set_instance_shader_parameter("damage", damage)
+		put("damage", damage)
 
 
 ## White flash when a shot lands on the hull.
@@ -371,7 +398,7 @@ func set_wipe(t: float, glow := Color(0.4, 0.8, 1.0), from_bow := true) -> void:
 	if mesh == null:
 		return
 	if t >= 1.0:
-		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, -1, 1000000.0))
+		put("clip_plane", Vector4(0, 0, -1, 1000000.0))
 		if _gate != null:
 			_gate.visible = false
 		return
@@ -382,12 +409,12 @@ func set_wipe(t: float, glow := Color(0.4, 0.8, 1.0), from_bow := true) -> void:
 	if from_bow:
 		# bow is -Z: show z < edge, cut z > edge
 		edge_z = lerpf(cz - half, cz + half, t)
-		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, 1, edge_z))
+		put("clip_plane", Vector4(0, 0, 1, edge_z))
 	else:
 		edge_z = lerpf(cz + half, cz - half, t)
-		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, -1, -edge_z))
+		put("clip_plane", Vector4(0, 0, -1, -edge_z))
 	_place_gate(Vector3(c[0], c[1], edge_z), t, glow)
-	mesh.set_instance_shader_parameter("clip_glow", Color(glow.r, glow.g, glow.b))
+	put("clip_glow", Color(glow.r, glow.g, glow.b))
 	for p in plumes:
 		p.visible = t > 0.98
 	for f in flares:
@@ -448,7 +475,7 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 5.0)
 		if mesh:
-			mesh.set_instance_shader_parameter("flash", _flash)
+			put("flash", _flash)
 		busy = true
 	if _wiping:
 		_wipe_t += delta
