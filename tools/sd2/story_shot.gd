@@ -70,6 +70,8 @@ func _campaign() -> void:
 	scr._fill_list()
 	scr.select(SD2Campaign.order()[2])
 	await snap("campaign_stars")
+	scr.select(SD2Campaign.order()[1])
+	await snap("campaign_bonus")
 	SD2Campaign.state = keep
 	layer.queue_free()
 	# the run-up to a mission
