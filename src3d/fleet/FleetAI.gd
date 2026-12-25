@@ -22,8 +22,8 @@ const INCOME := [0.85, 1.0, 1.25]
 const MAX_COLLECTORS := [6, 8, 10]
 const FIRST_ATTACK := [330.0, 230.0, 160.0]
 const WAVE_GAP := [240.0, 190.0, 150.0]
-const HARASS_FROM := [INF, 170.0, 110.0]
-const HARASS_SIZE := [0, 4, 6]
+const HARASS_FROM := [260.0, 120.0, 85.0]
+const HARASS_SIZE := [3, 4, 6]
 const PLATFORMS := [0, 2, 4]
 ## How the three temperaments split a fleet's value between hull classes.
 const MIX := {
@@ -456,10 +456,10 @@ func _pick_warship(b: SD2Unit, army: Array, army_worth: float) -> String:
 	var mix: Dictionary = MIX[temper]
 	var st := memory()
 	var danger := st.has("alarm") or army_worth < 250.0 + 50.0 * _minutes()
-	var rich := team.ru > 2200.0
+	var rich := team.ru > 1300.0
 	# nothing left in front of their mothership: build what cracks it
 	var siege: bool = float(foe.get("mothership", 0.0)) > 0.45 and world.time > 300.0
-	var goal := maxf(army_worth, (1300.0 + 420.0 * _minutes()) * float([0.8, 1.0, 1.25][difficulty]))
+	var goal := maxf(army_worth, (1300.0 + 520.0 * _minutes()) * float([0.8, 1.0, 1.25][difficulty]))
 	var pop := world.pop_of(team.id) + world.queued_pop(team.id)
 	var inc := fleet.economy.income_per_minute(team)
 	var ru_s := maxf(1.0, float(inc["ru"]) / 60.0 + team.income)
@@ -855,7 +855,8 @@ func _harass(_home: SD2Unit) -> void:
 	var squad: Array = []
 	var spare: Array = []
 	for u: SD2Unit in world.units_of(team.id):
-		if not is_warship(u) or u.klass != "fighter":
+		# scouts are not warships to the rest of this file, but they raid
+		if not u.alive or u.klass != "fighter" or u.weapons.is_empty() or u.def_id == "drone":
 			continue
 		var role := str(u.extra.get("ai", ""))
 		if role == "harass":
@@ -868,7 +869,7 @@ func _harass(_home: SD2Unit) -> void:
 		for u: SD2Unit in squad:
 			u.extra.erase("ai")
 		squad.clear()
-		if spare.size() < size + 3 or st.has("alarm"):
+		if spare.size() < size + 2 or st.has("alarm"):
 			return
 		for i in size:
 			spare[i].extra["ai"] = "harass"

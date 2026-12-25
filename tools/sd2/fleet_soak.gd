@@ -39,7 +39,10 @@ func _ready() -> void:
 		w.step(dt)
 		if mine != null:
 			mine.step(dt)
-		worst = maxf(worst, float(Time.get_ticks_usec() - t0) / 1000.0)
+		var ms_step := float(Time.get_ticks_usec() - t0) / 1000.0
+		if ms_step > 40.0:
+			print("   slow step: %.0f ms at %.2f s" % [ms_step, w.time])
+		worst = maxf(worst, ms_step)
 		if w.time >= next:
 			next += 60.0
 			var line := "%2d min |" % int(w.time / 60.0)
