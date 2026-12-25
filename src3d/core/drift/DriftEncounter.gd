@@ -42,6 +42,7 @@ var _speed_mod: Callable
 func _ready() -> void:
 	Bus.unit_destroyed.connect(_on_destroyed)
 	Bus.build_finished.connect(_on_built)
+	Bus.unit_spawned.connect(_on_spawned)
 	_speed_mod = func(team, _builder):
 		return 1.0 + 0.25 * Game.drift.perk_count("yards") if team.id == Game.player_team_id else 1.0
 	Game.build_speed_mods.append(_speed_mod)
@@ -162,6 +163,9 @@ func setup(w: SD2World) -> void:
 			objective_text = "Destroy the patrol"
 			reward_ru = budget * 0.55
 	Bus.notify.emit("%s: %s" % [SD2Drift.KINDS[kind]["name"], SD2Drift.KINDS[kind]["desc"]], "info", null)
+	var loop := mini(int(drift.run.get("loop", 0)), 6)
+	if loop > 0:
+		Bus.notify.emit("Loop %d: hostile ships have %d%% more hull and %d%% more firepower" % [loop + 1, 15 * loop, 10 * loop], "warn", null)
 	_announce()
 
 
@@ -197,6 +201,19 @@ func _on_destroyed(u, killer) -> void:
 		killer.team().add_ru(pay)
 
 
+## Each loop of the chart hardens everything that hunts you.
+func _on_spawned(u) -> void:
+	if world == null or foe < 0 or not SD2Unit.ok(u) or u.team_id != foe or u.world != world:
+		return
+	var loop := mini(int(_drift().run.get("loop", 0)), 6)
+	if loop <= 0:
+		return
+	u.set_mult("hp", 1.0 + 0.15 * loop)
+	var k := 1.0 + 0.10 * loop
+	u.set_mult("damage", u.damage_mult / float(u.extra.get("loop_dmg", 1.0)) * k)
+	u.extra["loop_dmg"] = k
+
+
 func _on_built(builder, u) -> void:
 	if world != null and SD2Unit.ok(u) and u.team_id == Game.player_team_id and builder.world == world:
 		_drift().apply_perks(u, true)
@@ -207,12 +224,14 @@ func jump_charge() -> float:
 
 
 func can_jump() -> bool:
-	return charge >= 1.0 and leaving < 0.0 and not world.ended and world.mothership(Game.player_team_id) != null
+	return kind != "boss" and charge >= 1.0 and leaving < 0.0 and not world.ended and world.mothership(Game.player_team_id) != null
 
 
 func jump() -> void:
 	if not can_jump():
-		if charge < 1.0:
+		if kind == "boss":
+			Bus.notify.emit("The Gate jams the drift drive. The only way out is through.", "warn", null)
+		elif charge < 1.0:
 			Bus.notify.emit("The drift drive is still charging (%d%%)" % int(charge * 100.0), "warn", null)
 		return
 	leaving = LEAVE_TIME
@@ -233,7 +252,9 @@ func tick(dt: float) -> void:
 			_leave()
 		return
 	var rate := 1.0 + 0.3 * _drift().perk_count("charge")
-	if charge < 1.0:
+	if kind == "boss":
+		charge = 0.0
+	elif charge < 1.0:
 		charge = minf(1.0, charge + dt * rate / CHARGE_TIME)
 	elif not _said_ready:
 		_said_ready = true
@@ -341,8 +362,11 @@ func _announce() -> void:
 	var hunt := "The Hunt arrives in %d:%02d" % [int(maxf(hunt_in, 0.0)) / 60, int(maxf(hunt_in, 0.0)) % 60]
 	if hunt_wave > 0:
 		hunt = "The Hunt is here: wave %d, next in %d s" % [hunt_wave, int(maxf(hunt_in, 0.0))]
+	var drive := {"id": "drive", "text": "Drift drive %d%%" % int(charge * 100.0) if charge < 1.0 else "Drift drive ready: press Enter to jump", "done": charge >= 1.0}
+	if kind == "boss":
+		drive = {"id": "drive", "text": "The Gate jams the drift drive: the only way out is through", "done": false, "warn": true}
 	var list := [
-		{"id": "drive", "text": "Drift drive %d%%" % int(charge * 100.0) if charge < 1.0 else "Drift drive ready: press Enter to jump", "done": charge >= 1.0},
+		drive,
 		{"id": "objective", "text": objective_text, "done": objective_done, "optional": kind != "boss"},
 	]
 	var banked := world.team(Game.player_team_id).ru

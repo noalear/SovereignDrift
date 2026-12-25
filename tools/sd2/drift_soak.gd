@@ -52,7 +52,7 @@ func _ready() -> void:
 			add_child(pai)
 		var enc: Node = d.encounter()
 		var worst := 0
-		while not w.ended and w.time < 1500.0:
+		while not w.ended and w.time < (2400.0 if n["kind"] == "boss" else 1500.0):
 			var s0 := Time.get_ticks_usec()
 			if pai != null and pai.has_method("step"):
 				pai.step(1.0 / 30.0)
