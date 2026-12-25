@@ -92,7 +92,8 @@ func _init() -> void:
 	environment.set_glow_level(4, 0.2)
 	environment.set_glow_level(5, 0.08)
 	environment.set_glow_level(6, 0.0)
-	environment.ssao_enabled = true
+	# the Compatibility renderer has no SSAO and warns when asked for it
+	environment.ssao_enabled = RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	environment.ssao_radius = 6.0
 	environment.ssao_intensity = 2.0
 	environment.ssao_power = 1.4

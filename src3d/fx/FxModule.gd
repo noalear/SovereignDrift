@@ -93,6 +93,7 @@ func _exit_tree() -> void:
 	SD2ShipModel.clear_cache()
 	SD2Asteroid.clear_cache()
 	SD2Shield.clear_cache()
+	SD2Inst.clear_cache()
 
 
 # ------------------------------------------------------------------ factories

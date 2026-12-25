@@ -97,7 +97,7 @@ func run() -> void:
 	check(fxm.icon_for("skethra", "heavy_cruiser", "capital") != null, "icon_for resolves a def to a portrait")
 	var ghost := SD2ShipModel.create("skethra", "lurker", Color(1, 0, 0), 1)
 	ghost.cloak = 1.0
-	check(ghost.cloak == 1.0 and is_equal_approx(float(ghost.mesh.get_instance_shader_parameter("cloak")), 1.0),
+	check(ghost.cloak == 1.0 and is_equal_approx(float(ghost.got("cloak")), 1.0),
 			"a cloaked model hands its cloak to the hull shader")
 	ghost.free()
 	# unit types with a hull of their own get it, whatever their "model" hint says
@@ -191,6 +191,29 @@ func run() -> void:
 	check(SD2Fx.shot_color(plain, "ephyri") != SD2Fx.shot_color(plain, "skethra") and SD2Fx.shot_color(plain, "solborn") == SD2Shots.color_of(plain), "each race's plain guns fire their own colour")
 	var named := SD2Fx.shot_color({"kind": "gun", "color": "7affd9"}, "skethra")
 	check(named.g > 2.0 and named.g > named.r and absf(named.r / named.g - 0.478) < 0.02, "a weapon's own colour is kept and drawn hot")
+	# the fallback renderer has room for only 256 meshes with per-mesh values: there every ship
+	# and rock carries its own materials instead
+	SD2Inst.force(true)
+	SD2ShipModel.clear_cache()
+	SD2Asteroid.clear_cache()
+	var red := SD2ShipModel.create("ephyri", "frigate", Color(1, 0, 0))
+	var green := SD2ShipModel.create("ephyri", "frigate", Color(0, 1, 0))
+	red.damage = 0.5
+	check(red._own.size() == 2 and (red.got("team_color") as Color).r > 0.9 and (green.got("team_color") as Color).g > 0.9
+		and is_equal_approx(float(red.got("damage")), 0.5) and is_equal_approx(float(green.got("damage")), 0.0),
+		"on the fallback renderer each ship keeps its own team colour and damage")
+	var own_shader: Shader = (red._own[0] as ShaderMaterial).shader
+	check(not own_shader.code.contains("instance uniform") and not own_shader.code.contains("#include") and own_shader.code.contains("uniform float cloak"),
+		"the fallback hull shader carries its values as plain uniforms")
+	var rock_a := SD2Asteroid.resource_rock(10.0, "ore", 1.0)
+	var rock_b := SD2Asteroid.resource_rock(10.0, "ore", 0.2)
+	check(rock_a.material_override != rock_b.material_override
+		and is_equal_approx(float((rock_b.material_override as ShaderMaterial).get_shader_parameter("ore")), 0.2),
+		"on the fallback renderer each rock keeps its own richness")
+	red.free(); green.free(); rock_a.free(); rock_b.free()
+	SD2Inst.force(false)
+	SD2ShipModel.clear_cache()
+	SD2Asteroid.clear_cache()
 	var dust := SD2SpaceEnv.make_dust(32)
 	check(dust.multimesh.instance_count == 32, "space dust builds its motes")
 	dust.free()
