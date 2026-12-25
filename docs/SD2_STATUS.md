@@ -19,6 +19,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - Soak runs (`--sd2-tool=soak`, `drift_soak`): computer-vs-computer matches on all five maps end in 15 to 26 minutes; an idle Onslaught falls on wave 10, a computer-played one on wave 22; a computer-played Endless Drift run clears two loops.
 - Every mode opened windowed from the title screen and from the exported pack with no script errors (software Vulkan in the cloud session).
 - `story_playthrough_test`: a scripted player wins all twelve campaign missions in the real game (`--all`; three of them in the regular suite). It proves each winning path holds together, not that each mission is well balanced.
+- **Art checked by eye, on a software renderer only:** every hull, effect and sky was rendered at 1080p and looked at (`--sd2-tool=fx_shot`), at about one frame a second. Motion, frame rate and the look on a real graphics card are not checked.
 - **Not checked by ear:** the 602 voice clips and 135 sound effects were measured (loudness, spectrum, loop points), never listened to.
 - **Not checked:** the Windows .exe has not been run on a real Windows PC or a real graphics card. Frame rate, sound output and mouse feel need a play-test there.
 
@@ -28,6 +29,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - Balance has had two passes with the matchup report (`docs/SD2_FLEET.md`, "Who beats what") but no human play-test. Normal is tuned to lose to an attentive new player: in headless matches a hard commander on the player's side beat a normal enemy on Crossing and Kuiper Reach and lost a 29 minute game on The Deep. Whether Normal feels fair to a person is not checked.
 - The Endless Drift gets harder slowly for a strong player; later loops want sharper teeth.
 - One stutter of about 0.1 s the first time research is started in a match.
+- Turrets are part of the hull and do not turn to track; hulls have procedural plating, no painted textures (`docs/SD2_ART.md`).
 - No multiplayer.
 - Old 2D game assets are still in the repository (left out of the build).
 
@@ -37,4 +39,4 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 
 ## Where things are
 
-`docs/SD2_ARCHITECTURE.md` (core, hooks, tests, controls), `docs/SD2_FLEET.md`, `docs/SD2_UI.md`, `docs/SD2_STORY.md`.
+`docs/SD2_ARCHITECTURE.md` (core, hooks, tests, controls), `docs/SD2_FLEET.md`, `docs/SD2_ART.md`, `docs/SD2_UI.md`, `docs/SD2_STORY.md`.
