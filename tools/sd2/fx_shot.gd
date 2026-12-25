@@ -1,7 +1,7 @@
 ## Art screenshots.  Needs a real renderer (software Vulkan works):
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan \
 ##       -- --sd2-tool=fx_shot --out=/tmp/fx [--only=name,name] [--size=1920x1080]
-## Shots: lineup_<faction>, spec_<faction> (specialist rows only), hero_<faction>, trails, battle, shields, explosion, asteroids, beams, jump
+## Shots: cloak, fields, lineup_<faction>, spec_<faction> (specialist rows only), hero_<faction>, trails, battle, shields, explosion, asteroids, beams, jump
 extends Node
 
 const STEP := 1.0 / 30.0
@@ -118,6 +118,10 @@ func _run() -> void:
 		await _jump()
 	if _want("wreck"):
 		await _wreck()
+	if _want("cloak"):
+		await _cloak()
+	if _want("fields"):
+		await _fields()
 	if _want("battle"):
 		await _battle()
 
@@ -239,6 +243,43 @@ func _shields() -> void:
 	fx.impact(a.global_position + Vector3(14, 8, -18), "missile", Color(3, 1.6, 0.5), Vector3.UP, true)
 	await frames(5)
 	await snap("shields")
+
+
+func _fields() -> void:
+	# the three area fields at a tenth of their game size round the ships that throw them
+	await new_stage("azure")
+	var specs := [["solborn", "gravwell_generator", SD2Fx.FIELD_GRAVWELL, Color(0.5, 0.42, 1.0), -110.0],
+		["ephyri", "cloak_generator", SD2Fx.FIELD_CLOAK, Color(0.4, 0.9, 0.7), 0.0],
+		["solborn", "aegis_frigate", SD2Fx.FIELD_GUARD, Color(0.4, 0.65, 1.0), 110.0]]
+	for sp: Array in specs:
+		var at := Vector3(sp[4], 0, 0)
+		ship(sp[0], sp[1], at, 12.0, 0.6)
+		var f := SD2Fx.make_field(sp[2], 50.0, sp[3])
+		f.position = at
+		stage.add_child(f)
+		for k in 3:
+			ship(sp[0], "interceptor", at + Vector3(-20 + k * 20, 3, -26 + (k % 2) * 8), 2.6, 0.6)
+	look(Vector3(0, 150, -190), Vector3(0, 0, 0))
+	await frames(4)
+	await snap("fields")
+
+
+func _cloak() -> void:
+	# each pair: the same hull plain and cloaked
+	await new_stage("violet")
+	var rows := [["solborn", "frigate", 18.0, Color(0.16, 0.45, 1.0)], ["skethra", "lurker", 9.0, Color(1.0, 0.25, 0.2)],
+		["ephyri", "frigate", 18.0, Color(0.2, 1.0, 0.6)]]
+	for i in rows.size():
+		var r: Array = rows[i]
+		var x := (i - 1) * 44.0
+		ship(r[0], r[1], Vector3(x, 0, 16), r[2], 0.9, r[3])
+		var b := ship(r[0], r[1], Vector3(x, 0, -16), r[2], 0.9, r[3])
+		b.cloak = 1.0
+	var gen := ship("solborn", "cloak_generator", Vector3(0, 4, 62), 14.0, 0.9)
+	gen.thrust = 0.3
+	look(Vector3(0, 74, -104), Vector3(0, 0, 8))
+	await frames(6)
+	await snap("cloak")
 
 
 func _beams() -> void:

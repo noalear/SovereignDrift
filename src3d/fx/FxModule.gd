@@ -30,7 +30,18 @@ const CLASS_DEFAULT := {
 const SHIELD_UNTIL := 0.55
 const SHIELDED_CLASSES := ["frigate", "capital", "mothership", "platform"]
 
+## Area fields the fleet module's abilities throw: ability -> [SD2Fx field kind, catalog constant, default radius, tint].
+const FIELDS := {
+	"gravwell": [SD2Fx.FIELD_GRAVWELL, "GRAVWELL", 560.0, Color(0.6, 0.4, 1.0)],
+	"cloak_field": [SD2Fx.FIELD_CLOAK, "CLOAK", 360.0, Color(0.45, 0.7, 0.8)],
+	"guard_field": [SD2Fx.FIELD_GUARD, "GUARD_FIELD", 300.0, Color(0.6, 0.8, 1.0)],
+}
+const FLEET_CATALOG := "res://src3d/fleet/FleetCatalog.gd"
+
 var fx: SD2Fx
+## uid -> {"node": MeshInstance3D, "ability": String, "power": float}
+var _fields: Dictionary = {}
+var _field_radii: Dictionary = {}
 var env: SD2SpaceEnv
 var world: SD2World
 ## Set true (tests, galleries) to build real ship models even without a display.
@@ -183,6 +194,8 @@ func build_environment(w: Node) -> Node:
 			preset = SD2SpaceEnv.preset_for(str((sc as Object).get("scenario_id")))
 		if w.get("data") is Dictionary:
 			preset = str((w.data as Dictionary).get("sky", preset))
+			# a map that draws its own worlds sets data["sky_bodies"] = false to drop the sky's planet and moon
+			env.bodies = bool((w.data as Dictionary).get("sky_bodies", true))
 	env.preset = preset
 	return env
 
@@ -205,9 +218,73 @@ func _on_world_ready(w: SD2World) -> void:
 
 func _on_world_closing(_w: Variant) -> void:
 	_charging.clear()
+	_fields.clear()
 	world = null
 	fx = null
 	env = null
+
+
+## Which field ability a unit is projecting right now ("" for none).
+func field_of(u: SD2Unit) -> String:
+	var ab: Array = u.def.get("abilities", [])
+	if ab.is_empty():
+		return ""
+	if ab.has("guard_field"):
+		return "guard_field"
+	if bool(u.extra.get("on", false)):
+		if ab.has("gravwell"):
+			return "gravwell"
+		if ab.has("cloak_field"):
+			return "cloak_field"
+	return ""
+
+
+func _field_radius(ability: String) -> float:
+	if _field_radii.is_empty() and ResourceLoader.exists(FLEET_CATALOG):
+		var consts: Dictionary = (load(FLEET_CATALOG) as Script).get_script_constant_map()
+		for key: String in FIELDS:
+			var c: Variant = consts.get(FIELDS[key][1])
+			if c is Dictionary and (c as Dictionary).has("radius"):
+				_field_radii[key] = float(c["radius"])
+	return float(_field_radii.get(ability, FIELDS[ability][2]))
+
+
+func _sync_field(u: SD2Unit) -> void:
+	if fx == null or _fields.has(u.uid) or not u.seen:
+		return
+	var ability := field_of(u)
+	if ability == "":
+		return
+	var spec: Array = FIELDS[ability]
+	var team := u.team()
+	var tint: Color = spec[3]
+	if team != null:
+		tint = tint.lerp(team.color, 0.45)
+	var node := SD2Fx.make_field(spec[0], _field_radius(ability), tint)
+	(node.material_override as ShaderMaterial).set_shader_parameter("power", 0.0)
+	fx.add_child(node)
+	node.global_position = u.pos
+	_fields[u.uid] = {"node": node, "ability": ability, "power": 0.0}
+
+
+func _step_fields(delta: float) -> void:
+	if _fields.is_empty() or world == null:
+		return
+	for uid: int in _fields.keys():
+		var f: Dictionary = _fields[uid]
+		var node: MeshInstance3D = f["node"]
+		if not is_instance_valid(node):
+			_fields.erase(uid)
+			continue
+		var u: SD2Unit = world.unit(uid)
+		var on: bool = SD2Unit.ok(u) and u.seen and field_of(u) == str(f["ability"])
+		if on:
+			node.global_position = u.pos
+		f["power"] = move_toward(float(f["power"]), 1.0 if on else 0.0, delta * 1.5)
+		(node.material_override as ShaderMaterial).set_shader_parameter("power", f["power"])
+		if not on and float(f["power"]) <= 0.0:
+			node.queue_free()
+			_fields.erase(uid)
 
 
 ## Small uncollectable rocks around each resource cluster, so fields read as fields.
@@ -243,9 +320,23 @@ func _process(delta: float) -> void:
 			want = 0.12 + 0.88 * want
 			if absf(want - m.thrust) > 0.04:
 				m.thrust = lerpf(m.thrust, want, 0.5)
+			_sync_field(u)
+			if u.seen and fx != null:
+				# caught in a web: silk flickers over the hull; held by a gravity well: motes fall inward
+				if float(u.extra.get("web_t", -1.0)) > world.time and randf() < 0.3:
+					var d := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+					fx.spark(u.pos + d * u.radius, -d * u.radius * 1.6, 0.5, clampf(u.radius * 0.05, 0.15, 0.9), Color(1.3, 1.3, 1.45))
+				elif float(u.extra.get("held_t", -1.0)) > world.time and randf() < 0.3:
+					var d2 := Vector3(randf_range(-1, 1), randf_range(0.2, 1), randf_range(-1, 1)).normalized()
+					fx.spark(u.pos + d2 * u.radius * 2.2, -d2 * u.radius * 3.0, 0.55, clampf(u.radius * 0.05, 0.15, 0.9), Color(0.9, 0.55, 1.8))
+			# cloaked ships (the fleet module's extra["cloaked"]) fade to a ghost and back
+			var veil := 1.0 if u.extra.has("cloaked") else 0.0
+			if m.cloak != veil:
+				m.cloak = move_toward(m.cloak, veil, 0.34)
 			# hurt ships trail smoke; the worse the damage the more of it
 			if m.damage > 0.4 and u.seen and fx != null and randf() < m.damage * 0.5 * (48.0 / maxf(n, 48.0) + 0.5):
 				fx.damage_smoke(u.pos, u.radius, u.vel, m.damage)
+	_step_fields(delta)
 	_step_charging()
 	if _shot_dir != "" and not _shot_times.is_empty():
 		_shot_t += delta
@@ -284,6 +375,14 @@ func _on_shot_hit(weapon: Dictionary, pos: Vector3, target: Variant) -> void:
 			else:
 				m.hit_flash(0.5 if kind == "gun" else 1.0)
 	fx.impact(pos, kind, SD2Shots.color_of(weapon), normal, shielded)
+	if str(weapon.get("id", "")) == "web" and SD2Unit.ok(target) and target.seen:
+		# the web lands: a ring of silk snaps shut round the hull
+		var r: float = target.radius
+		fx.ring(target.pos, r * 3.2, Color(1.1, 1.1, 1.25), 0.5, 0.7)
+		for i in 8:
+			var a := TAU * i / 8.0 + randf() * 0.4
+			var d := Vector3(cos(a), randf_range(-0.3, 0.3), sin(a))
+			fx.spark(target.pos + d * r * 2.4, -d * r * 4.0, 0.45, clampf(r * 0.06, 0.2, 1.0), Color(1.3, 1.3, 1.45))
 
 
 func _on_unit_damaged(unit: Variant, _amount: float, _attacker: Variant) -> void:
@@ -300,7 +399,12 @@ func _on_unit_destroyed(unit: Variant, _killer: Variant) -> void:
 	if fx == null or unit == null or not is_instance_valid(unit):
 		return
 	var team: SD2Team = unit.team()
-	fx.explosion(unit.pos, maxf(unit.radius, _view_dist(unit.pos) * 0.016), team.race if team != null else "solborn", unit.vel * 0.5)
+	var blast: float = maxf(unit.radius, _view_dist(unit.pos) * 0.016)
+	if str(unit.def_id) == "mine":
+		# a mine is all warhead: its blast is far bigger than its case
+		blast = maxf(blast, 9.0)
+		fx.ring(unit.pos, blast * 5.0, Color(1.6, 0.9, 0.4), 0.6, 1.2)
+	fx.explosion(unit.pos, blast, team.race if team != null else "solborn", unit.vel * 0.5)
 
 
 # ------------------------------------------------------------------ fleet life

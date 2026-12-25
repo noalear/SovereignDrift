@@ -47,6 +47,8 @@ var team_color := Color(0.16, 0.45, 1.0): set = set_team_color
 var thrust := 0.35: set = set_thrust
 ## 0 = pristine, 1 = wrecked. Adds scorch marks and glowing cracks.
 var damage := 0.0: set = set_damage
+## 0 = plain, 1 = cloaked: the hull becomes a stippled ghost and the drives go dark.
+var cloak := 0.0: set = set_cloak
 var plumes: Array[MeshInstance3D] = []
 var flares: Array[MeshInstance3D] = []
 ## The hyperspace window shown during a wipe; turn off for build-in sweeps.
@@ -288,16 +290,27 @@ func set_thrust(v: float) -> void:
 	thrust = clampf(v, 0.0, 1.0)
 	if mesh:
 		mesh.set_instance_shader_parameter("thrust", thrust)
+	var lit := 1.0 - cloak * 0.9
 	for p in plumes:
 		var l := lerpf(1.5, 6.5, thrust)
 		p.scale = Vector3(0.85, l, 0.85)
 		p.position = Vector3(0, 0, -l * 0.5 + 0.05)
-		(p.material_override as ShaderMaterial).set_shader_parameter("power", lerpf(0.25, 1.0, thrust))
+		(p.material_override as ShaderMaterial).set_shader_parameter("power", lerpf(0.25, 1.0, thrust) * lit)
 	for f in flares:
 		f.scale = Vector3.ONE * lerpf(2.4, 4.4, thrust)
-		(f.material_override as ShaderMaterial).set_shader_parameter("power", lerpf(0.15, 0.8, thrust))
+		(f.material_override as ShaderMaterial).set_shader_parameter("power", lerpf(0.15, 0.8, thrust) * lit)
 	for t in trails:
-		t.emitting = thrust > 0.15
+		t.emitting = thrust > 0.15 and cloak < 0.5
+
+
+func set_cloak(v: float) -> void:
+	v = clampf(v, 0.0, 1.0)
+	if is_equal_approx(v, cloak):
+		return
+	cloak = v
+	if mesh:
+		mesh.set_instance_shader_parameter("cloak", cloak)
+	set_thrust(thrust)
 
 
 func set_damage(v: float) -> void:

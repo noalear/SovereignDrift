@@ -20,7 +20,7 @@ void vertex() {
 void fragment() {
 	vec3 p = v_pos;
 	vec3 emission = vec3(0.0);
-	if (wipe(p, emission)) {
+	if (wipe(p, emission) || cloak_cut(FRAGCOORD.xy, p)) {
 		discard;
 	}
 	vec3 nm = normalize(v_nrm);
@@ -42,10 +42,11 @@ void fragment() {
 	emission += vec3(0.9, 1.0, 1.0) * flash * 2.0;
 	float rough = 0.12;
 	apply_damage(p, col, emission, rough);
+	apply_cloak(p, dot(NORMAL, VIEW), col, emission);
 	ALBEDO = col * 0.6;
 	EMISSION = emission;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = 0.8;
-	ALPHA = clamp(body + fres * 0.62 + vein * 0.09 + damage * 0.3, 0.0, 0.95);
+	ALPHA = clamp(body + fres * 0.62 + vein * 0.09 + damage * 0.3, 0.0, 0.95) * (1.0 - cloak * 0.4);
 }
