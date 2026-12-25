@@ -260,6 +260,17 @@ once so new `class_name` scripts are known.
 
 Play it: `godot --path .` (skirmish), or `-- --sd2-scenario=sandbox`.
 
+### Tools (windowed or headless helpers in `tools/sd2`)
+
+Run as `godot [--headless] --path . -- --sd2-tool=<name> [options]`.
+
+- `soak`: a scenario with a computer commander on every side, one line a minute (`--scenario= --map= --enemies= --difficulty=0..2 --minutes= --every= --seed= --idle-player`). Prints `slow step` for any tick over 30 ms.
+- `drift_soak`: a whole Endless Drift run played by the commander, one line a sector (`--seed= --sectors= --flee`).
+- `battle`: a timed duel, `--a=interceptor:10 --b=corvette:4`.
+- `shot`: screenshots (needs a renderer; `--only=play --scenario=X --secs=N --dist=N --fight`, `--only=drift`).
+- `tools/sd2/build_windows.sh <out-dir>`: export and zip the Windows build.
+- `core_everything_test` starts, saves and reloads every registered scenario; a new scenario is covered as soon as it is registered.
+
 ## Controls (core)
 
 Left click select, Shift adds, double click all of that type on screen, drag
