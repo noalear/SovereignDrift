@@ -69,13 +69,15 @@ func _process(delta: float) -> void:
 		var done := bool(o.get("done", false))
 		var failed := bool(o.get("failed", false))
 		var optional := bool(o.get("optional", false))
-		if not done and not failed and not optional:
+		var note := bool(o.get("note", false))
+		if not done and not failed and not optional and not note:
 			open += 1
-		(row["icon"] as SD2IconRect).icon = "check" if done else ("cancel" if failed else "diamond")
-		(row["icon"] as SD2IconRect).color = SD2UI.GREEN if done else (SD2UI.RED if failed else (SD2UI.MUTE if optional else SD2UI.AMBER))
+		var how := look(o)
+		(row["icon"] as SD2IconRect).icon = how["icon"]
+		(row["icon"] as SD2IconRect).color = how["color"]
 		var text := row["text"] as Label
-		text.text = ("Bonus: " if optional else "") + str(o.get("text", ""))
-		text.add_theme_color_override("font_color", SD2UI.MUTE if done or failed else (SD2UI.DIM if optional else SD2UI.INK))
+		text.text = how["text"]
+		text.add_theme_color_override("font_color", how["ink"])
 		var prog := float(o.get("progress", -1.0))
 		var bar := row["bar"] as SD2Bar
 		bar.visible = prog >= 0.0 and not done and not failed
@@ -93,6 +95,25 @@ func _process(delta: float) -> void:
 			_rows.erase(id)
 			_done_before.erase(id)
 	_head_label.text = "OBJECTIVES" + ("  (%d)" % open if folded and open > 0 else "")
+
+
+## How one objective row is drawn, the same in the corner list, the pause
+## menu and the end screen: {icon, color, text, ink}.  A row marked "note"
+## is a standing remark from the mode (the hunt, the holds), not a goal:
+## it is never a "Bonus", and it turns amber while it warns.
+static func look(o: Dictionary) -> Dictionary:
+	var done := bool(o.get("done", false))
+	var failed := bool(o.get("failed", false))
+	var optional := bool(o.get("optional", false))
+	var words := str(o.get("text", ""))
+	if bool(o.get("note", false)) and not done and not failed:
+		var warn := bool(o.get("warn", false))
+		return {"icon": "warn" if warn else "info", "color": SD2UI.AMBER if warn else SD2UI.MUTE, "text": words,
+			"ink": SD2UI.AMBER if warn else SD2UI.DIM}
+	return {"icon": "check" if done else ("cancel" if failed else "diamond"),
+		"color": SD2UI.GREEN if done else (SD2UI.RED if failed else (SD2UI.MUTE if optional else SD2UI.AMBER)),
+		"text": ("Bonus: " if optional else "") + words,
+		"ink": SD2UI.MUTE if done or failed else (SD2UI.DIM if optional else SD2UI.INK)}
 
 
 func _make_row() -> Dictionary:

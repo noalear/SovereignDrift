@@ -20,6 +20,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - Every mode opened windowed from the title screen and from the exported pack with no script errors (software Vulkan in the cloud session).
 - `story_playthrough_test`: a scripted player wins all twelve campaign missions in the real game (`--all`; three of them in the regular suite). It proves each winning path holds together, not that each mission is well balanced.
 - **Art checked by eye, on a software renderer only:** every hull, effect and sky was rendered at 1080p and looked at (`--sd2-tool=fx_shot`), at about one frame a second. Motion, frame rate and the look on a real graphics card are not checked.
+- Interface: every screen was screenshotted from the real game and looked at, at 16:9, 4:3 and ultrawide window shapes (`--sd2-tool=ui_game_shots`, software OpenGL). Gamepad play and key rebinding are tested with made-up input events only; no real controller has been plugged in.
 - **Not checked by ear:** the 602 voice clips and 135 sound effects were measured (loudness, spectrum, loop points), never listened to.
 - **Not checked:** the Windows .exe has not been run on a real Windows PC or a real graphics card. Frame rate, sound output and mouse feel need a play-test there.
 
