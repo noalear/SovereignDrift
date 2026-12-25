@@ -30,6 +30,7 @@ var alerts: SD2Alerts
 var objectives: SD2Objectives
 var subtitles: SD2Subtitles
 var tooltip: SD2Tooltip
+var pad_cursor: SD2PadCursor
 var tutorial: Node = null         # SD2Tutorial, when one is running
 var screen: SD2Screen = null      # the open screen, if any
 var screen_id := ""
@@ -178,6 +179,10 @@ func _build_hud() -> void:
 	_sensors_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sensors_frame.visible = false
 	hud.add_child(_sensors_frame)
+	pad_cursor = SD2PadCursor.new()
+	hud.add_child(pad_cursor)
+	hud.move_child(pad_cursor, 0)
+	bridge.command.connect(_on_command_sent)
 	hud.move_child(_sensors_frame, 0)
 
 
@@ -334,11 +339,32 @@ func _process(delta: float) -> void:
 	if _order_hint.visible:
 		var c := commands._find(pending)
 		_order_label.text = "%s   -   CLICK A TARGET   -   RIGHT CLICK OR %s CANCELS" % [str(c.get("name", pending)).to_upper(), SD2Keys.hint("sd2_menu").to_upper()]
+	_camera_keys(delta)
 	var want := 0.0 if hud_hidden else 1.0
 	if not is_equal_approx(_hud_alpha, want):
 		_hud_alpha = move_toward(_hud_alpha, want, delta * 6.0)
 		hud.modulate.a = _hud_alpha
 		hud.visible = _hud_alpha > 0.01
+
+
+## Held camera actions (keys the player bound, and the gamepad's sticks),
+## and the gamepad reticle.
+func _camera_keys(delta: float) -> void:
+	var free := not is_modal() and get_viewport().gui_get_focus_owner() == null
+	if pad_cursor != null:
+		pad_cursor.active = SD2KeyCap.pad_mode and free and not hud_hidden
+	var p: Object = bridge.provider
+	if not free or p == null:
+		return
+	var pan := Vector2(Input.get_action_strength("sd2_cam_right") - Input.get_action_strength("sd2_cam_left"),
+		Input.get_action_strength("sd2_cam_forward") - Input.get_action_strength("sd2_cam_back"))
+	var rot := Input.get_action_strength("sd2_cam_rotate_right") - Input.get_action_strength("sd2_cam_rotate_left")
+	var zoom := Input.get_action_strength("sd2_cam_zoom_in") - Input.get_action_strength("sd2_cam_zoom_out")
+	if (pan != Vector2.ZERO or rot != 0.0 or zoom != 0.0) and p.has_method("ui_camera_move"):
+		p.call("ui_camera_move", pan, rot, zoom, delta)
+	if pad_cursor != null and pad_cursor.active and p.has_method("ui_pointer"):
+		# keep the hover and the movement disc under the reticle as the view moves
+		p.call("ui_pointer", "move", pad_cursor.point(), false)
 
 
 func set_sensors(on: bool) -> void:
@@ -376,6 +402,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if not ev.is_pressed() or ev.is_echo():
 		return
+	if ev is InputEventJoypadButton and _pad_button(ev):
+		get_viewport().set_input_as_handled()
+		return
 	if tutorial != null and is_instance_valid(tutorial) and tutorial.has_method("handle_key") and tutorial.handle_key(ev):
 		get_viewport().set_input_as_handled()
 		return
@@ -387,7 +416,53 @@ func _unhandled_input(ev: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## The gamepad's own buttons: select and order at the reticle, step into
+## the command bar, back out.
+func _pad_button(ev: InputEventJoypadButton) -> bool:
+	var p: Object = bridge.provider
+	if p == null or pad_cursor == null:
+		return false
+	if SD2Keys.pressed(ev, "sd2_pad_select") and p.has_method("ui_pointer"):
+		p.call("ui_pointer", "left", pad_cursor.point(), false)
+		pad_cursor.pulse()
+		return true
+	if SD2Keys.pressed(ev, "sd2_pad_order") and p.has_method("ui_pointer"):
+		p.call("ui_pointer", "right", pad_cursor.point(), false)
+		pad_cursor.pulse()
+		SD2UI.sound("ui_click", 0.5)
+		return true
+	if ev.button_index == JOY_BUTTON_B and ev.pressed:
+		if _leave_commands():
+			return true
+		bridge.send("order_cancel")
+		return true
+	return false
+
+
+## Give the keyboard or gamepad focus back to the view.
+func _leave_commands() -> bool:
+	var f := get_viewport().gui_get_focus_owner()
+	if f != null and hud.is_ancestor_of(f):
+		f.release_focus()
+		return true
+	return false
+
+
+func _on_command_sent(id: String, _args: Dictionary) -> void:
+	# an order chosen from the command bar by focus: hand control back
+	if id in ["order", "stance", "formation", "ability"]:
+		var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		if f != null and commands.is_ancestor_of(f):
+			f.release_focus()
+
+
 func _hud_key(ev: InputEvent) -> bool:
+	if SD2Keys.pressed(ev, "sd2_command_wheel"):
+		var first := SD2Screen.find_focusable(commands) if commands.visible else null
+		if first != null:
+			first.grab_focus()
+			SD2UI.sound("ui_open", 0.5)
+		return true
 	# control groups: the number row
 	if ev is InputEventKey and ev.physical_keycode >= KEY_0 and ev.physical_keycode <= KEY_9 and not ev.alt_pressed:
 		var n: int = ev.physical_keycode - KEY_0

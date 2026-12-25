@@ -23,6 +23,7 @@ func sd2_register() -> void:
 	SD2Settings.ensure()
 	SD2Settings.apply()
 	Game.menu_factory = make_menu
+	Game.register_scenario("tutorial", "res://src3d/ui/TutorialScenario.gd")
 	Bus.world_ready.connect(_on_world_ready)
 	Bus.world_closing.connect(_on_world_closing)
 	Bus.match_started.connect(_on_match_started)
