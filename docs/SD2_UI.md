@@ -65,3 +65,24 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl
 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 \
     -s tools/sd2/ui_shots.gd -- /tmp/ui            # the same over SD2UIDemo, with every panel filled
 ```
+
+## Tutorial
+
+`SD2Tutorial` (Tutorial.gd) is a lesson laid over the HUD: a card, a bracket on
+the control it is talking about, and steps that finish when the player does the
+thing (`wait`: `next`, `event:<bridge event>`, `check:<name>` or a Callable).
+The built-in lesson runs on its own quiet map, scenario `tutorial`
+(TutorialScenario.gd), started from the title screen. Other modules can run
+their own steps with `Game.modules["ui"].start_tutorial(steps)`.
+
+Spoken lines are `SD2Tutorial.LINES` (step id -> text). A clip at
+`res://assets/sd2/voice/tutorial/<id>.ogg` is sent on `Bus.speech` when present.
+
+## Gamepad
+
+The left stick pans, the right stick turns and zooms, and a reticle sits in the
+middle of the view (`SD2PadCursor`). A selects what the reticle is on, X gives
+the smart order there, Y steps into the command bar (D-pad and A choose, B
+leaves), B cancels. The D-pad opens build, research, fleet and sensors; Start
+is the menu. With the movement disc up, the zoom stick sets its height. All of
+it is in the Keys page and can be rebound.
