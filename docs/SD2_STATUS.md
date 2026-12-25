@@ -6,7 +6,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 
 - **Title screen** with Continue, Campaign, The Endless Drift, Skirmish, Onslaught, Tutorial, Load, Settings, Controls.
 - **Tutorial**: a 14-step interactive lesson.
-- **Campaign "Sunfall"**: 12 voiced missions (`docs/SD2_STORY.md`).
+- **Campaign "Sunfall"**: 12 voiced missions (`docs/SD2_STORY.md`), each opened by a painted storyboard and a spoken briefing, with three choices that change later missions, countdown clocks, and a world behind every battle (winter Earth, the wounded Sun, a broken moon, the Skethra web, Aurelia).
 - **Skirmish**: five maps (Crossing, Belt, Deep, Triad, Shoals), three peoples (Solborn, Ephyri, Skethra) plus pirates, three difficulties, against a computer commander that mines, researches, raids and attacks in waves.
 - **Onslaught**: hold out against growing waves; best wave is recorded.
 - **The Endless Drift**: a run across a chart of sectors (patrols, rich fields, ambushes, outposts, derelicts, havens, the Gate) with fleet improvements between jumps. The fleet you bring carries on; so does the danger.
@@ -18,6 +18,8 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 - `core_everything_test`: every scenario starts, saves, loads back identical and runs on.
 - Soak runs (`--sd2-tool=soak`, `drift_soak`): computer-vs-computer matches on all five maps end in 15 to 26 minutes; an idle Onslaught falls on wave 10, a computer-played one on wave 22; a computer-played Endless Drift run clears two loops.
 - Every mode opened windowed from the title screen and from the exported pack with no script errors (software Vulkan in the cloud session).
+- `story_playthrough_test`: a scripted player wins all twelve campaign missions in the real game (`--all`; three of them in the regular suite). It proves each winning path holds together, not that each mission is well balanced.
+- **Not checked by ear:** the 602 voice clips and 135 sound effects were measured (loudness, spectrum, loop points), never listened to.
 - **Not checked:** the Windows .exe has not been run on a real Windows PC or a real graphics card. Frame rate, sound output and mouse feel need a play-test there.
 
 ## Known gaps
