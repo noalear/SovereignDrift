@@ -2,6 +2,7 @@
 ## at equal value, headless.  Prints who wins and how much of the winner
 ## is left, then a league table.
 ##   godot --headless --path . -- --sd2-tool=fleet_balance [--budget=2400] [--race=solborn] [--only=bomber,frigate]
+##   godot --headless --path . -- --sd2-tool=fleet_balance --peoples     the same mixed fleet, people against people
 ## A cell reads from the row's side: "+62" the row won with 62% of its
 ## value left, "-40" the column won with 40% left, "=" nobody could finish.
 extends Node
@@ -22,6 +23,11 @@ func _ready() -> void:
 			only = Array(a.trim_prefix("--only=").split(","))
 	var w: SD2World = Game.start("sandbox", {"view": false, "seed": 3})
 	w.auto_step = false
+	if OS.get_cmdline_user_args().has("--peoples"):
+		_peoples(w)
+		Game.stop()
+		get_tree().quit(0)
+		return
 	for t: SD2Team in w.teams:
 		t.race = race
 	SD2FleetCatalog.invalidate()
@@ -130,3 +136,60 @@ func _centre(g: Array) -> Vector3:
 			c += (u as SD2Unit).pos
 			n += 1
 	return c / float(maxi(1, n))
+
+
+## The same mixed fleets flown by each people against each other people.
+const MIXED := [
+	{"interceptor": 12, "bomber": 6, "corvette": 4, "gunship": 2},
+	{"interceptor": 8, "bomber": 8, "corvette": 4, "frigate": 3, "flak_frigate": 1},
+	{"interceptor": 10, "bomber": 6, "gunship": 3, "frigate": 3, "lance_frigate": 2, "destroyer": 2},
+]
+
+
+func _peoples(w: SD2World) -> void:
+	var races := [SD2FleetCatalog.SOLBORN, SD2FleetCatalog.EPHYRI, SD2FleetCatalog.SKETHRA]
+	for fi in MIXED.size():
+		print("fleet %d: %s" % [fi + 1, str(MIXED[fi])])
+		for a: String in races:
+			var line := "  %-8s" % a
+			for b: String in races:
+				if a == b:
+					line += "%10s" % "."
+					continue
+				var r := _mixed_fight(w, a, b, MIXED[fi])
+				line += "%10s" % ("%+d vs %s" % [int(r * 100.0), b.substr(0, 3)])
+			print(line)
+
+
+func _mixed_fight(w: SD2World, ra: String, rb: String, fleet_row: Dictionary) -> float:
+	for u: SD2Unit in w.units.duplicate():
+		u.die()
+	w.step(1.0 / 30.0)
+	w.team(0).race = ra
+	w.team(1).race = rb
+	SD2FleetCatalog.invalidate()
+	var ga: Array = []
+	var gb: Array = []
+	var n := 0
+	for id: String in fleet_row.keys():
+		for i in int(fleet_row[id]):
+			var x := (n % 10) * 22.0 - 100.0
+			var y := (n / 10) * 20.0
+			ga.append(w.spawn_unit(id, 0, Vector3(x, y, 600), Vector3.FORWARD))
+			gb.append(w.spawn_unit(id, 1, Vector3(x, y, -600), Vector3.BACK))
+			n += 1
+	var start_a := SD2FleetAI.worth_of(ga)
+	var start_b := SD2FleetAI.worth_of(gb)
+	SD2Orders.attack_move(ga, Vector3(0, 0, -600))
+	SD2Orders.attack_move(gb, Vector3(0, 0, 600))
+	var t0 := w.time
+	while w.time - t0 < 300.0:
+		w.step(1.0 / 30.0)
+		if _alive(ga) == 0 or _alive(gb) == 0:
+			break
+		if int((w.time - t0) * 30.0) % 300 == 299:
+			var ca := _centre(ga)
+			var cb := _centre(gb)
+			SD2Orders.attack_move(_live(ga), cb)
+			SD2Orders.attack_move(_live(gb), ca)
+	return SD2FleetAI.worth_of(_live(ga)) / maxf(1.0, start_a) - SD2FleetAI.worth_of(_live(gb)) / maxf(1.0, start_b)

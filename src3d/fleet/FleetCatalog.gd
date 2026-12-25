@@ -329,8 +329,8 @@ const RACES := {
 	SOLBORN: {
 		"name": "Solborn",
 		"blurb": "Armour and iron.  Tough hulls, point defence on every frigate, kinetics that hit hard.",
-		"passive": "Citadel doctrine: every frigate and larger hull carries point defence, hulls are a tenth thicker and armour soaks one more point.",
-		"hp": 1.10, "speed": 0.97, "cost": 1.0, "time": 1.0, "armor": 1.0,
+		"passive": "Citadel doctrine: every frigate and larger hull carries point defence, hulls are 8% thicker and armour soaks one more point.",
+		"hp": 1.08, "speed": 0.97, "cost": 1.0, "time": 1.0, "armor": 1.0,
 		"shield": 0.0, "shield_regen": 0.0, "hull_regen": 0.0, "deflect": 0.0,
 		"kinetic": 1.08, "beam": 1.0, "missile": 1.0, "free_pdc": true,
 		"shot_color": "ffd27a", "beam_color": "ff8a5c",
@@ -347,9 +347,9 @@ const RACES := {
 	SKETHRA: {
 		"name": "Skethra",
 		"blurb": "The swarm.  Cheap, quick to hatch, fast, and wrapped in deflectors that turn shots aside.",
-		"passive": "Deflectors: while a ship's shield holds, one hit in four glances off.  Ships cost a tenth less and hatch 12% faster.",
+		"passive": "Deflectors: while a ship's shield holds, three hits in ten glance off.  Ships cost a tenth less and hatch 12% faster.",
 		"hp": 0.90, "speed": 1.06, "cost": 0.90, "time": 0.88, "armor": 0.0,
-		"shield": 0.12, "shield_regen": 0.02, "hull_regen": 0.0, "deflect": 0.25,
+		"shield": 0.16, "shield_regen": 0.02, "hull_regen": 0.0, "deflect": 0.30,
 		"kinetic": 1.0, "beam": 1.0, "missile": 1.08, "free_pdc": false,
 		"shot_color": "ff7a5c", "beam_color": "ff4fd0",
 	},
@@ -410,6 +410,12 @@ const NAMES := {
 		"mothership": "Haven", "scout": "Rat", "interceptor": "Cutlass", "bomber": "Powder Keg",
 		"gunship": "Brigand", "corvette": "Marauder", "frigate": "Reaver", "destroyer": "Black Flag",
 		"collector": "Scrapper", "carrier": "Smuggler's Den",
+		# enough to play a whole skirmish: labs, a refinery, tenders and
+		# the heavier hulls they have stolen plans for
+		"research_vessel": "Fence", "refinery": "Chop Shop", "repair_corvette": "Tinker",
+		"salvager": "Wrecker", "flak_frigate": "Scattergun", "lance_frigate": "Harpoon",
+		"missile_destroyer": "Broadside", "battlecruiser": "Corsair King",
+		"gun_platform": "Deadfall", "probe": "Spyglass",
 	},
 }
 

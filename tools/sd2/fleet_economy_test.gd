@@ -46,7 +46,7 @@ func run() -> void:
 	var team := w.team(pid)
 	var ms := w.mothership(pid)
 	check(ms != null and ms.def["name"] == "Arkship", "the Solborn mothership is an Arkship")
-	check(absf(ms.max_hp - 45000.0 * 1.1) < 1.0, "mothership hull follows the catalog (%.0f)" % ms.max_hp)
+	check(absf(ms.max_hp - float(SD2FleetCatalog.SHIPS["mothership"]["hp"]) * float(SD2FleetCatalog.RACES[team.race]["hp"])) < 1.0, "mothership hull follows the catalog (%.0f)" % ms.max_hp)
 	check(team.income == SD2FleetEconomy.BASE_INCOME, "stand-in income is down to the mothership's trickle")
 	check(fleet.exotics(team) == SD2FleetEconomy.START_EXOTICS, "starting Exotics are banked")
 	var nebulae := 0
