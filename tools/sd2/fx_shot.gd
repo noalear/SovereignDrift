@@ -128,6 +128,8 @@ func _run() -> void:
 		await _battle()
 	if _want("play"):
 		await _play()
+	if _want("broadside"):
+		await _broadside()
 	if _want("racefire"):
 		await _battle("racefire", "ephyri", "skethra")
 
@@ -385,6 +387,41 @@ func _play() -> void:
 		c.from_dict(c.to_dict())
 		await frames(3)
 		await snap("play_%s_wide" % pick[0])
+
+
+## Capital ships trading fire at close range, filmed close: shots should leave from the turrets
+## along the hull and beams from the emitters.
+func _broadside() -> void:
+	if stage != null:
+		stage.queue_free()
+		stage = null
+	var w := Game.start("sandbox", {"seed": 5, "force_view": true})
+	w.auto_step = false
+	Game.reveal_all = true
+	var pid := Game.player_team_id
+	var at := Vector3(0, 40, -900)
+	var mine: Array = []
+	mine.append(w.spawn_unit("battlecruiser", pid, at, Vector3.RIGHT))
+	mine.append(w.spawn_unit("destroyer", pid, at + Vector3(-90, 10, 60), Vector3.RIGHT))
+	mine.append(w.spawn_unit("flak_frigate", pid, at + Vector3(80, -10, 70), Vector3.RIGHT))
+	w.spawn_unit("battlecruiser", 1, at + Vector3(40, 0, -260), Vector3.LEFT)
+	w.spawn_unit("destroyer", 1, at + Vector3(-120, 20, -240), Vector3.LEFT)
+	for i in 4:
+		w.spawn_unit("interceptor", 1, at + Vector3(-40 + i * 30, 30, -200), Vector3.BACK)
+	SD2Orders.attack_move(mine, at + Vector3(0, 0, -120))
+	for i in int(5.0 / STEP):
+		w.step(STEP)
+	var c := Game.camera
+	for shot in 3:
+		for i in 22:
+			w.step(STEP)
+			if i == 16:
+				c.jump_to((mine[0] as SD2Unit).pos if SD2Unit.ok(mine[0]) else at, [150.0, 240.0, 110.0][shot])
+				c.yaw = [0.9, 2.6, -0.4][shot]
+				c.pitch = [0.3, 0.45, 0.2][shot]
+				c.from_dict(c.to_dict())
+			await get_tree().process_frame
+		await snap("broadside_%d" % shot)
 
 
 ## A running fight filmed from four angles. With races given, the two sides are re-raced first,

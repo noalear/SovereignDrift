@@ -172,6 +172,11 @@ func set_preset(p: String) -> void:
 	var dir: Vector3 = (cfg[2] as Vector3).normalized()
 	sun.look_at_from_position(Vector3.ZERO, dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
 	fill.light_color = cfg[3]
+	# a floor of ambient light in the fill colour: a hull face turned from both the sun and the
+	# fill light must still show its shape, not go black
+	var fc: Color = cfg[3]
+	environment.ambient_light_color = Color(fc.r * 0.5, fc.g * 0.5, fc.b * 0.5)
+	environment.ambient_light_sky_contribution = 0.55
 	var fdir := (-dir + Vector3(0.3, 0.5, 0.2)).normalized()
 	fill.look_at_from_position(Vector3.ZERO, fdir, Vector3.UP if absf(fdir.y) < 0.95 else Vector3.RIGHT)
 

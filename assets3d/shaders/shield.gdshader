@@ -64,6 +64,9 @@ void fragment() {
 	}
 	// many hits at once must not fill the whole shell with light
 	e = e / (1.0 + 0.55 * e);
+	// the shell is glass, not paint: cell interiors facing the camera stay thin so the hull
+	// shows through, the lattice lines and the rim carry the light
+	e *= mix(0.38, 1.0, clamp(max(fres * 1.4, lat), 0.0, 1.0));
 	ALBEDO = mix(color, vec3(1.0), clamp(e - 1.1, 0.0, 0.6)) * e * 0.5;
 	ALPHA = 1.0;
 }

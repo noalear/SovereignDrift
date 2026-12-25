@@ -44,6 +44,7 @@ var data: Dictionary = {}
 var mesh: MeshInstance3D
 ## This ship's own material copies, where the renderer has no room for per-mesh values (SD2Inst).
 var _own: Array = []
+var _muzzles: Dictionary = {}
 var team_color := Color(0.16, 0.45, 1.0): set = set_team_color
 ## 0 = drifting, 1 = full burn. Drives nozzle glow, plume length and radiators.
 var thrust := 0.35: set = set_thrust
@@ -255,6 +256,32 @@ func hardpoints(kind: String) -> Array[Node3D]:
 		if c is Node3D and c.name.begins_with(kind + "_"):
 			out.append(c)
 	return out
+
+
+## Where each kind of weapon leaves the hull: hardpoint kinds to try, in order.
+const MUZZLE_KINDS := {
+	"gun": ["turret", "gun"], "flak": ["turret", "gun"], "missile": ["torpedo", "bay", "turret"],
+	"beam": ["beam", "turret", "gun"], "ion": ["beam", "special", "turret"],
+}
+
+
+## Muzzle positions for a weapon kind (gun, flak, missile, beam, ion), in this model's own
+## space. Empty when the hull has no fitting hardpoint.
+func muzzle_points(kind: String) -> Array:
+	if not _muzzles.has(kind):
+		var pts: Array = []
+		for hp_kind: String in MUZZLE_KINDS.get(kind, ["turret"]):
+			for n in hardpoints(hp_kind):
+				var t := Transform3D.IDENTITY
+				var x: Node3D = n
+				while x != null and x != self:
+					t = x.transform * t
+					x = x.get_parent() as Node3D
+				pts.append(t.origin)
+			if not pts.is_empty():
+				break
+		_muzzles[kind] = pts
+	return _muzzles[kind]
 
 
 ## World position of a hardpoint, or the ship's own position if it has none.
