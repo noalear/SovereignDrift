@@ -28,6 +28,7 @@ const HULL_SHADERS := {
 const BELL_SHADER := "res://assets3d/shaders/ephyri_bell.gdshader"
 const PLUME_SHADER := "res://assets3d/shaders/engine_plume.gdshader"
 const FLARE_SHADER := "res://assets3d/shaders/flare.gdshader"
+const GATE_SHADER := "res://assets3d/shaders/gate.gdshader"
 ## Ships shorter than this get ribbon trails behind their engines.
 const TRAIL_MAX_LENGTH := 50.0
 
@@ -48,6 +49,9 @@ var thrust := 0.35: set = set_thrust
 var damage := 0.0: set = set_damage
 var plumes: Array[MeshInstance3D] = []
 var flares: Array[MeshInstance3D] = []
+## The hyperspace window shown during a wipe; turn off for build-in sweeps.
+var show_gate := true
+var _gate: MeshInstance3D
 var trails: Array[Node3D] = []
 var shield: SD2Shield
 var _flash := 0.0
@@ -103,6 +107,15 @@ static func create(p_faction: String, p_class: String, p_team := Color(0, 0, 0, 
 	var m := SD2ShipModel.new()
 	m.setup(p_faction, p_class, p_team, fx_level)
 	return m
+
+
+## A rendered portrait of a ship for the interface (256 px, transparent), or null if there is none.
+## Made by tools/sd2/fx_icons.gd.
+static func icon(p_faction: String, p_class: String) -> Texture2D:
+	var path := "res://assets3d/icons/%s/%s.png" % [p_faction, p_class]
+	if not ResourceLoader.exists(path):
+		path = "res://assets3d/icons/%s/%s.png" % [mesh_faction(p_faction), p_class]
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## Pirates fly captured Solborn hulls under their own paint.
@@ -317,17 +330,21 @@ func set_wipe(t: float, glow := Color(0.4, 0.8, 1.0), from_bow := true) -> void:
 		return
 	if t >= 1.0:
 		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, -1, 1000000.0))
+		if _gate != null:
+			_gate.visible = false
 		return
 	var c: Array = data.get("center", [0, 0, 0])
 	var half: float = data.get("length", 10.0) * 0.5 + 1.0
 	var cz: float = c[2]
+	var edge_z := 0.0
 	if from_bow:
 		# bow is -Z: show z < edge, cut z > edge
-		var edge := lerpf(cz - half, cz + half, t)
-		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, 1, edge))
+		edge_z = lerpf(cz - half, cz + half, t)
+		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, 1, edge_z))
 	else:
-		var edge2 := lerpf(cz + half, cz - half, t)
-		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, -1, -edge2))
+		edge_z = lerpf(cz + half, cz - half, t)
+		mesh.set_instance_shader_parameter("clip_plane", Vector4(0, 0, -1, -edge_z))
+	_place_gate(Vector3(c[0], c[1], edge_z), t, glow)
 	mesh.set_instance_shader_parameter("clip_glow", Color(glow.r, glow.g, glow.b))
 	for p in plumes:
 		p.visible = t > 0.98
@@ -335,6 +352,34 @@ func set_wipe(t: float, glow := Color(0.4, 0.8, 1.0), from_bow := true) -> void:
 		f.visible = t > 0.98
 	if shield:
 		shield.visible = shield.visible and t > 0.98
+
+
+## The glowing window that travels along the hull with the wipe.
+func _place_gate(at: Vector3, t: float, glow: Color) -> void:
+	if not show_gate or DisplayServer.get_name() == "headless":
+		return
+	if _gate == null:
+		_gate = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var w: float = data.get("width", 10.0) * 1.3
+		var h: float = data.get("height", 10.0) * 1.3
+		# very flat or very thin ships still get a window with some body
+		w = maxf(w, h * 0.5)
+		h = maxf(h, w * 0.35)
+		q.size = Vector2(w, h)
+		_gate.mesh = q
+		var gm := ShaderMaterial.new()
+		gm.shader = load(GATE_SHADER)
+		gm.set_shader_parameter("aspect", Vector2(w, h))
+		_gate.material_override = gm
+		_gate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.add_child(_gate)
+	_gate.visible = true
+	_gate.position = at
+	var gm2 := _gate.material_override as ShaderMaterial
+	gm2.set_shader_parameter("color", Color(glow.r, glow.g, glow.b))
+	# opens quickly, holds, and closes as the last of the hull passes
+	gm2.set_shader_parameter("amount", clampf(minf(t, 1.0 - t) * 8.0, 0.0, 1.0))
 
 
 ## Animate the wipe. arriving = true draws the ship in, false wipes it away.
@@ -345,6 +390,7 @@ func play_wipe(seconds: float, arriving: bool, glow := Color(0.4, 0.8, 1.0), fro
 	_wipe_in = arriving
 	_wipe_glow = glow
 	_wipe_bow = from_bow
+	show_gate = from_bow
 	_wiping = true
 	visible = true
 	set_wipe(0.0 if arriving else 1.0, glow, from_bow)
@@ -368,6 +414,8 @@ func _process(delta: float) -> void:
 		set_wipe(k if _wipe_in else 1.0 - k, _wipe_glow, _wipe_bow)
 		if k >= 1.0:
 			_wiping = false
+			if _gate != null:
+				_gate.visible = false
 			if not _wipe_in:
 				visible = false
 				set_wipe(1.0)

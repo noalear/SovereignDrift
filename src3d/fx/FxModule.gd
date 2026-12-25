@@ -61,6 +61,10 @@ func sd2_register() -> void:
 	Bus.hyperspace_out.connect(_on_hyper_out)
 	Bus.hyperspace_in.connect(_on_hyper_in)
 	Bus.hyperspace_aborted.connect(_on_hyper_aborted)
+	Bus.build_finished.connect(_on_build_finished)
+	Bus.unit_promoted.connect(_on_unit_promoted)
+	Bus.unit_captured.connect(_on_unit_captured)
+	Bus.unit_launched.connect(_on_unit_launched)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sd2-fx-shots="):
 			# --sd2-fx-shots=<dir>[:t1,t2,...]  save screenshots at those match times, then quit
@@ -103,6 +107,21 @@ func model_for(race: String, hint: String, klass: String) -> Array:
 		if not SD2ShipModel.has_ship("solborn", cls):
 			cls = CLASS_DEFAULT.get(klass, "interceptor")
 	return [faction, cls]
+
+
+## Portrait for a kind of ship, for build buttons and selection cards. race: the team's race;
+## hint: the def's "model" or id; klass: its class. Returns null when no portrait exists.
+func icon_for(race: String, hint: String, klass: String) -> Texture2D:
+	var pick := model_for(race, hint, klass)
+	return SD2ShipModel.icon(pick[0], pick[1])
+
+
+## Portrait for a live unit.
+func icon_for_unit(unit: SD2Unit) -> Texture2D:
+	if not SD2Unit.ok(unit):
+		return null
+	var team := unit.team()
+	return icon_for(team.race if team != null else "solborn", str(unit.def.get("model", unit.def_id)), unit.klass)
 
 
 func build_unit_model(unit: SD2Unit) -> Node3D:
@@ -164,6 +183,7 @@ func _on_world_ready(w: SD2World) -> void:
 	if not _headless:
 		w.shots.draw_default = false
 		_scatter_rubble(w)
+		fx.add_child(SD2SpaceEnv.make_dust())
 
 
 func _on_world_closing(_w: Variant) -> void:
@@ -206,6 +226,9 @@ func _process(delta: float) -> void:
 			want = 0.12 + 0.88 * want
 			if absf(want - m.thrust) > 0.04:
 				m.thrust = lerpf(m.thrust, want, 0.5)
+			# hurt ships trail smoke; the worse the damage the more of it
+			if m.damage > 0.4 and u.seen and fx != null and randf() < m.damage * 0.5 * (48.0 / maxf(n, 48.0) + 0.5):
+				fx.damage_smoke(u.pos, u.radius, u.vel, m.damage)
 	_step_charging()
 	if _shot_dir != "" and not _shot_times.is_empty():
 		_shot_t += delta
@@ -261,6 +284,45 @@ func _on_unit_destroyed(unit: Variant, _killer: Variant) -> void:
 		return
 	var team: SD2Team = unit.team()
 	fx.explosion(unit.pos, maxf(unit.radius, _view_dist(unit.pos) * 0.016), team.race if team != null else "solborn", unit.vel * 0.5)
+
+
+# ------------------------------------------------------------------ fleet life
+
+func _on_build_finished(_builder: Variant, unit: Variant) -> void:
+	if not SD2Unit.ok(unit) or fx == null:
+		return
+	var u: SD2Unit = unit
+	build_in(u, clampf(0.8 + u.radius * 0.04, 1.0, 4.0))
+	fx.flash(u.pos, u.radius * 2.5, Color(1.0, 0.75, 0.3), 0.4, 0.5)
+
+
+func _on_unit_promoted(unit: Variant, _rank: Variant) -> void:
+	if not SD2Unit.ok(unit) or fx == null:
+		return
+	var u: SD2Unit = unit
+	if not u.seen:
+		return
+	var team := u.team()
+	fx.promotion(u.pos, maxf(u.radius, _view_dist(u.pos) * 0.008), team.color if team != null else Color(1, 0.9, 0.5))
+
+
+func _on_unit_captured(unit: Variant, _old_team: Variant) -> void:
+	if not SD2Unit.ok(unit):
+		return
+	var u: SD2Unit = unit
+	var team := u.team()
+	if team == null:
+		return
+	if u.model is SD2ShipModel:
+		(u.model as SD2ShipModel).team_color = team.color
+		(u.model as SD2ShipModel).hit_flash(1.0)
+	if fx != null:
+		fx.ring(u.pos, u.radius * 5.0, team.color, 0.8, 0.3)
+
+
+func _on_unit_launched(unit: Variant, _carrier: Variant) -> void:
+	if SD2Unit.ok(unit) and fx != null and (unit as SD2Unit).seen:
+		fx.flash((unit as SD2Unit).pos, (unit as SD2Unit).radius * 3.0, Color(0.6, 0.8, 1.0), 0.25, 0.4)
 
 
 ## Distance from the camera to a point: far effects are drawn oversized so a fight still reads.
