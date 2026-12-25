@@ -1,0 +1,163 @@
+## The interface over the real game: the adapter turns a skirmish into the
+## data the HUD shows (two resources, the people's own ship names and
+## prices, the tech tree) and carries commands back (select, orders,
+## build, research, tactics, groups).  Also builds the title screen.
+extends SD2Test
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _state(bridge: SD2UIBridge, id: String) -> String:
+	return str(bridge.tech_by_id(id).get("state", ""))
+
+
+func run() -> void:
+	SD2Keys.persist = false
+	var mod: SD2UIModule = Game.modules.get("ui")
+	check(mod != null and Game.menu_factory.is_valid(), "the interface module registers and gives the game its title screen")
+
+	# the title screen
+	var menu: SD2MainMenu = Game.menu_factory.call()
+	add_child(menu)
+	await _frames(3)
+	check(menu._rows.has("skirmish") and menu._rows.has("campaign") and menu._rows.has("quit"), "the title screen has its rows")
+	for pg: String in ["skirmish", "campaign", "load", "drift", "onslaught", ""]:
+		menu._show_page(pg)
+		await _frames(2)
+	menu._show_page("skirmish")
+	await _frames(2)
+	check(menu._map_view != null and not menu._map_view.map.is_empty(), "the skirmish page shows the chosen map")
+	menu.setup["map"] = "belt"
+	menu.setup["enemies"] = 3
+	menu._sync_map()
+	menu.setup["map"] = "crossing"
+	menu._sync_map()
+	check(int(menu.setup["enemies"]) == 2, "enemy count is held to what the map allows")
+	menu.queue_free()
+	mod.menu = null
+	await _frames(2)
+
+	# a real match with the HUD over it
+	var w := start("skirmish", {"map": "crossing", "enemies": 1, "difficulty": 1, "fleet": 1, "ru": 3000.0})
+	var ui := mod.attach(w)
+	var bridge := mod.bridge
+	await _frames(4)
+	check(ui != null and bridge != null and ui.top != null, "the HUD attaches to a world")
+	var me := Game.player_team_id
+	var res := bridge.resources()
+	check(res.size() == 2 and res[0]["id"] == "ru" and res[1]["id"] == "exotics", "the top bar reads RU and Exotics from the fleet module")
+	check(is_equal_approx(float(res[0]["amount"]), floorf(w.team(me).ru)), "the RU chip shows the bank")
+	check(int(bridge.supply()["cap"]) == w.team(me).pop_cap, "supply shows the fleet cap")
+	check(bridge.units().size() == w.units_of(me).size(), "every ship the player owns is listed")
+
+	var ms := w.mothership(me)
+	var mu := bridge.unit(ms.uid)
+	check(mu["name"] == ms.def["name"] and float(mu["hp_max"]) == ms.max_hp and mu["relation"] == "own", "a unit card carries the ship's name and hull")
+	check(mu.has("shield_max") and mu.has("status") and mu["klass"] == "mothership", "and its shield, status and class from the fleet module")
+
+	# ship types use the people's own names and both prices
+	var col := bridge.unit_type("collector")
+	check(not col.is_empty() and float(col["cost"].get("ru", 0.0)) > 0.0 and col["icon"] == "harvester", "a ship type has a price and an icon")
+	var producers := bridge.producers()
+	check(producers.size() >= 1 and producers[0]["id"] == ms.uid and (producers[0]["options"] as Array).has("collector"), "the mothership is a shipyard with a build menu")
+	var opt := bridge.build_option(ms.uid, "collector")
+	check(bool(opt["ok"]), "a collector can be built at once")
+	var locked := bridge.build_option(ms.uid, "destroyer")
+	check(not bool(locked["ok"]) and str(locked["reason"]).begins_with("Needs research"), "a destroyer says what research it needs")
+
+	# build through the bridge
+	var ru0 := w.team(me).ru
+	bridge.send("build", {"producer": ms.uid, "type": "collector", "count": 2})
+	check(ms.build_queue.size() == 2 and w.team(me).ru < ru0, "the build command queues ships and takes the price")
+	check((bridge.producers()[0]["queue"] as Array).size() == 2, "the queue shows in the build manager")
+	bridge.send("build_cancel", {"producer": ms.uid, "index": 1})
+	check(ms.build_queue.size() == 1, "a queued ship can be cancelled")
+
+	# research through the bridge
+	var tech := bridge.tech()
+	check(tech.size() >= 30 and _state(bridge, "strike_drive") == "available", "the tech tree comes from the fleet module")
+	var rs := bridge.research()
+	check(int(rs["slots"]) >= 1 and (rs["branches"] as Array).size() >= 6, "labs and branches are listed")
+	bridge.send("research", {"id": "strike_drive"})
+	check(_state(bridge, "strike_drive") == "active", "research starts from the interface")
+	check((bridge.research()["active"] as Array).has("strike_drive"), "and shows as the lab's project")
+	bridge.send("research", {"id": "corvette_chassis"})
+	check(_state(bridge, "corvette_chassis") == "queued", "a second project waits for a free lab")
+	bridge.send("research_cancel", {"id": "corvette_chassis"})
+	check(_state(bridge, "corvette_chassis") == "available", "a queued project can be removed")
+	advance(w, float(bridge.tech_by_id("strike_drive")["time"]) + 2.0)
+	check(_state(bridge, "strike_drive") == "done", "the project finishes")
+
+	# screens over real data
+	for which: String in ["build", "research", "fleet"]:
+		var s := ui.open_screen(which)
+		await _frames(4)
+		s.refresh()
+		check(s != null and ui.screen_id == which, "the %s screen opens over the real game" % which)
+		s.close_now()
+		await _frames(2)
+
+	# selection and orders need the input rig
+	Game.stop()
+	await _frames(2)
+	w = Game.start("skirmish", {"map": "crossing", "enemies": 1, "fleet": 1, "seed": 5, "force_view": true})
+	w.auto_step = false
+	await _frames(3)
+	ui = mod.game_ui
+	bridge = mod.bridge
+	check(ui != null and Game.input != null, "a world with a view gets the HUD by itself")
+	if ui == null or Game.input == null:
+		return
+	me = Game.player_team_id
+	var warships: Array = w.units_of(me).filter(func(u): return not u.weapons.is_empty() and u.klass != "mothership")
+	var miners: Array = w.units_of(me).filter(func(u): return u.has_ability("harvest"))
+	check(not warships.is_empty() and not miners.is_empty(), "the starter fleet has warships and collectors")
+	bridge.send("select", {"ids": warships.map(func(u): return u.uid)})
+	check(bridge.selection().size() == warships.size(), "selecting from the interface selects in the game")
+	var ids: Array = bridge.commands().map(func(c): return c["id"])
+	check(ids.has("move") and ids.has("attack") and ids.has("stop") and ids.has("stance:aggressive"), "warships get move, attack, stop and tactics")
+	check(not ids.has("harvest"), "warships are not offered Harvest")
+	bridge.send("stance", {"value": "passive"})
+	check(warships[0].stance == SD2Unit.Stance.PASSIVE, "the tactics command sets the stance")
+	bridge.send("order", {"order": "attack"})
+	check(Game.input.mode == "attack_move", "Attack arms the click mode")
+	bridge.send("order_cancel")
+	check(Game.input.mode == "", "and cancels")
+	bridge.send("order_at", {"pos": Vector2(300, 200)})
+	check(warships[0].order_type() == "move", "a right click on the map sends the ships")
+	bridge.send("group_set", {"n": 2})
+	bridge.send("select", {"ids": [miners[0].uid]})
+	check(bridge.groups().size() == 1 and int(bridge.groups()[0]["n"]) == 2 and int(bridge.groups()[0]["count"]) == warships.size(), "control groups show with their size")
+	ids = bridge.commands().map(func(c): return c["id"])
+	check(ids.has("harvest"), "a collector is offered Harvest")
+	bridge.send("order", {"order": "stop"})
+	bridge.send("order", {"order": "harvest"})
+	check(miners[0].order_type() == "harvest", "Harvest sends it mining")
+	bridge.send("group_select", {"n": 2})
+	check(bridge.selection().size() == warships.size(), "the group key selects the group")
+	check(bridge.contacts().size() >= w.units_of(me).size(), "the sensors map lists contacts")
+	check((bridge.map()["radius"] as float) > 1000.0, "and knows the size of the map")
+
+	# keys the core has wired in are swallowed by the HUD so rebinding works
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_S
+	ev.keycode = KEY_S
+	ev.pressed = true
+	check(mod.adapter.ui_swallow_key(ev), "the HUD keeps the core's wired keys to itself")
+	ui.commands.refresh()
+	ui._hud_key(ev)
+	check(warships[0].order_type() != "move", "S stops the selected ships through the HUD")
+
+	# alerts from the game
+	var n0 := ui.alerts.count()
+	Bus.notify.emit("Collector under attack", "bad", miners[0].pos)
+	await _frames(2)
+	check(ui.alerts.count() == n0 + 1, "a game notice becomes a HUD alert")
+	Bus.speech.emit("Fleet Command", "All ships, form on the Mothership.", "")
+	await _frames(2)
+	check(ui.subtitles.visible, "a spoken line shows as a subtitle")
+	Game.stop()
+	await _frames(2)
