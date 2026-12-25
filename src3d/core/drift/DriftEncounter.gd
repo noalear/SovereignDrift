@@ -29,6 +29,7 @@ var neutral := -1
 var objective_done := false
 var objective_text := ""
 var reward_ru := 0.0
+var bounty_paid := 0.0
 var reward_perks := 0
 var leaving := -1.0
 var ambush_in := -1.0
@@ -92,16 +93,16 @@ func setup(w: SD2World) -> void:
 			u.rally = home + Vector3(0, 0, -340)
 		if u.radius >= 16.0:
 			Bus.hyperspace_in.emit(u, u.pos)
-	scatter_resources(home + Vector3(600, 20, 150), 7, 220.0, 1500.0)
+	scatter_resources(home + Vector3(600, 20, 150), 7, 220.0, 1000.0)
 	hunt_in = maxf(150.0, 250.0 - depth * 6.0)
 	var cap := 160.0 + depth * 140.0
 	var there := Vector3(0, 40, -1500)
 	match kind:
 		"field":
 			hunt_in += 60.0
-			scatter_resources(Vector3(-900, 40, 300), 14, 360.0, 2600.0)
-			scatter_resources(Vector3(900, -40, -200), 14, 360.0, 2600.0)
-			scatter_resources(Vector3(0, 80, -1100), 16, 420.0, 2800.0)
+			scatter_resources(Vector3(-900, 40, 300), 12, 360.0, 1600.0)
+			scatter_resources(Vector3(900, -40, -200), 12, 360.0, 1600.0)
+			scatter_resources(Vector3(0, 80, -1100), 14, 420.0, 1800.0)
 			SD2Spawn.group(w, SD2Spawn.pick(budget * 0.35, cap, w.rng), foe, there, Vector3.BACK)
 			objective_text = "Clear the guards"
 			reward_ru = budget * 0.25
@@ -190,8 +191,10 @@ func _on_destroyed(u, killer) -> void:
 	if world == null or foe < 0 or u.team_id != foe or not SD2Unit.ok(killer):
 		return
 	if killer.team_id == Game.player_team_id:
-		var share := 0.25 + 0.20 * _drift().perk_count("salvage")
-		killer.team().add_ru(ceilf(float(u.def["cost"]) * share))
+		var share := 0.12 + 0.06 * _drift().perk_count("salvage")
+		var pay := ceilf(float(u.def["cost"]) * share)
+		bounty_paid += pay
+		killer.team().add_ru(pay)
 
 
 func _on_built(builder, u) -> void:
@@ -342,6 +345,9 @@ func _announce() -> void:
 		{"id": "drive", "text": "Drift drive %d%%" % int(charge * 100.0) if charge < 1.0 else "Drift drive ready: press Enter to jump", "done": charge >= 1.0},
 		{"id": "objective", "text": objective_text, "done": objective_done, "optional": kind != "boss"},
 	]
+	var banked := world.team(Game.player_team_id).ru
+	if banked > SD2Drift.HOLD * 0.7:
+		list.append({"id": "hold", "text": "Holds carry %d RU across a jump. Spend the rest here." % int(SD2Drift.HOLD), "done": false, "optional": true, "warn": banked > SD2Drift.HOLD})
 	if kind != "boss":
 		list.append({"id": "hunt", "text": hunt, "done": false, "warn": hunt_wave > 0})
 	Bus.objectives_changed.emit(list)
