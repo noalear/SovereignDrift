@@ -7,7 +7,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform vec3 hull_color : source_color = vec3(0.16, 0.42, 0.46);
 uniform vec3 hull_color_b : source_color = vec3(0.42, 0.3, 0.55);
-uniform vec3 trim_color : source_color = vec3(0.07, 0.11, 0.16);
+uniform vec3 trim_color : source_color = vec3(0.2, 0.29, 0.38);
 uniform vec3 glow_color : source_color = vec3(0.3, 1.0, 0.85);
 uniform vec3 engine_color : source_color = vec3(0.35, 1.0, 0.85);
 uniform vec3 iris_color : source_color = vec3(0.95, 0.45, 0.9);

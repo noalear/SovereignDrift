@@ -5,7 +5,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "hull_common.gdshaderinc"
 
 uniform vec3 hull_color : source_color = vec3(0.60, 0.62, 0.66);
-uniform vec3 trim_color : source_color = vec3(0.10, 0.11, 0.13);
+uniform vec3 trim_color : source_color = vec3(0.43, 0.45, 0.50);
 uniform vec3 glow_color : source_color = vec3(0.55, 0.85, 1.0);
 uniform vec3 engine_color : source_color = vec3(0.45, 0.75, 1.0);
 uniform vec3 window_color : source_color = vec3(1.0, 0.78, 0.42);
@@ -118,9 +118,11 @@ void fragment() {
 			albedo = mix(albedo, vec3(0.02), w);
 		}
 	} else if (m == M_TRIM) {
-		albedo = trim_color * (0.75 + 0.5 * tint);
-		rough = 0.38 + 0.25 * tint;
-		metal = 0.85;
+		// machinery, struts and deck fittings: gunmetal. Kept only half metallic: a mirror-metal
+		// part has nothing to reflect out here and reads as a black hole in the hull.
+		albedo = trim_color * (0.8 + 0.5 * tint);
+		rough = 0.42 + 0.2 * tint;
+		metal = 0.5;
 	} else if (m == M_ACCENT) {
 		albedo = team_color * (0.8 + 0.3 * tint);
 		// chipped paint
@@ -180,7 +182,10 @@ void fragment() {
 	// undersides sit in their own shadow
 	albedo *= mix(0.74, 1.0, smoothstep(-0.7, 0.15, nm.y) * step(float(m), 2.5) + step(2.5, float(m)));
 	rough = clamp(rough + 0.25 * line + 0.15 * (grime - 0.5), 0.05, 1.0);
-	albedo *= mix(0.3, 1.0, ao);
+	// small fittings sit right on the plating, where the baked occlusion is near zero: ease it
+	// for them or they come out black
+	float ao_floor = (m == M_TRIM) ? 0.78 : 0.3;
+	albedo *= mix(ao_floor, 1.0, ao);
 
 	// pillowed plates
 	vec3 n2 = normalize(nm + (ax_u * slope.x + ax_v * slope.y) * bump * line_fade * 0.6);
@@ -197,7 +202,7 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = 0.5;
 	EMISSION = emission;
-	AO = mix(0.25, 1.0, ao);
+	AO = mix((m == M_TRIM) ? 0.65 : 0.25, 1.0, ao);
 	AO_LIGHT_AFFECT = 0.35;
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n2, 0.0)).xyz);
 }
