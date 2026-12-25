@@ -366,6 +366,11 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 			check(ui.screen_id == "research" and (ui.screen as SD2ResearchScreen).selected == need, "and the research screen opens on that project")
 	ui.close_screen()
 	await _frames(12)
+	# the sensors frame's title and the objectives do not share a corner
+	ui.set_sensors(true)
+	check(ui.objectives.position.y >= 120.0, "objectives move under the sensors title")
+	ui.set_sensors(false)
+	check(is_equal_approx(ui.objectives.position.y, 62.0), "and back when the view returns")
 	# what a group is doing
 	check(SD2SelectionPanel.group_status({"Mining": 3}) == "Mining" and SD2SelectionPanel.group_status({"Mining": 2, "Idle": 1}) == "Mixed orders"
 		and SD2SelectionPanel.group_status({"Idle": 4, "Under attack": 1}) == "Under attack" and SD2SelectionPanel.group_status({}) == "", "a group's status line: shared order, mixed, or trouble first")
