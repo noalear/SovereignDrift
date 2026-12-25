@@ -86,6 +86,7 @@ func bind(world: SD2World, sc: Node, opts: Dictionary) -> void:
 		Bus.build_finished.connect(_on_built)
 		Bus.research_finished.connect(_on_research)
 		Bus.unit_captured.connect(_on_captured)
+		Bus.unit_damaged.connect(_on_damaged)
 
 
 func unbind() -> void:
@@ -94,6 +95,7 @@ func unbind() -> void:
 		Bus.build_finished.disconnect(_on_built)
 		Bus.research_finished.disconnect(_on_research)
 		Bus.unit_captured.disconnect(_on_captured)
+		Bus.unit_damaged.disconnect(_on_damaged)
 
 
 # ------------------------------------------------------------------- set-up
@@ -107,6 +109,9 @@ func setup(mission_info: Dictionary) -> void:
 	var start: Dictionary = info.get("start", {})
 	w.bounds = 5600.0
 	w.data["sky"] = str(info.get("sky", SKIES.get(str(info.get("id", "")), "void")))
+	# the story draws its own worlds; the sky keeps its nebula and stars
+	if not SD2StoryScenery.bodies_for(str(info.get("id", ""))).is_empty():
+		w.data["sky_bodies"] = false
 	var ru := float(start.get("resources", 0))
 	var carried: Array = options.get("fleet", [])
 	if not carried.is_empty():
@@ -756,6 +761,14 @@ func _on_destroyed(u, _killer) -> void:
 		lost[tag] = int(lost.get(tag, 0)) + 1
 
 
+## A ship the story has made untouchable takes nothing: armor alone still
+## lets a share of every hit through, so the hit is given back here, before
+## the hull is checked.
+func _on_damaged(u, dealt, _attacker) -> void:
+	if u != null and u.world == w and u.extra.has("story_armor"):
+		u.hp = minf(u.hp + float(dealt), u.max_hp)
+
+
 func _on_built(_builder, u) -> void:
 	if not SD2Unit.ok(u) or u.world != w or u.team_id != player_id:
 		return
@@ -780,6 +793,78 @@ func _on_captured(u, _old_team) -> void:
 	if u.team_id == player_id and tag != "":
 		_counted[u.uid] = true
 		taken[tag] = int(taken.get(tag, 0)) + 1
+
+
+# ------------------------------------------- a player's deeds, at a stroke
+# For the play-through test: each does in the live game what a player would
+# have done the long way, through the same counters the story reads.
+
+func sim_kill(tag: String, how_many: int = -1) -> void:
+	for u in group(tag).duplicate():
+		if how_many == 0:
+			break
+		if u.extra.has("story_armor"):
+			continue          # what the story shields can not be killed yet
+		u.die(null)
+		how_many -= 1
+
+
+## Salvage crews are put alongside one prize at a time; the capture rule
+## itself does the rest.
+func sim_capture(tag: String) -> void:
+	var crews: Array = []
+	for u in w.units_of(player_id):
+		if u.has_ability("salvage") or u.has_ability("capture") or u.def_id == SD2StoryUnits.resolve("salvager"):
+			crews.append(u)
+	if crews.size() < 3:
+		sim_build("salvager", 3 - crews.size())
+		return
+	for target in group(tag):
+		if target.team_id == player_id:
+			continue
+		for i in crews.size():
+			var c: SD2Unit = crews[i]
+			c.pos = target.pos + Vector3(cos(i * 2.1), 0.0, sin(i * 2.1)) * (target.radius + 24.0)
+			c.vel = Vector3.ZERO
+		return
+
+
+func sim_build(hull: String, n: int = 1) -> void:
+	var had := {}
+	for u in w.units_of(player_id):
+		had[u.uid] = true
+	spawn({"tag": "built_" + hull, "side": "player", "people": "solborn", "ships": {hull: n}, "at": "sovereign", "spread": 6.0})
+	for u in w.units_of(player_id):
+		if not had.has(u.uid):
+			Bus.build_finished.emit(w.mothership(player_id), u)
+
+
+func sim_research(tech: String) -> void:
+	var id := _fleet_tech(tech)
+	if id != "" and _tech_table().has(id):
+		_grant_tech(w.team(player_id), id, false)
+	else:
+		techs[tech] = true
+
+
+func sim_collect(amount: float) -> void:
+	var t := w.team(player_id)
+	t.stats["mined"] = float(t.stats.get("mined", 0.0)) + amount
+	t.add_ru(amount)
+
+
+func sim_move(tag: String, p) -> void:
+	var c := point(p)
+	var i := 0
+	for u in group(tag):
+		u.pos = c + Vector3(cos(i * 2.4), 0.0, sin(i * 2.4)) * (10.0 * sqrt(float(i)))
+		u.vel = Vector3.ZERO
+		i += 1
+
+
+func sim_damage(tag: String, to_frac: float) -> void:
+	for u in group(tag):
+		u.hp = u.max_hp * to_frac
 
 
 # --------------------------------------------------------------------- tick
