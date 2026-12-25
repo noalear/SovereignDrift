@@ -1,7 +1,7 @@
 ## Plays a whole Endless Drift run headless with a computer commander as
 ## the player: clears each sector's objective if it can, jumps when the
 ## drive is ready, takes the first perk offered.  Prints one line a sector.
-##   godot --headless --path . -- --sd2-tool=drift_soak [--seed=5] [--sectors=30] [--flee]
+##   godot --headless --path . -- --sd2-tool=drift_soak [--seed=5] [--sectors=30] [--flee] [--basic]
 extends Node
 
 
@@ -9,10 +9,12 @@ func _ready() -> void:
 	var seed_v := 5
 	var max_sectors := 30
 	var flee := false
+	var basic := false       # a weak player: the fallback commander, fighters only
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--seed="): seed_v = int(a.trim_prefix("--seed="))
 		elif a.begins_with("--sectors="): max_sectors = int(a.trim_prefix("--sectors="))
 		elif a == "--flee": flee = true
+		elif a == "--basic": basic = true
 	Game.test_mode = true
 	var d: SD2Drift = Game.drift
 	d.new_run({"seed": seed_v})
@@ -39,7 +41,13 @@ func _ready() -> void:
 		w.auto_step = false
 		var pid := Game.player_team_id
 		var pai: Node = null
-		if Game.ai_factory.is_valid():
+		if basic:
+			var b := SD2BasicAI.new()
+			b.team = w.team(pid)
+			b.world = w
+			pai = b
+			add_child(pai)
+		elif Game.ai_factory.is_valid():
 			pai = Game.ai_factory.call(w.team(pid), w)
 			add_child(pai)
 		var enc: Node = d.encounter()
