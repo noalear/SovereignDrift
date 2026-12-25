@@ -55,12 +55,12 @@ func beats() -> Array:
 		{"id": "ark_2", "when": {"after": ["ark_1", 150.0]}, "do": [
 			["spawn", _ark("ark3", "climb_c", "Meridian")], ["spawn", _ark("ark4", "climb_a", "Tamsin Gray")], ["say", "m02_ark_3"]]},
 		{"id": "wave_2", "when": {"after": ["ark_2", 40.0]}, "do": [
-			["spawn", _wave("w2", "wreck_b", "ark3", 7, 2)], ["say", "m02_wave_2"]]},
+			["spawn", _wave("w2", "wreck_b", "ark3", 6, 1)], ["say", "m02_wave_2"]]},
 		{"id": "kettle_plea", "when": {"after": ["wave_2", 30.0]}, "do": [["say", "m02_banter_1"], ["say", "m02_banter_2"]]},
 		{"id": "ark_3", "when": {"after": ["ark_2", 170.0]}, "do": [
 			["spawn", _ark("ark5", "climb_b", "Low Lantern")], ["spawn", _ark("ark6", "climb_c", "Annapurna")], ["say", "m02_ark_4"]]},
 		{"id": "wave_3", "when": {"after": ["ark_3", 35.0]}, "do": [
-			["spawn", _wave("w3", "wreck_c", "ark5", 8, 3)], ["spawn", _wave("w3b", "wreck_a", "ark6", 5, 2)], ["say", "m02_wave_3"]]},
+			["spawn", _wave("w3", "wreck_c", "ark5", 7, 2)], ["spawn", _wave("w3b", "wreck_a", "ark6", 4, 1)], ["say", "m02_wave_3"]]},
 		{"id": "ark_docked_first", "when": {"any": [{"docked": ["ark1", "sovereign", 4.0]}, {"docked": ["ark2", "sovereign", 4.0]}]}, "do": [["say", "m02_docked_1"]]},
 		{"id": "ark_lost_first", "bad": true, "when": {"var_min": ["arks_lost", 1]}, "do": [["fail", "all_arks"], ["say_now", "m02_lost_1"]]},
 		{"id": "ark_lost_many", "bad": true, "when": {"var_min": ["arks_lost", 3]}, "do": [["say", "m02_lost_2"]]},

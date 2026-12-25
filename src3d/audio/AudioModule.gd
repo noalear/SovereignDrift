@@ -52,6 +52,7 @@ func sd2_register() -> void:
 	Bus.unit_docked.connect(func(u, _c): _at_unit("dock_clamp", u))
 	Bus.unit_launched.connect(func(u, _c): _at_unit("launch_bay", u))
 	Bus.notify.connect(_on_notify)
+	Bus.speech.connect(_on_speech)
 	Bus.match_ended.connect(_on_match_ended)
 	Bus.sensors_toggled.connect(func(on): SD2Audio.ui("ui_sensors_on" if on else "ui_sensors_off"))
 	Bus.paused_changed.connect(func(_p): SD2Audio.ui("ui_click"))
@@ -152,6 +153,12 @@ func _mine(u) -> bool:
 func _at_unit(sound: String, u) -> void:
 	if SD2Unit.ok(u) and u.seen:
 		SD2Audio.play_at(sound, u.pos)
+
+
+## Speech from another module that comes with its own clip (the tutorial).
+func _on_speech(_speaker, _text, clip) -> void:
+	if comms != null and not comms.emitting and str(clip) != "":
+		comms.speak_clip(str(clip))
 
 
 ## Rate-limited status call from fleet command.

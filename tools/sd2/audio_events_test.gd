@@ -34,6 +34,15 @@ func run() -> void:
 				if not mod.WEAPON_SOUNDS.has(wpn.get("id", "")):
 					unvoiced.append(wpn.get("id", "?"))
 		check(unvoiced.is_empty(), "every fleet weapon has its own sound %s" % str(unvoiced))
+	# the interface's tutorial is voiced line for line
+	var tut = load("res://src3d/ui/Tutorial.gd")
+	if tut != null:
+		var silent := []
+		for id in tut.LINES:
+			if not ResourceLoader.exists(str(tut.VOICE_DIR) + str(id) + ".ogg"):
+				silent.append(id)
+		check(silent.is_empty(), "every tutorial line has a voice clip (%d) %s" % [tut.LINES.size(), str(silent)])
+	check(mod.comms.has_method("speak_clip") and not mod.comms.emitting, "outside speech with a clip is played")
 	var w := start("sandbox")
 	advance(w, 0.5)
 	var me := Game.player_team_id
