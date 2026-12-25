@@ -288,6 +288,53 @@ func bank(sound: String) -> Array:
 	return out
 
 
+## Sounds and command voice lines are read from disk a few each frame from
+## start-up on, so the first shot, explosion or status call of a battle
+## never stalls a frame.  warm_all() finishes the job at once.
+var _warm_todo: Array = []      # ["bank", name] or ["clip", path]
+var _warm_listed := false
+var _kept := {}                 # path -> stream, held so it stays loaded
+
+
+func _warm_list() -> void:
+	_warm_listed = true
+	var seen := {}
+	var dir := DirAccess.open(DIRS[0])
+	if dir != null:
+		for f in dir.get_files():
+			var file := f.trim_suffix(".import")
+			if not file.ends_with(".ogg") or file.length() < 8:
+				continue
+			var sound := file.substr(0, file.length() - 7)      # drop "_NN.ogg"
+			if not seen.has(sound):
+				seen[sound] = true
+				_warm_todo.append(["bank", sound])
+	for id in SD2Lines.all():
+		if str(id).begins_with("cmd_"):
+			_warm_todo.append(["clip", SD2Lines.clip_path(id)])
+
+
+func _warm_some(n: int) -> void:
+	if not _warm_listed:
+		_warm_list()
+	while n > 0 and not _warm_todo.is_empty():
+		var job: Array = _warm_todo.pop_back()
+		if job[0] == "bank":
+			bank(job[1])
+		elif not _kept.has(job[1]) and ResourceLoader.exists(job[1]):
+			_kept[job[1]] = load(job[1])
+		n -= 1
+
+
+func warm_all() -> void:
+	if not silent:
+		_warm_some(100000)
+
+
+func warm_left() -> int:
+	return _warm_todo.size() if _warm_listed else -1
+
+
 func has_sound(sound: String) -> bool:
 	return not bank(sound).is_empty()
 
@@ -587,6 +634,7 @@ func duck(on: bool) -> void:
 func _process(delta: float) -> void:
 	if silent:
 		return
+	_warm_some(3)
 	var i := 0
 	while i < _delayed.size():
 		var d: Dictionary = _delayed[i]

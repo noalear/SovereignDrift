@@ -82,6 +82,7 @@ func _on_world_ready(w: SD2World) -> void:
 	# read every line now, while the world loads, not in the middle of a
 	# battle (the first status call used to stall a frame for the scripts)
 	SD2Lines.all()
+	audio.warm_all()
 	_status_at.clear()
 	comms.clear()
 	audio.set_mood("calm")
