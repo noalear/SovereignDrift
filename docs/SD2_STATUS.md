@@ -28,7 +28,7 @@ State of branch `sd2` at the end of the first build day (2026-12-25). Godot 4.5,
 ## Known gaps
 
 - No music yet (by request).
-- Balance has had two passes with the matchup report (`docs/SD2_FLEET.md`, "Who beats what") but no human play-test. Normal is tuned to lose to an attentive new player: in headless matches a hard commander on the player's side beat a normal enemy in all ten matches across the five maps, in 18 to 25 minutes. Whether Normal feels fair to a person is not checked.
+- Balance has had two passes with the matchup report (`docs/SD2_FLEET.md`, "Who beats what") but no human play-test. Normal is tuned to lose to an attentive new player: with a hard commander standing in for the player it beat one normal enemy in 9 headless matches of 9 across the five maps (16 to 25 minutes); against two normal enemies it won 1, lost 1 and was far ahead in 3 still going at 30 minutes. Whether Normal feels fair to a person is not checked.
 - The Endless Drift's difficulty has only been judged from computer-played runs.
 - Turrets are part of the hull and do not turn to track; hulls have procedural plating, no painted textures (`docs/SD2_ART.md`).
 - No multiplayer.

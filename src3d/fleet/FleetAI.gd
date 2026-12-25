@@ -136,6 +136,7 @@ func step(dt: float) -> void:
 	var every: float = THINK[difficulty]
 	_t = every
 	_beat += 1
+	fleet.state(team)["income_mul"] = float(INCOME[difficulty]) * _shared()
 	var home := world.mothership(team.id)
 	if home == null:
 		home = _any_builder()
@@ -256,7 +257,7 @@ func _economy(home: SD2Unit) -> void:
 		return
 	# collectors first: nothing else happens without them
 	var have := fleet.owned_and_queued(team, "collector")
-	var want := clampi(4 + int(_minutes() / 2.0), 4, int(MAX_COLLECTORS[difficulty]))
+	var want := clampi(4 + int(_minutes() / 2.0), 4, maxi(4, roundi(float(MAX_COLLECTORS[difficulty]) * _shared())))
 	if _ore_left() < 400.0:
 		want = mini(want, 2)
 	_need_miner = false
@@ -725,6 +726,16 @@ func _allied_commanders() -> int:
 	return maxi(1, n)
 
 
+## Easy and normal commanders that share a side each run a smaller economy
+## (78% with one ally, 68% with more), so two enemies are a hard fight and
+## not twice the fleet.  A hard commander gives nothing away.
+func _shared() -> float:
+	if difficulty >= 2:
+		return 1.0
+	var allies := _allied_commanders()
+	return 1.0 if allies <= 1 else (0.78 if allies == 2 else 0.68)
+
+
 func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	if home == null or st.has("alarm"):
 		return
@@ -742,7 +753,14 @@ func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	var allies := _allied_commanders()
 	var first: float = float(FIRST_ATTACK[difficulty]) * (1.0 + 0.3 * float(allies - 1))
 	var need: float = (500.0 + 420.0 * wave) * float([0.8, 1.0, 1.15][difficulty])
-	var foe := worth_of(_enemy_army())
+	var target := _target(home.pos)
+	if target == null:
+		return
+	# size up the side we would attack, not every enemy on the map
+	var foe := 0.0
+	for e: SD2Unit in _enemy_army():
+		if e.team_id == target.team_id:
+			foe += worth(e)
 	var go := false
 	if world.time >= first and mine >= need and since >= float(WAVE_GAP[difficulty]) * 0.5:
 		# do not walk into a fleet twice our size, unless waiting has stopped helping
@@ -752,9 +770,6 @@ func _maybe_launch(home: SD2Unit, st: Dictionary) -> void:
 	if world.pop_of(team.id) >= team.pop_cap - 6:
 		go = true
 	if not go:
-		return
-	var target := _target(home.pos)
-	if target == null:
 		return
 	# the first waves leave a few ships to mind the miners
 	# and the early ones are probes, not the whole fleet

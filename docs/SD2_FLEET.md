@@ -172,9 +172,15 @@ stepped by the scenario. It uses the same calls as the player.
   one that is cut down. A hard commander wants a fleet about as strong as
   yours before it attacks and pulls a wave out when it is down to 55% and
   outgunned (30% on normal, 20% on easy); the easy one never calls a raid
-  off. Normal is meant to lose to an attentive new player: in headless
-  matches a hard commander on the player's side beat a normal enemy in all
-  ten matches across the five maps. Hard plays level and a little richer.
+  off. Easy and normal commanders that share a side each run a smaller
+  economy (78% of the mining rate and collectors with one ally, 68% with
+  more) and size up only the side they are about to attack.
+  Normal is meant to lose to an attentive new player. With a hard commander
+  standing in for the player (`fleet_soak --player-difficulty=2`), it beat
+  one normal enemy in 9 headless matches of 9 across the five maps, in 16 to
+  25 minutes. Against two normal enemies it won 1, lost 1 and was far ahead
+  in 3 that were still going at 30 minutes. Hard plays level and a little
+  richer.
 
 Its saved state is the plain record `team.data["fleet_ai"]`.
 

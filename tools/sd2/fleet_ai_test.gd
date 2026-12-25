@@ -73,3 +73,13 @@ func run() -> void:
 	check(raiders == 0, "nor sent raiders (%d away from home)" % raiders)
 	ai.set_difficulty(2)
 	check(float(fleet.state(team)["income_mul"]) > 1.0, "set_difficulty changes a commander after setup")
+
+	# two normal commanders on one side each run a smaller economy
+	w = start("skirmish", {"map": "triad", "enemies": 2, "difficulty": 1, "seed": 79})
+	fleet = Game.modules["fleet"]
+	advance(w, 6.0)
+	var shared := 0
+	for t: SD2Team in w.teams:
+		if t.is_ai and absf(float(fleet.state(t)["income_mul"]) - 0.9 * 0.78) < 0.01:
+			shared += 1
+	check(shared == 2, "two allied normal commanders each mine at 78%% of a lone one (%d of 2)" % shared)
