@@ -44,6 +44,21 @@ const DEATH_LOOK := {
 	"ephyri": [PLASMA, Color(0.2, 1.0, 0.8), Color(0.4, 1.6, 1.3)],
 	"skethra": [PLASMA, Color(1.0, 0.22, 0.12), Color(1.7, 0.4, 0.2)],
 }
+## Weapon fire by race: each race's guns, missiles and beams have their own hue and shape, so a
+## glance at the tracers says who is shooting. A weapon that names its own "color" keeps it (the
+## fleet catalog gives every race's weapons one); these hues are for weapons that do not.
+const RACE_SHOT := {
+	"ephyri": {"gun": Color(0.45, 2.3, 2.9), "flak": Color(1.1, 2.6, 2.4), "missile": Color(2.2, 1.0, 3.0),
+		"beam": Color(0.4, 2.7, 2.3), "ion": Color(1.7, 0.8, 3.5)},
+	"skethra": {"gun": Color(1.5, 3.0, 0.4), "flak": Color(2.5, 2.8, 0.45), "missile": Color(3.0, 0.65, 0.9),
+		"beam": Color(1.0, 3.0, 0.45), "ion": Color(3.3, 0.5, 1.3)},
+	"pirate": {"gun": Color(3.0, 1.3, 0.45), "flak": Color(2.8, 1.6, 0.6), "missile": Color(3.0, 1.0, 0.3),
+		"beam": Color(3.0, 1.0, 0.25), "ion": Color(1.2, 0.7, 3.2)},
+}
+## Streak shape by race, as (width, length) multipliers: Ephyri throw fat plasma bolts, Skethra
+## spit long thin needles.
+const RACE_STREAK := {"ephyri": Vector2(1.9, 0.55), "skethra": Vector2(0.75, 1.45)}
+
 const AABB_ALL := AABB(Vector3(-40000, -40000, -40000), Vector3(80000, 80000, 80000))
 
 ## > 0 makes every effect advance by this much per frame (screenshot tools on slow renderers).
@@ -382,7 +397,7 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 
 
 ## A shot landing. `kind` is the weapon kind: gun, flak, missile, beam or ion.
-func impact(pos: Vector3, kind: String, color: Color, normal := Vector3.ZERO, on_shield := false) -> void:
+func impact(pos: Vector3, kind: String, color: Color, normal := Vector3.ZERO, on_shield := false, tint := 0.0) -> void:
 	if _headless:
 		return
 	var s := 1.0
@@ -408,11 +423,15 @@ func impact(pos: Vector3, kind: String, color: Color, normal := Vector3.ZERO, on
 			var d := _rand_dir()
 			puff(FIRE, pos + d * s * 0.3, d * s * 2.0, 0.45 + 0.1 * s, s * 1.2, s * 2.8, Color(1.0, 0.6, 0.25), 1.3, 2.0)
 		ring(pos, s * 5.0, c, 0.35, 0.35)
+	# sparks are hot metal (orange), leaning to the weapon's own colour for plasma and venom
+	var spark_c := Color(1.6, 1.0, 0.45).lerp(Color(c.r * 1.7, c.g * 1.7, c.b * 1.7), tint)
+	if kind == "ion":
+		spark_c = Color(0.6, 1.0, 1.8).lerp(Color(c.r * 1.7, c.g * 1.7, c.b * 1.7), tint)
 	var ns := int((2.0 + s * 2.0) * detail)
 	for i in ns:
 		var d2 := (_rand_dir() + normal * 0.8).normalized()
 		spark(pos, d2 * _rng.randf_range(18.0, 60.0) * (0.6 + s * 0.3), _rng.randf_range(0.2, 0.5), 0.22 + s * 0.06,
-			Color(1.6, 1.0, 0.45) if kind != "ion" else Color(0.6, 1.0, 1.8))
+			spark_c)
 
 
 func muzzle(pos: Vector3, kind: String, color: Color, size := 1.0) -> void:
@@ -518,7 +537,10 @@ func _step_streaks(dt: float) -> void:
 			var v: Vector3 = s["v"]
 			var p: Vector3 = s["p"]
 			var w: Dictionary = s["w"]
-			var col: Color = SD2Shots.color_of(w) * 0.5
+			if not s.has("fx_race"):
+				s["fx_race"] = _race_of_team(int(s.get("team", -1)))
+			var race: String = s["fx_race"]
+			var col: Color = shot_color(w, race) * 0.5
 			var kind: String = w.get("kind", "gun")
 			var sp := v.length()
 			var dir := v / maxf(sp, 0.001)
@@ -539,6 +561,10 @@ func _step_streaks(dt: float) -> void:
 			elif float(w.get("damage", 1.0)) > 30.0:
 				width = 1.5
 				length = clampf(sp * 0.05, 10.0, 30.0)
+			if kind != "missile" and RACE_STREAK.has(race):
+				var shape: Vector2 = RACE_STREAK[race]
+				width *= shape.x
+				length *= shape.y
 			# head at p, tail behind: the quad is centred, so shift back half a length
 			var basis := Basis(Vector3(width, 0, 0), Vector3(0, 1, 0), dir * length)
 			_streak_mm.set_instance_transform(k, Transform3D(basis, p - dir * length * 0.5))
@@ -595,7 +621,7 @@ func _step_beams(dt: float) -> void:
 			var ion: bool = w.get("kind", "beam") == "ion"
 			var total: float = w.get("beam_time", 0.35)
 			var fade := clampf(float(bm["life"]) / maxf(total, 0.01), 0.0, 1.0)
-			var col: Color = SD2Shots.color_of(w)
+			var col: Color = shot_color(w, _race_of_team(int(bm.get("team", -1))))
 			col = Color(minf(col.r, 1.2), minf(col.g, 1.2), minf(col.b, 1.5))
 			var a: Vector3 = bm["a"]
 			var b: Vector3 = bm["b"]
@@ -620,6 +646,28 @@ func _step_beams(dt: float) -> void:
 			_put_beam(k, h["a"], h["b"], h["w"], h["c"], 1.0, h["kind"], float(hash(key) % 100))
 			k += 1
 	_beam_mm.visible_instance_count = k
+
+
+## The colour of a weapon's fire in the hands of a race (see RACE_SHOT).
+static func shot_color(w: Dictionary, race: String) -> Color:
+	if not w.has("color") and RACE_SHOT.has(race):
+		var by_kind: Dictionary = RACE_SHOT[race]
+		var kind := str(w.get("kind", "gun"))
+		if by_kind.has(kind):
+			return by_kind[kind]
+	var c := SD2Shots.color_of(w)
+	# the fleet names plain screen colours; fire is drawn hot (about three times over white) so
+	# that tracers bloom
+	var top := maxf(c.r, maxf(c.g, c.b))
+	if top <= 1.0 and top > 0.01:
+		var gain := 2.8 / top
+		c = Color(c.r * gain, c.g * gain, c.b * gain, c.a)
+	return c
+
+
+func _race_of_team(team_id: int) -> String:
+	var t: SD2Team = world.team(team_id) if world != null and is_instance_valid(world) else null
+	return t.race if t != null else ""
 
 
 ## A disc on the play plane marking an area-effect field (FIELD_GRAVWELL, FIELD_CLOAK, FIELD_GUARD).

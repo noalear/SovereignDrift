@@ -41,6 +41,8 @@ const FLEET_CATALOG := "res://src3d/fleet/FleetCatalog.gd"
 var fx: SD2Fx
 ## uid -> {"node": MeshInstance3D, "ability": String, "power": float}
 var _fields: Dictionary = {}
+## unit uid -> race of whoever last fired at it (colours the hits it takes)
+var _fire_race: Dictionary = {}
 var _field_radii: Dictionary = {}
 var env: SD2SpaceEnv
 var world: SD2World
@@ -73,6 +75,7 @@ func sd2_register() -> void:
 	Bus.hyperspace_in.connect(_on_hyper_in)
 	Bus.hyperspace_aborted.connect(_on_hyper_aborted)
 	Bus.build_finished.connect(_on_build_finished)
+	Bus.resource_depleted.connect(_on_resource_depleted)
 	Bus.unit_promoted.connect(_on_unit_promoted)
 	Bus.unit_captured.connect(_on_unit_captured)
 	Bus.unit_launched.connect(_on_unit_launched)
@@ -251,6 +254,7 @@ func _on_world_ready(w: SD2World) -> void:
 func _on_world_closing(_w: Variant) -> void:
 	_charging.clear()
 	_fields.clear()
+	_fire_race.clear()
 	world = null
 	fx = null
 	env = null
@@ -385,9 +389,15 @@ func _on_shot_fired(weapon: Dictionary, from_unit: Variant, from_pos: Vector3, _
 	if fx == null:
 		return
 	var size := 1.0
+	var race := ""
 	if SD2Unit.ok(from_unit):
 		size = clampf(float(from_unit.radius) * 0.12, 0.6, 3.0)
-	fx.muzzle(from_pos, str(weapon.get("kind", "gun")), SD2Shots.color_of(weapon), size)
+		var team: SD2Team = world.team(from_unit.team_id) if world != null else null
+		race = team.race if team != null else ""
+		# the hit signal does not say who fired, so remember whose fire each target is under
+		if SD2Unit.ok(_target):
+			_fire_race[_target.uid] = race
+	fx.muzzle(from_pos, str(weapon.get("kind", "gun")), SD2Fx.shot_color(weapon, race), size)
 
 
 func _on_shot_hit(weapon: Dictionary, pos: Vector3, target: Variant) -> void:
@@ -406,7 +416,8 @@ func _on_shot_hit(weapon: Dictionary, pos: Vector3, target: Variant) -> void:
 				m.shield_hit(pos, 1.6 if heavy else 0.8)
 			else:
 				m.hit_flash(0.5 if kind == "gun" else 1.0)
-	fx.impact(pos, kind, SD2Shots.color_of(weapon), normal, shielded)
+	var race := str(_fire_race.get(target.uid, "")) if SD2Unit.ok(target) else ""
+	fx.impact(pos, kind, SD2Fx.shot_color(weapon, race), normal, shielded, 0.7 if SD2Fx.RACE_SHOT.has(race) else 0.0)
 	if str(weapon.get("id", "")) == "web" and SD2Unit.ok(target) and target.seen:
 		# the web lands: a ring of silk snaps shut round the hull
 		var r: float = target.radius
@@ -415,6 +426,32 @@ func _on_shot_hit(weapon: Dictionary, pos: Vector3, target: Variant) -> void:
 			var a := TAU * i / 8.0 + randf() * 0.4
 			var d := Vector3(cos(a), randf_range(-0.3, 0.3), sin(a))
 			fx.spark(target.pos + d * r * 2.4, -d * r * 4.0, 0.45, clampf(r * 0.06, 0.2, 1.0), Color(1.3, 1.3, 1.45))
+
+
+## The last load comes out: a rock crumbles to gravel and dust, a gas pocket thins away, and a
+## stripped wreck falls apart.
+func _on_resource_depleted(res: Variant) -> void:
+	if fx == null or res == null or not is_instance_valid(res):
+		return
+	var at: Vector3 = res.global_position
+	var r: float = maxf(float(res.radius), 4.0)
+	match str(res.kind):
+		"nebula", "gas":
+			fx.ring(at, r * 2.6, Color(0.75, 0.5, 1.2), 1.1, 0.5)
+			for i in 8:
+				var d := Vector3(randf_range(-1, 1), randf_range(-0.4, 0.4), randf_range(-1, 1)).normalized()
+				fx.puff(SD2Fx.GLOW, at + d * r * 0.5, d * r * 0.9, randf_range(1.2, 2.0), r * 0.7, r * 1.6, Color(0.42, 0.28, 0.7), 0.5)
+		"wreck":
+			fx.debris(at, r * 0.8, 10, Vector3.ZERO, Color(1.0, 0.45, 0.12))
+			for i in 10:
+				var d2 := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)).normalized()
+				fx.spark(at + d2 * r * 0.3, d2 * randf_range(20.0, 50.0), randf_range(0.4, 0.8), 0.35)
+			fx.puff(SD2Fx.SMOKE, at, Vector3.ZERO, 2.2, r * 0.8, r * 2.2, Color(0.2, 0.19, 0.18), 0.5)
+		_:
+			fx.debris(at, r * 0.7, 12, Vector3.ZERO, Color(0.0, 0.0, 0.0))
+			for i in 6:
+				var d3 := Vector3(randf_range(-1, 1), randf_range(-0.5, 0.5), randf_range(-1, 1)).normalized()
+				fx.puff(SD2Fx.SMOKE, at + d3 * r * 0.3, d3 * r * 0.5, randf_range(1.6, 2.6), r * 0.6, r * 1.8, Color(0.32, 0.27, 0.22), 0.45)
 
 
 func _on_unit_damaged(unit: Variant, _amount: float, _attacker: Variant) -> void:
@@ -430,6 +467,7 @@ func _on_unit_damaged(unit: Variant, _amount: float, _attacker: Variant) -> void
 func _on_unit_destroyed(unit: Variant, _killer: Variant) -> void:
 	if fx == null or unit == null or not is_instance_valid(unit):
 		return
+	_fire_race.erase(unit.uid)
 	var team: SD2Team = unit.team()
 	var blast: float = maxf(unit.radius, _view_dist(unit.pos) * 0.016)
 	if str(unit.def_id) == "mine":
