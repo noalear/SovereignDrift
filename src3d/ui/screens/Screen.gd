@@ -120,6 +120,8 @@ func _fill_footer() -> void:
 		chip.add_child(SD2UI.label(h[1], SD2UI.SIZE_SMALL, SD2UI.MUTE))
 		footer.add_child(chip)
 	footer.add_child(SD2UI.spacer())
+	if not show_close:
+		return          # a screen that cannot be backed out of does not offer it
 	var chip := SD2UI.hbox(6)
 	chip.add_child(SD2KeyCap.new("sd2_menu", 13))
 	chip.add_child(SD2UI.label("Back", SD2UI.SIZE_SMALL, SD2UI.MUTE))
