@@ -204,6 +204,26 @@ func run() -> void:
 	w.shots.beam(nose, mark.pos, {"kind": "beam"}, gunner.team_id)
 	Bus.shot_fired.emit({"kind": "beam"}, gunner, nose, mark, mark.pos)
 	check(gm.muzzle_points("beam").is_empty() or (w.shots.beams[-1] as Dictionary).has("fx_a"), "a beam is drawn from its emitter")
+	# Solborn turrets turn toward the target: the mesh marks turret vertices with their pivot
+	# and the model swings its aim round over a moment, then home again
+	var uv2: PackedVector2Array = gm.mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var marked := 0
+	for v2 in uv2:
+		if v2.x > 500.0:
+			marked += 1
+	check(gm.has_turrets() and marked > 0 and marked < uv2.size() / 2, "a destroyer's turret vertices carry a pivot (%d of %d)" % [marked, uv2.size()])
+	gm.aim_at(gm.mesh.global_transform * Vector3(100, 0, 0))
+	gm._process(0.1)
+	var part_way := gm.aim_yaw
+	for i in 60:
+		gm._process(0.05)
+	var aim_now: Vector2 = gm.got("aim")
+	check(part_way > 0.05 and part_way < 0.5 and absf(gm.aim_yaw - PI / 2.0) < 0.02 and absf(aim_now.y - 1.0) < 0.01,
+		"turrets swing round to a target on the beam, not snap")
+	gm.aim_rest()
+	for i in 60:
+		gm._process(0.05)
+	check(absf(gm.aim_yaw) < 0.02, "turrets swing home when there is no target")
 	# weapon fire: a race hue for weapons with no colour of their own, the fleet's colour kept but drawn hot
 	var plain := {"kind": "gun"}
 	check(SD2Fx.shot_color(plain, "ephyri") != SD2Fx.shot_color(plain, "skethra") and SD2Fx.shot_color(plain, "solborn") == SD2Shots.color_of(plain), "each race's plain guns fire their own colour")

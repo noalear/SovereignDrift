@@ -50,6 +50,9 @@ def align_matrix(direction, up_hint=(0, 0, 1)):
     return m
 
 
+PIVOT_MARK = 1000.0
+
+
 class Part:
     """A piece of raw geometry before it is merged into the ship."""
 
@@ -63,16 +66,20 @@ class Part:
         self.rnd = None
         self.phase = None
         self.closed = True
+        self.pivot = None  # set on turret parts: the point they turn about (vertical axis)
 
     def copy(self):
         p = Part(self.verts, self.faces, self.mat, self.smooth, self.bevel, self.flex)
         p.rnd = self.rnd
         p.phase = self.phase
         p.closed = self.closed
+        p.pivot = self.pivot.copy() if self.pivot is not None else None
         return p
 
     def xform(self, m):
         self.verts = [m @ v for v in self.verts]
+        if self.pivot is not None:
+            self.pivot = m @ self.pivot
         if m.determinant() < 0:
             self.faces = [tuple(reversed(f)) for f in self.faces]
         return self
@@ -413,6 +420,9 @@ def build_mesh(ship, ao=True, ao_rays=20):
     f_part = bm.faces.layers.int.new("part")
     v_flex = bm.verts.layers.float.new("flex")
     has_bell = any(p.mat == "bell" for p in ship.parts)
+    # second UV set, only on hulls with turning turrets: u = pivot x + PIVOT_MARK, v = pivot y
+    # (Blender axes). Zero everywhere else, so u > PIVOT_MARK / 2 marks a turret vertex.
+    uv2 = bm.loops.layers.uv.new("Pivot") if any(p.pivot is not None for p in ship.parts) else None
 
     for pi, p in enumerate(ship.parts):
         before = set(bm.faces)
@@ -452,6 +462,8 @@ def build_mesh(ship, ao=True, ao_rays=20):
             f.material_index = 1 if (p.mat == "bell" and has_bell) else 0
             for lp in f.loops:
                 lp[uv].uv = ((matid + 0.5) / 8.0, lp.vert[v_flex])
+                if uv2 is not None:
+                    lp[uv2].uv = (p.pivot.x + PIVOT_MARK, p.pivot.y) if p.pivot is not None else (0.0, 0.0)
                 lp[col] = (1.0, p.rnd, p.phase, 1.0)
             for e in f.edges:
                 if len(e.link_faces) == 2:

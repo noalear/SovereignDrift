@@ -1,6 +1,7 @@
 """Solborn (human) ships: industrial, blocky, trussed. Light hull plating, dark machinery,
 team-colour paint bands, warm windows, blue-white drives."""
 import math
+from mathutils import Vector
 from sdkit import Ship, TAU
 
 
@@ -23,12 +24,16 @@ def nozzle(s, x, y, z, r, sym=False, length=1.5):
 
 def turret(s, x, y, z, sz, barrels=2, up=1, sym=False, kind="turret"):
     def one(x):
+        # the ring stays put; the house and barrels carry a pivot so the hull shader can turn them
         s.cyl(sz * 0.55, sz * 0.3, at=(x, y, z + up * sz * 0.15), axis="z", segs=10, mat="trim")
+        n = len(s.parts)
         s.box((sz * 0.9, sz * 1.0, sz * 0.42), (x, y + sz * 0.05, z + up * sz * 0.5), mat="hull",
               bevel=sz * 0.07, taper=(0.65, 0.7))
         for b in range(barrels):
             bx = x + (b - (barrels - 1) / 2) * sz * 0.34
             s.cyl(sz * 0.075, sz * 1.2, at=(bx, y + sz * 1.0, z + up * sz * 0.5), segs=6, mat="trim")
+        for p in s.parts[n:]:
+            p.pivot = Vector((x, y, z))
         s.hp(kind, (x, y, z + up * sz * 0.5), (0, 0, up), sz)
     one(x)
     if sym:
