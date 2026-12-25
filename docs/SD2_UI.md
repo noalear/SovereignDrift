@@ -157,3 +157,10 @@ fleet module's `fleet_tech` option (0 to 4).
 
 Laid out for 1920x1080 with the project's `canvas_items` stretch. Checked
 in screenshots at 16:9, 4:3 (1440x1080) and ultrawide (2560x1080).
+
+## The HUD over the other modes
+
+`--sd2-tool=ui_modes_shots --out=DIR [--only=drift,onslaught,mission]` starts
+an Endless Drift sector, an Onslaught and the first campaign mission and
+takes one picture of each, to check that their panels and the HUD's do not
+collide. Run it like `ui_game_shots` (xvfb, `--rendering-driver opengl3`).

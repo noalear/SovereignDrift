@@ -18,6 +18,14 @@ What follows is an exodus in the Homeworld tradition. The fleet you end a missio
 - **Ephyri.** Jellyfish people, aquatic, ancient. They do not die so much as begin again, smaller. They speak as "we", measure distance in lifetimes, and sing to their machines. Their dead cities are guarded by automatic sentinels that do not know the war is over.
 - **Skethra.** Spiders. Most serve the Loom Mother and her web; they fight in swarms and drag prey away alive. The Unspun are Skethra who cut themselves out of the web and are hunted for it.
 
+## Difficulty
+
+Picked on the campaign screen and kept in the save. It changes how much hull damage ships take and nothing else (shields soak the same), so the story, the clocks and the fleets are the same at every setting.
+
+- **Cadet.** Your ships take a third less damage and enemy hulls break sooner. For the story. (fleet takes x0.67, the enemy x1.20)
+- **Captain.** The campaign as written. (fleet takes x1.00, the enemy x1.00)
+- **Admiral.** Your ships take a quarter more damage and the enemy's hulls hold longer. For veterans. (fleet takes x1.25, the enemy x0.80)
+
 ## Cast
 
 | Voice | Who | Kokoro voice | Lines |

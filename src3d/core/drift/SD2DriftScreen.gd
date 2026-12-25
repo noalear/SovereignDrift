@@ -190,7 +190,8 @@ func _draw_chart() -> void:
 	var cur := drift.current()
 	var sub := "Sector %d of %d" % [int(cur["depth"]), SD2Drift.DEPTHS + 1]
 	if int(run.get("loop", 0)) > 0:
-		sub += "   Loop %d" % (int(run["loop"]) + 1)
+		var lp := mini(int(run["loop"]), 6)
+		sub += "   Loop %d (hostiles +%d%% hull, +%d%% guns)" % [int(run["loop"]) + 1, 15 * lp, 10 * lp]
 	sub += "   Sectors cleared %d   Best %d" % [int(run.get("sectors", 0)), int(Game.records.get("drift_best", 0))]
 	c.draw_string(_font, Vector2(50, 118), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.55, 0.7, 0.85))
 	# links
@@ -250,13 +251,16 @@ func _draw_chart() -> void:
 		c.draw_string(_title_font, box.position + Vector2(24, 42), str(k["name"]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, kc)
 		c.draw_string(_font, box.position + Vector2(24, 78), k["desc"], HORIZONTAL_ALIGNMENT_LEFT, 812, 25, Color(0.8, 0.88, 0.95))
 		if n2["kind"] != "haven":
-			var threat := int(clampf(drift.threat_budget(n2) / 900.0, 1.0, 10.0))
+			var threat := int(clampf(drift.threat_budget(n2) / 1300.0, 1.0, 10.0))
 			c.draw_string(_font, box.position + Vector2(24, 112), "Threat " + "|".repeat(threat), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.5, 0.4))
 	# the fleet and the perks, down the left side
 	var y := 190.0
 	c.draw_string(_title_font, Vector2(50, y), "FLEET", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(0.5, 0.85, 1.0))
 	y += 36.0
-	c.draw_string(_font, Vector2(50, y), "%d RU" % int(run.get("ru", 0.0)), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.95, 0.85, 0.5))
+	var bank := "%d RU" % int(run.get("ru", 0.0))
+	if float(run.get("ru", 0.0)) >= SD2Drift.HOLD:
+		bank += "  (holds full)"
+	c.draw_string(_font, Vector2(50, y), bank, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.95, 0.85, 0.5))
 	y += 34.0
 	var counts := {}
 	var hurt := 0
