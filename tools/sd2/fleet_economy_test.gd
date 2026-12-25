@@ -196,3 +196,13 @@ func run() -> void:
 	check(SD2FleetCatalog.roster("pirate").has("research_vessel") and SD2FleetCatalog.roster("pirate").has("collector"),
 		"pirates can build labs and collectors")
 	check(not SD2FleetCatalog.roster("pirate").has("dreadnought"), "but not everything")
+
+	# ---- an idle collector goes back to work by itself
+	var col4 := w4.first_of(t4.id, "collector")
+	check(col4 != null, "the sandbox has a collector")
+	if col4 != null:
+		SD2Orders.stop([col4])
+		advance(w4, 5.0)
+		check(col4.order_type() != "harvest", "a stopped collector waits")
+		advance(w4, 18.0)
+		check(col4.order_type() == "harvest", "and goes back to mining after a while")

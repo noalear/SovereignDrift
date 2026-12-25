@@ -79,6 +79,9 @@ func set_story_running(on: bool) -> void:
 
 func _on_world_ready(w: SD2World) -> void:
 	world = w
+	# read every line now, while the world loads, not in the middle of a
+	# battle (the first status call used to stall a frame for the scripts)
+	SD2Lines.all()
 	_status_at.clear()
 	comms.clear()
 	audio.set_mood("calm")

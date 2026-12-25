@@ -28,7 +28,7 @@ const SCENES := {
 	],
 	"m03_hammerfall": [
 		{"name": "wound", "kind": "sun", "dir": Vector3(0.0, -0.4, -0.92), "size": 24.0, "hero": true, "color": Color(1.0, 0.56, 0.22), "wound": 1.0, "light": true},
-		{"name": "mercury", "kind": "planet", "dir": Vector3(-0.32, -0.78, -0.54), "size": 32.0, "style": "rock", "layer": 2,
+		{"name": "mercury", "kind": "planet", "dir": Vector3(-0.5, -0.76, -0.42), "size": 22.0, "style": "rock", "layer": 2,
 			"low": Color(0.09, 0.075, 0.07), "mid": Color(0.22, 0.19, 0.17), "high": Color(0.4, 0.35, 0.31), "atmo": Color(0, 0, 0), "seed": 7.0},
 	],
 	"m04_dead_reckoning": [
@@ -59,11 +59,11 @@ const SCENES := {
 			"low": Color(0.01, 0.1, 0.09), "mid": Color(0.05, 0.3, 0.24), "high": Color(0.36, 0.62, 0.48), "atmo": Color(0.3, 1.0, 0.7), "seed": 17.0},
 	],
 	"m09_lantern_road": [
-		{"name": "star", "kind": "sun", "dir": Vector3(0.0, -0.42, -0.9), "size": 9.0, "hero": true, "color": Color(1.0, 0.72, 0.3), "light": true, "power": 1.7, "corona": 0.6},
+		{"name": "star", "kind": "sun", "dir": Vector3(0.0, -0.42, -0.9), "size": 9.0, "hero": true, "color": Color(1.0, 0.72, 0.3), "light": true, "power": 1.35, "corona": 0.9},
 		{"name": "web", "kind": "web", "dir": Vector3(0.0, -0.42, -0.9), "size": 40.0, "color": Color(0.9, 0.74, 1.0), "strength": 0.5},
 	],
 	"m10_brood_war": [
-		{"name": "sun", "kind": "sun", "dir": Vector3(-0.3, 0.2, -0.93), "size": 1.0, "color": Color(1.0, 0.86, 0.55), "light": true},
+		{"name": "sun", "kind": "sun", "dir": Vector3(-0.62, 0.3, 0.72), "size": 1.0, "color": Color(1.0, 0.86, 0.55), "light": true},
 		{"name": "giant", "kind": "planet", "dir": Vector3(0.2, -0.5, -0.84), "size": 24.0, "hero": true, "style": "gas",
 			"low": Color(0.1, 0.05, 0.16), "mid": Color(0.3, 0.17, 0.4), "high": Color(0.62, 0.48, 0.7), "atmo": Color(0.7, 0.4, 1.0), "seed": 29.0,
 			"ring": Color(0.8, 0.7, 0.9)},
@@ -76,7 +76,7 @@ const SCENES := {
 			"cloud": 0.5, "ice": 0.25, "seed": 41.0},
 	],
 	"m12_cut_the_thread": [
-		{"name": "sun", "kind": "sun", "dir": Vector3(0.0, -0.36, -0.93), "size": 15.0, "hero": true, "color": Color(1.0, 0.74, 0.32), "light": true, "power": 1.7, "corona": 0.55},
+		{"name": "sun", "kind": "sun", "dir": Vector3(0.0, -0.36, -0.93), "size": 15.0, "hero": true, "color": Color(1.0, 0.74, 0.32), "light": true, "power": 1.3, "corona": 0.9},
 		{"name": "loom", "kind": "web", "dir": Vector3(0.0, -0.36, -0.93), "size": 62.0, "color": Color(0.92, 0.72, 1.0), "strength": 1.0},
 		{"name": "aurelia", "kind": "planet", "dir": Vector3(0.5, 0.1, 0.86), "size": 3.2, "style": "earth",
 			"low": Color(0.0, 0.16, 0.2), "mid": Color(0.1, 0.36, 0.2), "high": Color(0.74, 0.66, 0.36), "atmo": Color(0.4, 0.9, 0.9),
@@ -177,7 +177,7 @@ void fragment() {
 	vec3 n = normalize(wn);
 	float d = dot(n, normalize(sun_dir));
 	float light = smoothstep(-0.14, 0.42, d);
-	vec3 col = base * (0.012 + light * 0.82);
+	vec3 col = base * (0.05 + light * 0.78);
 	// the sea catches the sun
 	vec3 view_w = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float spec = pow(max(dot(reflect(-normalize(sun_dir), n), view_w), 0.0), 40.0);
@@ -197,6 +197,8 @@ void fragment() {
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float rimf = pow(1.0 - ndv, 3.0);
 	col += atmo * rimf * (0.05 + light * 0.6);
+	// starlight on the limb, so a night side still reads as a world
+	col += (base * 0.5 + vec3(0.035, 0.04, 0.05)) * pow(1.0 - ndv, 2.5) * 0.5;
 	col = mix(col, col + atmo * 0.1 * light, 1.0 - ndv);
 	ALBEDO = col;
 }
@@ -245,7 +247,7 @@ void fragment() {
 	float big = fbm(p * 3.0 - vec3(t * 0.3));
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float limb = 0.45 + 0.55 * pow(ndv, 0.5);
-	vec3 hot = mix(tint, vec3(1.0, 0.97, 0.9), 0.55);
+	vec3 hot = mix(tint, vec3(1.0, 0.95, 0.85), 0.4);
 	vec3 col = mix(tint * 0.75, hot, smoothstep(0.3, 0.7, g * 0.6 + big * 0.4)) * limb * power;
 	if (wound > 0.0) {
 		// the cold spot: a dark, ragged sore with a dull red edge
@@ -563,7 +565,7 @@ func _sun(b: Dictionary, dir: Vector3, size: float, layer: float) -> Node3D:
 	var r := _radius(size)
 	var tint: Color = b.get("color", Color(1.0, 0.7, 0.35))
 	# the wound faces the fleet, a little off-centre
-	var ball := _ball(_material(SUN % [NOISE, BACK], {"tint": tint, "wound": float(b.get("wound", 0.0)), "layer": layer, "power": float(b.get("power", 3.4 if size < 8.0 else 2.3)),
+	var ball := _ball(_material(SUN % [NOISE, BACK], {"tint": tint, "wound": float(b.get("wound", 0.0)), "layer": layer, "power": float(b.get("power", 1.9 if size < 8.0 else 1.35)),
 		"wound_at": Vector3(0.28, 0.18, 0.94)}), r, 64)
 	root.add_child(ball)
 	# face the sore toward the camera: the ball's +Z looks back along dir
@@ -574,7 +576,7 @@ func _sun(b: Dictionary, dir: Vector3, size: float, layer: float) -> Node3D:
 	var card := MeshInstance3D.new()
 	card.mesh = quad
 	card.material_override = _material(CORONA % [NOISE, BACK], {"tint": tint, "disc": 1.0 / reach, "layer": layer - 0.5,
-		"power": clampf(0.7 + size * 0.03, 0.7, 1.5) * float(b.get("corona", 1.0))})
+		"power": clampf(0.75 - size * 0.012, 0.4, 0.75) * float(b.get("corona", 1.0))})
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.scale = Vector3.ONE * r * reach
 	card.extra_cull_margin = 16000.0

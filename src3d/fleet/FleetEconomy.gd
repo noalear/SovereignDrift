@@ -31,6 +31,8 @@ const RATE := {ORE: 16.0, NEBULA: 8.0, WRECK: 20.0}
 const SLOTS := {ORE: 2, NEBULA: 3, WRECK: 2}
 const UNLOAD_TIME := 2.0
 const START_EXOTICS := 150.0
+## Seconds an idle collector waits before it goes back to mining.
+const AUTO_RESUME := 20.0
 ## RU a second every side with a mothership gets without mining.
 const BASE_INCOME := 2.0
 ## Left to choose, one collector in this many siphons nebula gas (none
@@ -46,6 +48,8 @@ const WRECK_MIN_COST := 400.0
 const WRECK_SHARE := 0.2
 
 var fleet: SD2FleetModule
+var _idle: Dictionary = {}         # collector uid -> seconds with no orders
+var _idle_t := 0.0
 var _income: Dictionary = {}       # team id -> {"ru": [6 buckets], "x": [6], "i": int, "t": float}
 
 
@@ -69,6 +73,27 @@ func _valid_harvest(u: SD2Unit, _o: Dictionary) -> bool:
 
 func reset() -> void:
 	_income.clear()
+	_idle.clear()
+
+
+## A collector left with nothing to do goes back to mining by itself after
+## AUTO_RESUME seconds (a scenario can switch this off with option
+## fleet_no_auto_harvest).
+func _resume_idle(w: SD2World, dt: float) -> void:
+	if w.scenario != null and bool(w.scenario.options.get("fleet_no_auto_harvest", false)):
+		return
+	for u: SD2Unit in w.units:
+		if not u.has_ability("harvest"):
+			continue
+		if not u.orders.is_empty() or u.frozen or u.extra.has("docked") or u.extra.has("towed"):
+			_idle.erase(u.uid)
+			continue
+		var t: float = float(_idle.get(u.uid, 0.0)) + dt
+		if t >= AUTO_RESUME:
+			_idle.erase(u.uid)
+			u.give_order({"type": "harvest"})
+		else:
+			_idle[u.uid] = t
 
 
 func on_world_ready(w: SD2World) -> void:
@@ -188,7 +213,11 @@ func income_per_minute(team: SD2Team) -> Dictionary:
 	return {"ru": ru, "exotics": x}
 
 
-func tick(_w: SD2World, dt: float) -> void:
+func tick(w: SD2World, dt: float) -> void:
+	_idle_t += dt
+	if _idle_t >= 1.0:
+		_resume_idle(w, _idle_t)
+		_idle_t = 0.0
 	for id: int in _income.keys():
 		var b: Dictionary = _income[id]
 		b["t"] = float(b["t"]) + dt
