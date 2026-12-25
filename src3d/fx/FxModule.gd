@@ -178,10 +178,42 @@ func build_resource_model(res: SD2Resource) -> Node3D:
 		var stub := Node3D.new()
 		stub.name = "Rock"
 		return stub
-	var rich := clampf(res.max_amount / 1500.0, 0.35, 1.0)
-	var rock := SD2Asteroid.resource_rock(res.radius, res.kind, rich, res.uid)
-	rock.name = "Rock"
-	return rock
+	# The core scales this node as the resource is mined out (SD2Resource.take sets model.scale),
+	# so the visual sits inside a holder and keeps its own size.
+	var holder := Node3D.new()
+	holder.name = "Rock"
+	var body: Node3D
+	if res.kind == "nebula" or res.kind == "gas":
+		body = SD2Asteroid.gas_cloud(res.radius, res.kind, res.uid)
+	elif res.kind == "wreck":
+		body = _wreck_model(res)
+	else:
+		var rich := clampf(res.max_amount / 1500.0, 0.35, 1.0)
+		body = SD2Asteroid.resource_rock(res.radius, res.kind, rich, res.uid)
+	body.name = "Body"
+	holder.add_child(body)
+	return holder
+
+
+## A wreck is the hull that just died there, when we can find it; otherwise a hull that fits its size.
+func _wreck_model(res: SD2Resource) -> Node3D:
+	var faction: String = ["solborn", "ephyri", "skethra"][res.uid % 3]
+	var cls := "corvette"
+	if res.radius >= 26.0:
+		cls = "battlecruiser"
+	elif res.radius >= 18.0:
+		cls = "destroyer"
+	elif res.radius >= 11.0:
+		cls = "frigate"
+	if world != null:
+		for u: SD2Unit in world.units:
+			if is_instance_valid(u) and u.model is SD2ShipModel and u.pos.distance_squared_to(res.position) < 1.0:
+				faction = (u.model as SD2ShipModel).faction
+				cls = (u.model as SD2ShipModel).ship_class
+				break
+	var m := SD2ShipModel.wreck(faction, cls, res.uid)
+	m.fit_radius(res.radius * 1.25)
+	return m
 
 
 func build_environment(w: Node) -> Node:

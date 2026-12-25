@@ -1,7 +1,7 @@
 ## Art screenshots.  Needs a real renderer (software Vulkan works):
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan \
 ##       -- --sd2-tool=fx_shot --out=/tmp/fx [--only=name,name] [--size=1920x1080]
-## Shots: cloak, fields, lineup_<faction>, spec_<faction> (specialist rows only), hero_<faction>, trails, battle, shields, explosion, asteroids, beams, jump
+## Shots: cloak, fields, resources, lineup_<faction>, spec_<faction> (specialist rows only), hero_<faction>, trails, battle, shields, explosion, asteroids, beams, jump
 extends Node
 
 const STEP := 1.0 / 30.0
@@ -122,6 +122,8 @@ func _run() -> void:
 		await _cloak()
 	if _want("fields"):
 		await _fields()
+	if _want("resources"):
+		await _resources()
 	if _want("battle"):
 		await _battle()
 
@@ -243,6 +245,29 @@ func _shields() -> void:
 	fx.impact(a.global_position + Vector3(14, 8, -18), "missile", Color(3, 1.6, 0.5), Vector3.UP, true)
 	await frames(5)
 	await snap("shields")
+
+
+func _resources() -> void:
+	# what a collector can work: ore rock, nebula pocket, wrecks
+	await new_stage("violet")
+	var rock := SD2Asteroid.resource_rock(14.0, "ore", 1.0, 2)
+	rock.position = Vector3(-62, 0, 0)
+	stage.add_child(rock)
+	var cloud := SD2Asteroid.gas_cloud(26.0, "nebula", 3)
+	cloud.position = Vector3(0, 0, 14)
+	stage.add_child(cloud)
+	var wrecks := [["solborn", "frigate", 0, Vector3(58, 4, -4)], ["skethra", "destroyer", 1, Vector3(96, -6, 30)],
+		["ephyri", "corvette", 2, Vector3(40, -8, -34)]]
+	for wr: Array in wrecks:
+		var hulk := SD2ShipModel.wreck(wr[0], wr[1], wr[2])
+		hulk.fit_radius(16.0 if wr[1] != "corvette" else 8.0)
+		hulk.position = wr[3]
+		hulk.rotation = Vector3(0.4 * wr[2], 0.9 + wr[2], 0.3)
+		stage.add_child(hulk)
+	ship("solborn", "collector", Vector3(-16, 6, -30), 8.0, 0.4)
+	look(Vector3(10, 62, -128), Vector3(14, 0, 0))
+	await frames(4)
+	await snap("resources")
 
 
 func _fields() -> void:

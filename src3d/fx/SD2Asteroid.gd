@@ -6,6 +6,9 @@ extends RefCounted
 const SHADER := "res://assets3d/shaders/asteroid.gdshader"
 const VARIANTS := 6
 ## Seam colour per resource kind.
+const GAS_SHADER := "res://assets3d/shaders/gas_cloud.gdshader"
+const GAS_COLORS := {"nebula": Color(0.72, 0.32, 1.0), "gas": Color(0.4, 1.0, 0.5), "salvage": Color(1.0, 0.55, 0.15)}
+const MOTE_COLORS := {"nebula": Color(0.3, 0.95, 0.9), "gas": Color(0.8, 1.0, 0.6), "salvage": Color(1.0, 0.6, 0.2)}
 const ORE_COLORS := {
 	"ore": Color(0.25, 0.85, 1.0),
 	"crystal": Color(0.7, 0.4, 1.0),
@@ -15,11 +18,13 @@ const ORE_COLORS := {
 }
 
 static var _meshes: Array[ArrayMesh] = []
+static var _gas_material: ShaderMaterial
 static var _low: Array[ArrayMesh] = []
 static var _material: ShaderMaterial
 
 
 static func clear_cache() -> void:
+	_gas_material = null
 	_meshes.clear()
 	_low.clear()
 	_material = null
@@ -170,3 +175,42 @@ static func field(center: Vector3, extent: Vector3, count: int, min_size := 2.0,
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mmi)
 	return root
+
+
+## A pocket of glowing gas for a nebula resource: torn wisps round a bright heart, with drifting motes.
+## With wisps = 0 it is only the motes (used as embers round a wreck).
+static func gas_cloud(radius: float, kind := "nebula", variant := 0, wisps := 16, motes := 22) -> MultiMeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7919 + variant * 131
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	mm.mesh = q
+	mm.instance_count = wisps + motes
+	var tint: Color = GAS_COLORS.get(kind, GAS_COLORS["nebula"])
+	for i in wisps + motes:
+		var mote := i >= wisps
+		var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.55, 0.55), rng.randf_range(-1, 1))
+		if d.length() > 1.0:
+			d = d.normalized() * rng.randf()
+		var spread := 1.5 if mote else 1.0
+		var size := radius * (rng.randf_range(0.1, 0.22) if mote else rng.randf_range(1.2, 2.1) * (1.0 - 0.3 * d.length()))
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size), d * radius * spread))
+		var c := tint.lerp(Color(0.35, 0.5, 1.0), rng.randf() * 0.45)
+		if mote:
+			c = MOTE_COLORS.get(kind, MOTE_COLORS["nebula"])
+		mm.set_instance_color(i, c)
+		mm.set_instance_custom_data(i, Color(rng.randf(), 1.0 if mote else 0.0, rng.randf_range(-0.05, 0.05),
+				rng.randf_range(0.35, 0.8) if mote else rng.randf_range(0.09, 0.15)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	if _gas_material == null:
+		_gas_material = ShaderMaterial.new()
+		_gas_material.shader = load(GAS_SHADER)
+	mi.material_override = _gas_material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3.ONE * -radius * 3.0, Vector3.ONE * radius * 6.0)
+	return mi
