@@ -10,6 +10,11 @@ const MIN_DIST := 18.0
 const MAX_DIST := 3200.0
 const SENSORS_DIST := 7500.0
 
+## Player settings (the Settings screen sets these on every world start).
+var pan_scale := 1.0
+var rotate_scale := 1.0
+var zoom_scale := 1.0
+var invert_y := false
 var focus := Vector3.ZERO
 var yaw := 0.6
 var pitch := 0.55
@@ -89,12 +94,12 @@ func set_sensors(on: bool) -> void:
 func zoom(steps: float) -> void:
 	var lo := MIN_DIST
 	var hi := SENSORS_DIST * 1.4 if sensors else MAX_DIST
-	dist = clampf(dist * pow(0.86, steps), lo, hi)
+	dist = clampf(dist * pow(0.86, steps * zoom_scale), lo, hi)
 
 
 func rotate_by(dx: float, dy: float) -> void:
-	yaw -= dx * 0.006
-	pitch = clampf(pitch + dy * 0.006, -1.45, 1.45)
+	yaw -= dx * 0.006 * rotate_scale
+	pitch = clampf(pitch + dy * 0.006 * rotate_scale * (-1.0 if invert_y else 1.0), -1.45, 1.45)
 
 
 ## Pan along the camera's ground-plane axes (right, forward) by screen-ish units.
@@ -102,12 +107,12 @@ func pan(right: float, fwd: float) -> void:
 	follow.clear()
 	var f := Vector3(-sin(yaw), 0, -cos(yaw))
 	var r := Vector3(cos(yaw), 0, -sin(yaw))
-	focus += (r * right + f * fwd) * dist * 0.0016
+	focus += (r * right + f * fwd) * dist * 0.0016 * pan_scale
 
 
 func raise(dy: float) -> void:
 	follow.clear()
-	focus.y += dy * dist * 0.0016
+	focus.y += dy * dist * 0.0016 * pan_scale
 
 
 ## Where the mouse ray meets the horizontal plane at height y (or null).

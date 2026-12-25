@@ -41,7 +41,10 @@ func _ready() -> void:
 		if pai != null and pai.has_method("step"):
 			pai.step(1.0 / 30.0)
 		w.step(1.0 / 30.0)
-		worst = maxi(worst, Time.get_ticks_usec() - s0)
+		var took := Time.get_ticks_usec() - s0
+		if took > 30000:
+			print("   slow step %.1f ms at %.2f s, %d units, %d shots" % [took / 1000.0, w.time, w.units.size(), w.shots.list.size()])
+		worst = maxi(worst, took)
 		if w.time >= next_print:
 			next_print += 60.0
 			var line := "%2d:%02d " % [int(w.time) / 60, int(w.time) % 60]

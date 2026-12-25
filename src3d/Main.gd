@@ -25,7 +25,12 @@ func _ready() -> void:
 			push_error("SD2: no test at %s" % path)
 			get_tree().quit(2)
 			return
-		var node: Node = load(path).new()
+		var script: GDScript = load(path) as GDScript
+		if script == null or not script.can_instantiate():
+			push_error("SD2: test %s does not load (parse error?)" % path)
+			get_tree().quit(2)
+			return
+		var node: Node = script.new()
 		node.name = "Test"
 		add_child(node)
 		return

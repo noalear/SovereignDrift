@@ -14,6 +14,8 @@ var color_enemy := Color(1.0, 0.35, 0.3)
 var show_order_lines := true
 var show_all_bars := false
 var show_pings := true
+## Tactical glyphs on ships too small to see (the UI can switch them off).
+var show_icons := true
 ## Each: {pos: Vector3, t: seconds left, color}
 var pings: Array = []
 
@@ -79,8 +81,13 @@ func _draw() -> void:
 		var p := camera.unproject_position(u.pos)
 		if p.x < -50 or p.y < -50 or p.x > size.x + 50 or p.y > size.y + 50:
 			continue
-		var r := maxf(_px(u.radius, u.pos), 9.0)
+		var true_r := _px(u.radius, u.pos)
+		var r := maxf(true_r, 9.0)
 		var hostile := world.hostile(u.team_id, pid)
+		if show_icons and not sensors and true_r < 6.0 and not u.in_hyperspace:
+			var ic: Color = world.teams[u.team_id].color
+			ic.a = clampf((6.0 - true_r) / 2.5, 0.0, 0.85)
+			_glyph(p, u.klass, ic, 0.85)
 		if u.selected:
 			_brackets(p, r + 4.0, color_enemy if hostile else color_select)
 		elif u == input.hover:
@@ -260,17 +267,24 @@ func _draw_sensors(pid: int) -> void:
 			continue
 		var p := camera.unproject_position(u.pos)
 		var c: Color = world.teams[u.team_id].color
-		var big: int = SD2Defs.CLASS_RANK.get(u.klass, 0)
-		if big >= 6:
-			draw_rect(Rect2(p - Vector2(7, 7), Vector2(14, 14)), c, false, 2.0)
-			draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), c)
-		elif big >= 3:
-			draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), c)
-		elif big >= 1:
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -5), p + Vector2(5, 0), p + Vector2(0, 5), p + Vector2(-5, 0)]), c)
-		else:
-			draw_circle(p, 2.5, c)
+		_glyph(p, u.klass, c, 1.0)
 		# a drop line to the map's level plane, Homeworld style
 		var foot := Vector3(u.pos.x, 0.0, u.pos.z)
 		if absf(u.pos.y) > 40.0 and not camera.is_position_behind(foot):
 			draw_line(p, camera.unproject_position(foot), Color(c.r, c.g, c.b, 0.25), 1.0)
+
+
+## One ship as a flat map mark: dot for strike craft, diamond for corvettes
+## and utility hulls, block for frigates and capitals, boxed block for a
+## mothership.
+func _glyph(p: Vector2, klass: String, c: Color, k: float) -> void:
+	var big: int = SD2Defs.CLASS_RANK.get(klass, 0)
+	if big >= 6:
+		draw_rect(Rect2(p - Vector2(7, 7) * k, Vector2(14, 14) * k), c, false, 2.0)
+		draw_rect(Rect2(p - Vector2(3, 3) * k, Vector2(6, 6) * k), c)
+	elif big >= 3:
+		draw_rect(Rect2(p - Vector2(4, 4) * k, Vector2(8, 8) * k), c)
+	elif big >= 1:
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -5) * k, p + Vector2(5, 0) * k, p + Vector2(0, 5) * k, p + Vector2(-5, 0) * k]), c)
+	else:
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -4) * k, p + Vector2(3.5, 3) * k, p + Vector2(-3.5, 3) * k]), c)
