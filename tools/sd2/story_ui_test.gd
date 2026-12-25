@@ -149,6 +149,10 @@ func _hud(story) -> void:
 		w.step(1.0 / 30.0)
 		guard += 1
 	check(not sc.hud.timers.is_empty(), "a mission clock appears on screen")
+	# a mission that ends clears the stage for the end screen
+	sc.hud.show_title(sc.mission.info())
+	sc.story._end(false)
+	check(not sc.hud._timer_row.visible and not sc.hud.cinematic and sc.hud._title_t >= SD2StoryHud.TITLE_HOLD + 1.0, "the clocks and the title card clear when the mission ends")
 	Game.stop()
 	w = story.start_mission("m07_cutstrand", {"view": false, "seed": 7, "record": false})
 	w.auto_step = false
