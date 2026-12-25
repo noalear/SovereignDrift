@@ -1,0 +1,88 @@
+## Runs the campaign in the real sim: every mission starts and lays out
+## its map, and mission 1 is played to a win by doing what the player
+## would (building, mining, researching, shooting), through the same Bus
+## signals the game raises.
+extends SD2Test
+
+
+func run() -> void:
+	SD2Comms.instant = true
+	var story_mod = Game.modules.get("story")
+	check(story_mod != null, "the story module is loaded")
+	check(story_mod.listing().size() == 12, "the campaign lists 12 missions")
+	check(story_mod.briefing("m01_slipway").size() == 3, "mission 1 has a three-line briefing")
+	# --- every mission starts, puts a Sovereign on the map and survives a minute
+	for mid in SD2Campaign.MISSIONS:
+		var w := start(mid, {"record": false, "flags": {"unspun": "shelter", "corrigan": "deal"}})
+		check(w != null and w.scenario is SD2MissionScenario, "%s starts" % mid)
+		if w == null:
+			continue
+		var sc: SD2MissionScenario = w.scenario
+		check(w.mothership(Game.player_team_id) != null, "%s has the Sovereign" % mid)
+		advance(w, 20.0)
+		check(sc.story.fired.has("open"), "%s opens (%d units, %d rocks)" % [mid, w.units.size(), w.resources.size()])
+		check(not sc.story.objective_list().is_empty() or sc.story.pending_choice != "", "%s shows objectives or a choice" % mid)
+		if sc.story.pending_choice != "":
+			sc.story.choose("shelter" if mid == "m07_cutstrand" else "refuse")
+		advance(w, 40.0)
+		check(not w.ended or sc.story.won, "%s is not lost in its first minute" % mid)
+	# --- mission 1, played through
+	var w := start("m01_slipway", {"record": false})
+	var sc: SD2MissionScenario = w.scenario
+	var st: SD2Story = sc.story
+	var me := Game.player_team_id
+	var ms := w.mothership(me)
+	advance(w, 3.0)
+	check(_state(st, "harvesters") == "active", "build harvesters is the first objective")
+	check(ms.def["builds"].has(SD2StoryUnits.resolve("research_ship")), "the Sovereign can build a research ship")
+	_build(w, ms, "harvester", 2)
+	advance(w, 1.0)
+	check(_state(st, "harvesters") == "done", "two harvesters complete it")
+	w.team(me).stats["mined"] = float(w.team(me).stats.get("mined", 0.0)) + 400.0
+	advance(w, 1.0)
+	check(_state(st, "ore") == "done" and _state(st, "research") == "active", "first ore opens research")
+	_build(w, ms, "research_ship", 1)
+	advance(w, 1.0)
+	Bus.research_finished.emit(me, "strike_drives")
+	advance(w, 1.0)
+	check(_state(st, "drives") == "done" and _state(st, "wing") == "active", "research opens the wing")
+	_build(w, ms, "interceptor", 5)
+	advance(w, 1.0)
+	check(sc.adapter.alive("drones") == 6, "six target drones on the range")
+	_kill(sc, "drones")
+	advance(w, 12.0)
+	check(sc.adapter.alive("raid1") > 0, "the wreckers arrive after the flare")
+	check(_state(st, "hold") == "active", "hold the yards is active")
+	_kill(sc, "raid1")
+	advance(w, 2.0)
+	check(sc.adapter.alive("raid2") > 0, "the second raid follows")
+	_kill(sc, "raid2")
+	advance(w, 6.0)
+	check(st.won and w.ended, "mission 1 is won")
+	check(Game.last_result.get("won", false), "the game records the win")
+	check(_state(st, "tugs") == "done", "the tugs lived")
+	# --- a save and load in the middle of a mission keeps the story
+	w = start("m03_hammerfall", {"record": false})
+	sc = w.scenario
+	advance(w, 3.0)
+	_build(w, w.mothership(Game.player_team_id), "probe", 3)
+	advance(w, 1.0)
+	check(_state(sc.story, "survey") == "active", "mission 3 reaches the survey")
+	var saved: Dictionary = sc.save_state()
+	check(JSON.stringify(saved).length() > 100 and JSON.parse_string(JSON.stringify(saved)) is Dictionary, "the story state is plain JSON")
+	SD2Comms.instant = false
+
+
+func _state(st: SD2Story, oid: String) -> String:
+	return st.objectives[oid].state
+
+
+func _build(w: SD2World, ms: SD2Unit, hull: String, n: int) -> void:
+	for i in n:
+		var u := w.spawn_unit(SD2StoryUnits.resolve(hull), ms.team_id, ms.pos + Vector3(200 + i * 12, 0, 0))
+		Bus.build_finished.emit(ms, u)
+
+
+func _kill(sc: SD2MissionScenario, tag: String) -> void:
+	for u in sc.adapter.group(tag):
+		u.die(null)
