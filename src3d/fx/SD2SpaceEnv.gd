@@ -33,10 +33,10 @@ const PLANETS := {
 		"atmo": Color(1.0, 0.4, 0.15), "bands": 0.0, "clouds": 0.0, "ice": 0.0, "night": Color(0.9, 0.2, 0.03), "axis": Vector3(0.1, 0.97, 0.2), "moon": Vector3(-0.25, -0.22, -0.94),
 		"moon_size": 0.03, "moon_color": Color(0.55, 0.42, 0.36)},
 	"verdant": {"dir": Vector3(0.05, -0.2, -0.98), "size": 0.13, "a": Color(0.3, 0.42, 0.2), "b": Color(0.03, 0.16, 0.4),
-		"atmo": Color(0.35, 0.6, 1.0), "bands": 0.0, "axis": Vector3(0.3, 0.92, -0.2), "moon": Vector3(-0.8, -0.16, -0.58),
+		"atmo": Color(0.35, 0.6, 1.0), "bands": 0.0, "light_bias": 1.0, "axis": Vector3(0.3, 0.92, -0.2), "moon": Vector3(-0.8, -0.16, -0.58),
 		"moon_size": 0.028},
 	"violet": {"dir": Vector3(-0.88, -0.18, -0.44), "size": 0.09, "a": Color(0.6, 0.66, 1.0), "b": Color(0.3, 0.26, 0.75),
-		"atmo": Color(0.6, 0.5, 1.0), "bands": 1.0, "axis": Vector3(0.75, 0.6, 0.25), "ring": Vector2(1.7, 2.0),
+		"atmo": Color(0.6, 0.5, 1.0), "bands": 1.0, "light_bias": 1.0, "axis": Vector3(0.75, 0.6, 0.25), "ring": Vector2(1.7, 2.0),
 		"ring_color": Color(0.7, 0.72, 0.9)},
 	"abyss": {"moon": Vector3(0.0, -0.2, -0.97), "moon_size": 0.05, "moon_color": Color(0.5, 0.55, 0.62)},
 	"gold": {"dir": Vector3(0.08, -0.2, -0.97), "size": 0.12, "a": Color(0.85, 0.62, 0.36), "b": Color(0.5, 0.3, 0.16),
@@ -154,6 +154,7 @@ func set_preset(p: String) -> void:
 		sky_material.set_shader_parameter("planet_clouds", float(pl.get("clouds", 0.7)))
 		sky_material.set_shader_parameter("planet_ice", float(pl.get("ice", 1.0)))
 		sky_material.set_shader_parameter("planet_night", pl.get("night", Color(0, 0, 0)))
+		sky_material.set_shader_parameter("planet_light_bias", float(pl.get("light_bias", 0.0)))
 		sky_material.set_shader_parameter("planet_axis", (pl["axis"] as Vector3).normalized())
 	var ring: Vector2 = pl.get("ring", Vector2.ZERO)
 	sky_material.set_shader_parameter("ring_inner", ring.x)
