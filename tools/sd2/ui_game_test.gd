@@ -159,5 +159,45 @@ func run() -> void:
 	Bus.speech.emit("Fleet Command", "All ships, form on the Mothership.", "")
 	await _frames(2)
 	check(ui.subtitles.visible, "a spoken line shows as a subtitle")
+	await _extra(mod, w)
 	Game.stop()
 	await _frames(2)
+
+
+## Appended checks: gamepad reticle, held camera actions, objective rows.
+func _extra(mod: SD2UIModule, w: SD2World) -> void:
+	var ui := mod.game_ui
+	var cam: SD2Camera = Game.camera
+	var me := Game.player_team_id
+	# objectives in both dialects
+	Bus.objectives_changed.emit([{"id": "a", "text": "Hold", "done": true}, {"id": "b", "text": "Scout", "state": "failed", "kind": "secondary"}, {"id": "c", "text": "Win", "state": "active", "kind": "primary"}])
+	var rows := mod.bridge.objectives()
+	check(rows.size() == 3 and bool(rows[0]["done"]) and bool(rows[1]["failed"]) and bool(rows[1]["optional"]) and not bool(rows[2]["done"]), "objectives read the core's and the story's fields")
+	# the reticle: aim the view at a ship, select it, then order a move
+	var ship: SD2Unit = w.units_of(me).filter(func(u): return not u.weapons.is_empty() and u.klass != "mothership")[0]
+	cam.jump_to(ship.pos, 120.0)
+	await _frames(3)
+	Game.input.clear_selection()
+	var centre := get_viewport().get_visible_rect().size * 0.5
+	mod.adapter.ui_pointer("left", centre)
+	check(Game.input.selection.size() == 1 and Game.input.selection[0].team_id == me, "the gamepad reticle selects the ship under it")
+	var picked: SD2Unit = Game.input.selection[0]
+	cam.jump_to(picked.pos + Vector3(260, 0, -260), 200.0)
+	await _frames(3)
+	mod.adapter.ui_pointer("right", centre)
+	check(picked.order_type() == "move", "and gives the smart order where it points")
+	var f0 := cam.focus
+	var y0 := cam.yaw
+	var d0 := cam.dist
+	mod.adapter.ui_camera_move(Vector2(1, 0), 0.0, 0.0, 0.2)
+	mod.adapter.ui_camera_move(Vector2.ZERO, 1.0, 0.0, 0.2)
+	mod.adapter.ui_camera_move(Vector2.ZERO, 0.0, 1.0, 0.2)
+	check(cam.focus.distance_to(f0) > 1.0 and absf(cam.yaw - y0) > 0.05 and cam.dist < d0, "held camera actions pan, turn and zoom the view")
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_Y
+	b.pressed = true
+	ui.commands.refresh()
+	ui._hud_key(b)
+	var owner := get_viewport().gui_get_focus_owner()
+	check(owner != null and ui.commands.is_ancestor_of(owner), "the command bar takes focus for the gamepad")
+	check(ui._leave_commands() and get_viewport().gui_get_focus_owner() == null, "and gives it back")

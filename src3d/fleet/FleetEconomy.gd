@@ -26,15 +26,20 @@ const NEBULA := "nebula"
 const WRECK := "wreck"
 
 ## Cargo per second while latched on.
-const RATE := {ORE: 10.0, NEBULA: 6.0, WRECK: 14.0}
+const RATE := {ORE: 16.0, NEBULA: 8.0, WRECK: 20.0}
 ## Collectors that fit on one node.
 const SLOTS := {ORE: 2, NEBULA: 3, WRECK: 2}
-const UNLOAD_TIME := 3.0
+const UNLOAD_TIME := 2.0
 const START_EXOTICS := 150.0
+## RU a second every side with a mothership gets without mining.
+const BASE_INCOME := 2.0
 ## Left to choose, one collector in this many siphons nebula gas (none
 ## until a side has at least NEBULA_MIN collectors).
 const NEBULA_SHARE := 4
 const NEBULA_MIN := 3
+## Below this many Exotics in the bank, collectors left to themselves lean
+## towards the nebulae.
+const LOW_EXOTICS := 140.0
 ## A dead ship worth at least this much leaves a wreck holding this share
 ## of its RU price.
 const WRECK_MIN_COST := 400.0
@@ -75,8 +80,9 @@ func on_world_ready(w: SD2World) -> void:
 			no_nebula = bool(w.scenario.options.get("fleet_no_nebula", false))
 		for t: SD2Team in w.teams:
 			var st := fleet.state(t)
-			# mining replaces the core's stand-in income
-			t.income = 0.0
+			# mining replaces the core's stand-in income; the mothership's
+			# own scoops keep a trickle coming so nobody is ever locked out
+			t.income = BASE_INCOME if w.mothership(t.id) != null else 0.0
 			if not st.has("started"):
 				st["started"] = true
 				st["exotics"] = float(st["exotics"]) + START_EXOTICS
@@ -294,7 +300,21 @@ func _auto_kind(u: SD2Unit) -> String:
 	var wanted := 0
 	if total >= NEBULA_MIN:
 		wanted = maxi(1, total / NEBULA_SHARE)
+	# a side that is out of Exotics and sitting on RU sends more to the gas
+	var team := u.team()
+	var x := fleet.exotics(team)
+	if x < LOW_EXOTICS and total >= 2:
+		wanted = maxi(wanted, 1)
+		if total >= 4 and team.ru > 600.0 + 4.0 * x:
+			wanted = maxi(wanted, total / 2)
 	return NEBULA if on_gas < wanted else ORE
+
+
+func _has_kind(w: SD2World, kind: String) -> bool:
+	for r: SD2Resource in w.resources:
+		if is_instance_valid(r) and r.amount > 0.0 and _bank_kind(r.kind) == kind:
+			return true
+	return false
 
 
 # ====================================================================
@@ -434,6 +454,14 @@ static func _bank_kind(kind: String) -> String:
 ## The node the order names if it is still good, else a fresh pick.
 func _wanted(u: SD2Unit, o: Dictionary) -> SD2Resource:
 	var r := _current(u, o)
+	# a collector left to itself changes between rock and gas with the
+	# side's needs, each time it comes back empty
+	if r != null and not o.has("kind") and float(u.extra.get("cargo", 0.0)) <= 0.0:
+		var want := _auto_kind(u)
+		if _bank_kind(r.kind) != want and _has_kind(u.world, want):
+			_release(u)
+			o.erase("resource")
+			r = null
 	if r != null and (int(u.extra.get("res", -1)) == r.uid or has_room(r, u.world)):
 		return r
 	return pick_node(u, str(o.get("kind", "")))

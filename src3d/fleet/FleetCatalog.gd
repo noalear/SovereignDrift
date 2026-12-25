@@ -97,7 +97,7 @@ const SHIPS := {
 		"hp": 45000.0, "armor": 4.0, "speed": 9.0, "accel": 2.0, "turn": 0.08, "radius": 110.0,
 		"cost": 0.0, "build_time": 0.0, "pop": 0, "sensor": 1600.0,
 		"weapons": [TURRET, TURRET, FLAK, FLAK, CANNON, PDC, PDC],
-		"abilities": ["build", "dock", "dropoff", "research", "detector", "hyperspace"], "hold": 40},
+		"abilities": ["build", "dock", "dropoff", "research", "detector", "hyperspace"], "hold": 40, "lanes": 3},
 	# ---- strike craft
 	"scout": {"name": "Scout", "class": "fighter", "role": "recon",
 		"desc": "Fast eyes.  Sees far, hits like a pebble.",
@@ -210,7 +210,7 @@ const SHIPS := {
 		"desc": "A forward base: it builds, docks and refines.",
 		"hp": 20000.0, "armor": 4.0, "speed": 20.0, "accel": 5.0, "turn": 0.2, "radius": 60.0,
 		"cost": 2200.0, "exotics": 400.0, "build_time": 100.0, "pop": 10, "limit": 3,
-		"weapons": [PDC, PDC, PDC, CANNON], "abilities": ["build", "dock", "dropoff"], "hold": 30,
+		"weapons": [PDC, PDC, PDC, CANNON], "abilities": ["build", "dock", "dropoff"], "hold": 30, "lanes": 2,
 		"requires": ["carrier_ops"]},
 	"battlecruiser": {"name": "Battlecruiser", "class": "capital", "role": "line", "strike": false,
 		"desc": "The heaviest ship of the line.",
@@ -228,8 +228,8 @@ const SHIPS := {
 	# ---- utility craft
 	"collector": {"name": "Resource Collector", "class": "utility", "role": "harvest", "strike": false,
 		"desc": "Mines asteroids and siphons nebulae, then hauls the load to a drop-off.",
-		"hp": 900.0, "speed": 55.0, "accel": 30.0, "turn": 1.2, "radius": 8.0,
-		"cost": 180.0, "build_time": 16.0, "pop": 2, "limit": 14, "cargo": 100.0,
+		"hp": 900.0, "speed": 70.0, "accel": 40.0, "turn": 1.4, "radius": 8.0,
+		"cost": 180.0, "build_time": 16.0, "pop": 2, "limit": 14, "cargo": 160.0,
 		"abilities": ["harvest"]},
 	"refinery": {"name": "Mobile Refinery", "class": "utility", "role": "harvest", "strike": false,
 		"desc": "A drop-off you can park beside the rocks.",

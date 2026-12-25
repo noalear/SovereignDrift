@@ -9,12 +9,42 @@ const SKY_SHADER := "res://assets3d/shaders/space_sky.gdshader"
 const NEBULA_DIR := "res://assets3d/env/"
 ## name -> [panorama file, sun colour, sun direction (pointing from the sun), fill colour, nebula energy]
 const PRESETS := {
-	"azure": ["nebula_azure.jpg", Color(1.0, 0.95, 0.86), Vector3(-0.55, -0.45, -0.7), Color(0.25, 0.45, 0.9), 1.0],
-	"ember": ["nebula_ember.jpg", Color(1.0, 0.82, 0.66), Vector3(0.6, -0.35, -0.72), Color(0.9, 0.3, 0.2), 1.0],
-	"verdant": ["nebula_verdant.jpg", Color(0.92, 1.0, 0.9), Vector3(-0.3, -0.6, 0.74), Color(0.2, 0.8, 0.6), 1.0],
-	"violet": ["nebula_violet.jpg", Color(1.0, 0.9, 0.95), Vector3(0.7, -0.5, 0.5), Color(0.6, 0.3, 0.95), 1.0],
+	"azure": ["nebula_azure.jpg", Color(1.0, 0.95, 0.86), Vector3(-0.85, -0.42, 0.25), Color(0.25, 0.45, 0.9), 0.2],
+	"ember": ["nebula_ember.jpg", Color(1.0, 0.82, 0.66), Vector3(0.6, -0.35, -0.72), Color(0.9, 0.3, 0.2), 0.34],
+	"verdant": ["nebula_verdant.jpg", Color(0.92, 1.0, 0.9), Vector3(-0.6, -0.5, 0.62), Color(0.2, 0.8, 0.6), 0.32],
+	"violet": ["nebula_violet.jpg", Color(1.0, 0.9, 0.95), Vector3(0.75, -0.5, 0.3), Color(0.6, 0.3, 0.95), 0.42],
+	"abyss": ["nebula_abyss.jpg", Color(0.9, 0.95, 1.0), Vector3(-0.4, -0.6, -0.7), Color(0.2, 0.3, 0.7), 0.6],
+	"gold": ["nebula_gold.jpg", Color(1.0, 0.9, 0.72), Vector3(0.8, -0.45, 0.35), Color(0.7, 0.5, 0.25), 0.32],
 	"void": ["", Color(1.0, 0.97, 0.92), Vector3(-0.5, -0.5, -0.7), Color(0.25, 0.3, 0.5), 0.0],
 }
+## The band normal each panorama was baked with (tools/sd2/fx_art/make_nebula.py). The sky is turned so
+## the band lies across WORLD_BAND, which runs through the default camera's view.
+const BAKED_BAND := {
+	"azure": Vector3(0.55, 0.55, 0.6), "ember": Vector3(-0.6, 0.5, 0.55), "verdant": Vector3(0.6, 0.6, -0.5),
+	"violet": Vector3(0.35, 0.5, -0.75), "abyss": Vector3(-0.65, 0.45, 0.6), "gold": Vector3(0.7, 0.55, 0.3),
+}
+const WORLD_BAND := Vector3(0.3, 0.6, -0.65)
+## Worlds in the sky. dir: where it hangs; size: angular radius in radians; bands: 1 gas giant, 0 rocky.
+const PLANETS := {
+	"azure": {"dir": Vector3(0.1, -0.2, -0.97), "size": 0.085, "a": Color(0.85, 0.7, 0.5), "b": Color(0.5, 0.33, 0.24),
+		"atmo": Color(0.9, 0.7, 0.5), "bands": 1.0, "axis": Vector3(0.35, 0.9, 0.25), "ring": Vector2(1.45, 2.35),
+		"ring_color": Color(0.85, 0.76, 0.62), "moon": Vector3(-0.72, -0.2, -0.66), "moon_size": 0.022},
+	"ember": {"dir": Vector3(-0.88, -0.2, -0.42), "size": 0.12, "a": Color(0.2, 0.1, 0.07), "b": Color(0.42, 0.12, 0.04),
+		"atmo": Color(1.0, 0.4, 0.15), "bands": 0.0, "clouds": 0.0, "ice": 0.0, "night": Color(0.9, 0.2, 0.03), "axis": Vector3(0.1, 0.97, 0.2), "moon": Vector3(-0.25, -0.22, -0.94),
+		"moon_size": 0.03, "moon_color": Color(0.55, 0.42, 0.36)},
+	"verdant": {"dir": Vector3(0.05, -0.2, -0.98), "size": 0.13, "a": Color(0.3, 0.42, 0.2), "b": Color(0.03, 0.16, 0.4),
+		"atmo": Color(0.35, 0.6, 1.0), "bands": 0.0, "axis": Vector3(0.3, 0.92, -0.2), "moon": Vector3(-0.8, -0.16, -0.58),
+		"moon_size": 0.028},
+	"violet": {"dir": Vector3(-0.88, -0.18, -0.44), "size": 0.09, "a": Color(0.6, 0.66, 1.0), "b": Color(0.3, 0.26, 0.75),
+		"atmo": Color(0.6, 0.5, 1.0), "bands": 1.0, "axis": Vector3(0.75, 0.6, 0.25), "ring": Vector2(1.7, 2.0),
+		"ring_color": Color(0.7, 0.72, 0.9)},
+	"abyss": {"moon": Vector3(0.0, -0.2, -0.97), "moon_size": 0.05, "moon_color": Color(0.5, 0.55, 0.62)},
+	"gold": {"dir": Vector3(0.08, -0.2, -0.97), "size": 0.12, "a": Color(0.85, 0.62, 0.36), "b": Color(0.5, 0.3, 0.16),
+		"atmo": Color(1.0, 0.75, 0.45), "bands": 0.0, "clouds": 0.25, "ice": 0.4, "axis": Vector3(0.2, 0.95, 0.2), "moon": Vector3(-0.85, -0.3, -0.42),
+		"moon_size": 0.035, "moon_color": Color(0.7, 0.62, 0.5)},
+}
+## Skies handed out to maps that do not ask for one (world.data["sky"]).
+const ROTATION: Array[String] = ["azure", "ember", "violet", "verdant", "gold", "abyss"]
 
 var preset := "azure": set = set_preset
 var world_env: WorldEnvironment
@@ -108,6 +138,29 @@ func set_preset(p: String) -> void:
 	if has:
 		sky_material.set_shader_parameter("nebula", load(NEBULA_DIR + file))
 	sky_material.set_shader_parameter("nebula_energy", cfg[4])
+	if BAKED_BAND.has(p):
+		var q := Quaternion((WORLD_BAND as Vector3).normalized(), (BAKED_BAND[p] as Vector3).normalized())
+		sky_material.set_shader_parameter("nebula_basis", Basis(q))
+	var pl: Dictionary = PLANETS.get(p, {})
+	sky_material.set_shader_parameter("planet_size", float(pl.get("size", 0.0)))
+	if pl.has("dir"):
+		sky_material.set_shader_parameter("planet_dir", (pl["dir"] as Vector3).normalized())
+		sky_material.set_shader_parameter("planet_a", pl["a"])
+		sky_material.set_shader_parameter("planet_b", pl["b"])
+		sky_material.set_shader_parameter("planet_atmo", pl["atmo"])
+		sky_material.set_shader_parameter("planet_bands", pl["bands"])
+		sky_material.set_shader_parameter("planet_clouds", float(pl.get("clouds", 0.7)))
+		sky_material.set_shader_parameter("planet_ice", float(pl.get("ice", 1.0)))
+		sky_material.set_shader_parameter("planet_night", pl.get("night", Color(0, 0, 0)))
+		sky_material.set_shader_parameter("planet_axis", (pl["axis"] as Vector3).normalized())
+	var ring: Vector2 = pl.get("ring", Vector2.ZERO)
+	sky_material.set_shader_parameter("ring_inner", ring.x)
+	sky_material.set_shader_parameter("ring_outer", ring.y)
+	sky_material.set_shader_parameter("ring_color", pl.get("ring_color", Color(0.8, 0.72, 0.6)))
+	sky_material.set_shader_parameter("moon_size", float(pl.get("moon_size", 0.0)))
+	if pl.has("moon"):
+		sky_material.set_shader_parameter("moon_dir", (pl["moon"] as Vector3).normalized())
+		sky_material.set_shader_parameter("moon_color", pl.get("moon_color", Color(0.6, 0.6, 0.62)))
 	sun.light_color = cfg[1]
 	var dir: Vector3 = (cfg[2] as Vector3).normalized()
 	sun.look_at_from_position(Vector3.ZERO, dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
@@ -119,3 +172,10 @@ func set_preset(p: String) -> void:
 ## Direction the sunlight travels (world space).
 func sun_direction() -> Vector3:
 	return -sun.global_transform.basis.z
+
+
+## A sky for a map that did not pick one: the same map id always gets the same sky.
+static func preset_for(key: String) -> String:
+	if key == "":
+		return "azure"
+	return ROTATION[absi(hash(key)) % ROTATION.size()]

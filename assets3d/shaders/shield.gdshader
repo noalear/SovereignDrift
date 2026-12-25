@@ -60,8 +60,10 @@ void fragment() {
 		float spot = exp(-ang * ang * 9.0) * life * life;
 		float area = exp(-ang * ang * 1.6);
 		float s = strength[i];
-		e += s * (spot * 2.2 + ring * life * 0.9 + area * life * (0.35 + lat * 1.3) + fres * area * life * 0.5);
+		e += s * (spot * 2.2 + ring * life * 0.9 + area * life * (0.06 + lat * 0.7) + fres * area * life * 0.5);
 	}
-	ALBEDO = mix(color, vec3(1.0), clamp(e - 1.4, 0.0, 0.6)) * e * 0.8;
+	// many hits at once must not fill the whole shell with light
+	e = e / (1.0 + 0.55 * e);
+	ALBEDO = mix(color, vec3(1.0), clamp(e - 1.1, 0.0, 0.6)) * e * 0.5;
 	ALPHA = 1.0;
 }

@@ -116,6 +116,10 @@ func _on_world_ready(w: SD2World) -> void:
 	_mods.clear()
 	for u: SD2Unit in w.units:
 		apply_def(u, false)
+	# build every side's ship tables now, not on the first frame that asks
+	for t: SD2Team in w.teams:
+		for id: String in SD2FleetCatalog.SHIPS.keys():
+			SD2FleetCatalog.team_def(t, id)
 	economy.on_world_ready(w)
 	if support != null:
 		support.on_world_ready(w)
@@ -140,6 +144,7 @@ func _on_tick(w: SD2World, dt: float) -> void:
 		_attach(w)
 	economy.tick(w, dt)
 	research.tick(w, dt)
+	_slipways(w, dt)
 	if support != null:
 		support.tick(w, dt)
 	_regen_t += dt
@@ -315,6 +320,11 @@ func shield_of(u: SD2Unit) -> Array:
 	return [float(u.extra.get("sh", 0.0)), mx]
 
 
+## Set around a blow that is not a shot (a ram, a mine): deflectors do
+## not turn those.
+var raw_hit := false
+
+
 func _on_unit_damaged(u: SD2Unit, amount: float, _attacker: Variant) -> void:
 	# The core has already taken `amount` off the hull and will test for
 	# death right after this signal: what shields and fields stop is given
@@ -333,7 +343,9 @@ func _on_unit_damaged(u: SD2Unit, amount: float, _attacker: Variant) -> void:
 	var sh: float = u.extra.get("sh", 0.0)
 	if left > 0.0 and sh > 0.0:
 		var deflect: float = u.def.get("deflect", 0.0)
-		if deflect > 0.0 and randf() < deflect:
+		# a deflector turns aside what it could have soaked, never a
+		# blow far bigger than the shield itself
+		if deflect > 0.0 and not raw_hit and left <= float(u.def.get("shield", 0.0)) and randf() < deflect:
 			back += left
 			left = 0.0
 			shot_deflected.emit(u)
@@ -400,6 +412,32 @@ func _jump_filter(u: SD2Unit, dest: Vector3) -> String:
 		if support.in_enemy_well(u.pos, u.team_id) or support.in_enemy_well(dest, u.team_id):
 			return "Held by a gravity well"
 	return ""
+
+
+## How many ships a builder works on at once (def key "lanes").
+func build_lanes(builder: SD2Unit) -> int:
+	return maxi(1, int(builder.def.get("lanes", 1))) if SD2Unit.ok(builder) else 1
+
+
+## The core builds the head of a queue.  A builder with more slipways
+## also works on the next ones, and a ship that is finished behind a
+## slower one moves to the head so that it launches at once.
+func _slipways(w: SD2World, dt: float) -> void:
+	for b: SD2Unit in w.units:
+		var q: Array = b.build_queue
+		if q.size() < 2:
+			continue
+		var lanes := mini(build_lanes(b), q.size())
+		if lanes < 2 or b.frozen or b.extra.has("towed"):
+			continue
+		var rate := dt * Game.build_speed(b.team(), b)
+		for i in range(1, lanes):
+			var item: Dictionary = q[i]
+			item["progress"] = minf(float(item["time"]), float(item["progress"]) + rate)
+			if float(item["progress"]) >= float(item["time"]) and float(q[0]["progress"]) < float(q[0]["time"]) - rate:
+				q.remove_at(i)
+				q.push_front(item)
+				break
 
 
 func _build_speed(team: SD2Team, _builder: SD2Unit) -> float:

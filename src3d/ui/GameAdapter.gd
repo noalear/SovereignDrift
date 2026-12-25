@@ -109,16 +109,22 @@ func _on_selection(units: Variant) -> void:
 
 
 func _on_order_issued(units: Variant, order: Variant) -> void:
+	if not (units is Array) or units.is_empty() or not SD2Unit.ok(units[0]) or units[0].team_id != Game.player_team_id:
+		return
 	bridge.emit_event("order:" + str(order.get("type", "") if order is Dictionary else ""), {"count": units.size() if units is Array else 0})
 
 
-func _on_build_queued(_builder: Variant, def_id: Variant) -> void:
+func _on_build_queued(builder: Variant, def_id: Variant) -> void:
 	_options_at.clear()
+	if builder == null or not SD2Unit.ok(builder) or builder.team_id != Game.player_team_id:
+		return
 	bridge.emit_event("build:" + str(def_id), {})
 	bridge.emit_event("build", {"type": str(def_id)})
 
 
-func _on_research_started(_team_id: Variant, tech_id: Variant) -> void:
+func _on_research_started(team_id: Variant, tech_id: Variant) -> void:
+	if int(team_id) != Game.player_team_id:
+		return
 	bridge.notify("tech")
 	bridge.emit_event("research:" + str(tech_id), {})
 	bridge.emit_event("research", {"id": str(tech_id)})
@@ -777,7 +783,13 @@ func ui_objectives() -> Array:
 	var out := []
 	for o in objectives:
 		if o is Dictionary:
-			out.append(o)
+			# core modes send done/optional/warn, the story sends state and kind
+			var row: Dictionary = o.duplicate()
+			var state := str(row.get("state", ""))
+			row["done"] = bool(row.get("done", false)) or state == "done"
+			row["failed"] = bool(row.get("failed", false)) or state == "failed"
+			row["optional"] = bool(row.get("optional", false)) or str(row.get("kind", "")) == "secondary"
+			out.append(row)
 		else:
 			out.append({"id": str(o), "text": str(o), "done": false})
 	return out
@@ -822,6 +834,61 @@ func ui_stats() -> Dictionary:
 ## the player kept; whatever is left must not reach the core's own switch.
 func ui_swallow_key(ev: InputEventKey) -> bool:
 	return ev.physical_keycode in CORE_KEYS
+
+
+## Held camera controls from rebindable actions and the gamepad sticks.
+## pan is (right, forward), all three in -1..1.
+func ui_camera_move(pan: Vector2, rot: float, zoom: float, delta: float) -> void:
+	var cam: SD2Camera = Game.camera
+	var inp: SD2Input = Game.input
+	if cam == null or not is_instance_valid(cam) or cam.locked:
+		return
+	# the camera polls the arrow keys itself: do not count those twice
+	pan.x -= _arrow("sd2_cam_right", KEY_RIGHT) - _arrow("sd2_cam_left", KEY_LEFT)
+	pan.y -= _arrow("sd2_cam_forward", KEY_UP) - _arrow("sd2_cam_back", KEY_DOWN)
+	if pan.length() > 0.05:
+		cam.pan(pan.x * 620.0 * delta, pan.y * 620.0 * delta)
+	if absf(rot) > 0.05:
+		cam.rotate_by(rot * 260.0 * delta, 0.0)
+	if absf(zoom) > 0.05:
+		if inp != null and inp.mode == "move":
+			# with the movement disc up, the zoom control sets its height
+			inp.disc_height += zoom * cam.dist * 0.7 * delta
+		else:
+			cam.zoom(zoom * 3.2 * delta)
+
+
+func _arrow(action: String, key: Key) -> float:
+	if not Input.is_physical_key_pressed(key):
+		return 0.0
+	var ev := InputEventKey.new()
+	ev.keycode = key
+	ev.physical_keycode = key
+	ev.pressed = true
+	return 1.0 if SD2Keys.pressed(ev, action) else 0.0
+
+
+## A click from the gamepad reticle, given to the 3D view as the mouse's
+## would be: "left" selects, "right" is the smart order, "move" hovers.
+func ui_pointer(kind: String, at: Vector2, shift: bool = false) -> void:
+	var inp: SD2Input = Game.input
+	if inp == null or not is_instance_valid(inp) or inp.blocked:
+		return
+	if kind == "move":
+		var mv := InputEventMouseMotion.new()
+		mv.position = at
+		mv.global_position = at
+		mv.shift_pressed = shift
+		inp._unhandled_input(mv)
+		return
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT if kind == "left" else MOUSE_BUTTON_RIGHT
+		ev.pressed = pressed
+		ev.position = at
+		ev.global_position = at
+		ev.shift_pressed = shift
+		inp._unhandled_input(ev)
 
 
 # ---------------------------------------------------------------------------

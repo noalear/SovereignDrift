@@ -782,7 +782,9 @@ func _tick_mine_field(w: SD2World) -> void:
 				continue
 			var d := at.distance_to(e2.pos) - e2.radius
 			if d <= blast:
+				fleet.raw_hit = true
 				e2.take_damage(dmg * (1.0 - 0.5 * clampf(d / blast, 0.0, 1.0)), null)
+				fleet.raw_hit = false
 
 
 func _valid_kamikaze(u: SD2Unit, _o: Dictionary) -> bool:
@@ -798,7 +800,9 @@ func _tick_kamikaze(u: SD2Unit, o: Dictionary, _dt: float) -> bool:
 		return true
 	u.steer_to(t.pos + t.vel * 0.2, 0.0, u.max_speed)
 	if u.pos.distance_to(t.pos) <= t.radius * 0.8 + u.radius + 3.0:
+		fleet.raw_hit = true
 		t.take_damage(u.max_hp * KAMIKAZE_FACTOR + 40.0, u)
+		fleet.raw_hit = false
 		u.die(null)
 		return true
 	return false

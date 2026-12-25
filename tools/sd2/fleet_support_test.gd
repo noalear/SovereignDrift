@@ -114,9 +114,13 @@ func run() -> void:
 	hull.stance = SD2Unit.Stance.PASSIVE
 	var hp0 := hull.hp + float(fleet.shield_of(hull)[0])
 	fleet.order_kamikaze([ram], hull)
-	advance(w, 10.0)
+	# look the moment it hits: shields grow back
+	for i in 100:
+		advance(w, 0.1)
+		if not SD2Unit.ok(ram):
+			break
 	check(not SD2Unit.ok(ram), "the rammer is gone")
-	check(hull.hp + float(fleet.shield_of(hull)[0]) < hp0 - 100.0, "and the frigate felt it")
+	check(hull.hp + float(fleet.shield_of(hull)[0]) < hp0 - 100.0, "and the frigate felt it (%.0f of %.0f, rammer hull %.0f)" % [hull.hp + float(fleet.shield_of(hull)[0]), hp0, ram.max_hp if is_instance_valid(ram) else -1.0])
 	_clear(w)
 
 	# ---- drones
