@@ -35,7 +35,7 @@ void fragment() {
 	vec3 p = v_pos;
 	vec3 nm = normalize(v_nrm);
 	vec3 emission = vec3(0.0);
-	if (wipe(p, emission)) {
+	if (wipe(p, emission) || cloak_cut(FRAGCOORD.xy, p)) {
 		discard;
 	}
 	vec2 uv;
@@ -107,6 +107,7 @@ void fragment() {
 	apply_damage(p, albedo, emission, rough);
 	emission += mix(rim_color, iris_color, smoothstep(0.4, 0.75, tone)) * fres * 0.3 * ao;
 	emission += vec3(0.9, 1.0, 1.0) * flash * 3.0;
+	apply_cloak(p, dot(NORMAL, VIEW), albedo, emission);
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	METALLIC = metal;

@@ -95,6 +95,11 @@ func run() -> void:
 	check(fxm.model_for("solborn", "mystery", "frigate")[1] == "frigate", "unknown hint falls back by class")
 	check(fxm.model_for("pirate", "bomber", "fighter") == ["pirate", "bomber"], "pirates reuse solborn hulls")
 	check(fxm.icon_for("skethra", "heavy_cruiser", "capital") != null, "icon_for resolves a def to a portrait")
+	var ghost := SD2ShipModel.create("skethra", "lurker", Color(1, 0, 0), 1)
+	ghost.cloak = 1.0
+	check(ghost.cloak == 1.0 and is_equal_approx(float(ghost.mesh.get_instance_shader_parameter("cloak")), 1.0),
+			"a cloaked model hands its cloak to the hull shader")
+	ghost.free()
 	# unit types with a hull of their own get it, whatever their "model" hint says
 	check(fxm.model_for("ephyri", "frigate", "frigate", "flak_frigate") == ["ephyri", "flak_frigate"], "flak frigate has its own hull")
 	check(fxm.model_for("pirate", "corvette", "corvette", "minelayer") == ["pirate", "minelayer"], "pirates get the specialist hulls too")
@@ -149,6 +154,24 @@ func run() -> void:
 	fxm.fx.debris(Vector3.ZERO, 10.0, 8)
 	fxm.fx.promotion(Vector3.ZERO, 10.0, Color.RED)
 	fxm.fx.damage_smoke(Vector3.ZERO, 10.0, Vector3.ZERO, 0.9)
+	# area fields: a guard field is always up, a generator's only while it is switched on
+	var disc := SD2Fx.make_field(SD2Fx.FIELD_GRAVWELL, 50.0, Color(0.5, 0.4, 1.0))
+	check(disc != null and disc.mesh is PlaneMesh, "a field disc builds")
+	disc.free()
+	check(fxm.field_of(ms) == "", "a ship without a field ability shows no field")
+	var had_ab: Array = ms.def["abilities"]
+	ms.def["abilities"] = ["gravwell"]
+	check(fxm.field_of(ms) == "", "a generator that is off shows no field")
+	ms.extra["on"] = true
+	ms.seen = true
+	check(fxm.field_of(ms) == "gravwell", "a generator that is on shows its field")
+	fxm._sync_field(ms)
+	check(fxm._fields.has(ms.uid), "the field disc follows the unit")
+	ms.extra.erase("on")
+	for i in 60:
+		fxm._step_fields(0.05)
+	check(not fxm._fields.has(ms.uid), "the disc fades out when the generator stops")
+	ms.def["abilities"] = had_ab
 	var dust := SD2SpaceEnv.make_dust(32)
 	check(dust.multimesh.instance_count == 32, "space dust builds its motes")
 	dust.free()

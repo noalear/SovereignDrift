@@ -13,6 +13,10 @@ const PUFF_SHADER := "res://assets3d/shaders/fx_puff.gdshader"
 const STREAK_SHADER := "res://assets3d/shaders/fx_streak.gdshader"
 const BEAM_SHADER := "res://assets3d/shaders/fx_beam.gdshader"
 const DEBRIS_SHADER := "res://assets3d/shaders/debris.gdshader"
+const FIELD_SHADER := "res://assets3d/shaders/field_disc.gdshader"
+const FIELD_GRAVWELL := 0
+const FIELD_CLOAK := 1
+const FIELD_GUARD := 2
 
 const MAX_PUFFS := 2600
 const MAX_STREAKS := 4096
@@ -616,3 +620,21 @@ func _step_beams(dt: float) -> void:
 			_put_beam(k, h["a"], h["b"], h["w"], h["c"], 1.0, h["kind"], float(hash(key) % 100))
 			k += 1
 	_beam_mm.visible_instance_count = k
+
+
+## A disc on the play plane marking an area-effect field (FIELD_GRAVWELL, FIELD_CLOAK, FIELD_GUARD).
+## The caller parents and moves it; fade it with the material's "power".
+static func make_field(kind: int, radius: float, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(radius * 2.0, radius * 2.0)
+	mi.mesh = pm
+	var mat := ShaderMaterial.new()
+	mat.shader = load(FIELD_SHADER)
+	mat.set_shader_parameter("kind", kind)
+	mat.set_shader_parameter("color", Color(color.r, color.g, color.b))
+	mat.set_shader_parameter("power", 1.0)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = radius
+	return mi

@@ -20,6 +20,8 @@ instance uniform float ship_len = 100.0;
 instance uniform vec4 clip_plane = vec4(0.0, 0.0, -1.0, 1000000.0);
 instance uniform vec3 clip_glow : source_color = vec3(0.4, 0.8, 1.0);
 instance uniform float seed = 0.0;
+// 0 = plain hull, 1 = cloaked: drawn as a stippled ghost with a team-colour rim.
+instance uniform float cloak = 0.0;
 
 varying vec3 v_pos;
 varying vec3 v_nrm;
@@ -144,4 +146,28 @@ bool wipe(vec3 p, inout vec3 emission) {
 	float e = smoothstep(-band, 0.0, d);
 	emission += clip_glow * e * e * 8.0;
 	return false;
+}
+
+// Cloaked ships are a ghost: most fragments are dropped on a screen-space pattern (fc = FRAGCOORD.xy),
+// with a band of thicker cover sweeping down the hull.
+bool cloak_cut(vec2 fc, vec3 p) {
+	if (cloak <= 0.001) {
+		return false;
+	}
+	float d = fract(52.9829189 * fract(dot(floor(fc), vec2(0.06711056, 0.00583715))));
+	float sweep = 0.5 + 0.5 * sin(p.z * 34.0 / max(ship_len, 1.0) - TIME * 2.2 + seed);
+	float keep = mix(1.0, 0.14 + 0.2 * sweep * sweep, cloak);
+	return d > keep;
+}
+
+// What is left of a cloaked hull: dark glass, a rim in the team colour and a travelling shimmer line.
+void apply_cloak(vec3 p, float ndv, inout vec3 albedo, inout vec3 emission) {
+	if (cloak <= 0.001) {
+		return;
+	}
+	float rim = 1.0 - clamp(ndv, 0.0, 1.0);
+	rim *= rim;
+	float band = smoothstep(0.9, 1.0, sin(p.z * 34.0 / max(ship_len, 1.0) - TIME * 2.2 + seed));
+	albedo = mix(albedo, albedo * 0.1, cloak);
+	emission = mix(emission, emission * 0.12, cloak) + team_color * cloak * (0.1 + 1.5 * rim + 1.4 * band);
 }

@@ -52,7 +52,7 @@ void fragment() {
 	vec3 p = v_pos;
 	vec3 nm = normalize(v_nrm);
 	vec3 emission = vec3(0.0);
-	if (wipe(p, emission)) {
+	if (wipe(p, emission) || cloak_cut(FRAGCOORD.xy, p)) {
 		discard;
 	}
 	vec2 uv;
@@ -84,11 +84,22 @@ void fragment() {
 	float pulse = 0.5 + 0.5 * sin(TIME * 2.0 + COLOR.b * 6.283);
 
 	if (m == M_HULL) {
-		albedo = hull_color * (0.86 + 0.2 * tint);
-		// a few plates are darker replacement plating
-		albedo *= mix(1.0, 0.7, step(0.9, tint) * line_fade);
-		rough = 0.42 + 0.3 * tint;
-		metal = 0.65;
+		float lot = hash11(tint * 91.7 + 0.31);
+		// plate families: light fresh plating, older grey, dark replacement plates, the odd painted one
+		float shade = mix(0.72, 1.04, tint) * mix(1.0, 0.6, step(0.87, lot) * line_fade);
+		albedo = hull_color * shade * mix(vec3(1.03, 1.0, 0.95), vec3(0.93, 0.97, 1.03), lot);
+		float painted = step(lot, 0.05) * line_fade * step(20.0, ship_len);
+		albedo = mix(albedo, team_color * 0.75, painted * 0.7);
+		// louvred vent plates
+		float vent = step(0.9, tint) * step(lot, 0.7) * step(0.06, lot) * line_fade;
+		float inner = step(0.16, cuv.x) * step(cuv.x, 0.84) * step(0.2, cuv.y) * step(cuv.y, 0.8);
+		float slats = step(0.5, fract(cuv.y * 7.0));
+		albedo = mix(albedo, vec3(0.025), vent * inner * slats * 0.85);
+		// worn plate edges show bare metal
+		float edge = smoothstep(line_w * 7.0, line_w * 1.5, pl.x) * line_fade;
+		albedo += vec3(0.08) * edge * (0.3 + 0.7 * grime);
+		rough = 0.5 + 0.28 * tint - 0.12 * edge;
+		metal = 0.55;
 		// windows: rows of small lit rectangles on some of the larger plates
 		if (ship_len > 24.0 && axis != 1) {
 			float ws = window_size * clamp(ship_len / 300.0, 0.55, 2.0);
@@ -165,7 +176,9 @@ void fragment() {
 	// seams, grime, AO
 	albedo *= 1.0 - 0.6 * line;
 	albedo *= 0.72 + 0.4 * grime;
-	albedo *= mix(1.0, 0.86, streak * step(float(m), 2.5));
+	albedo *= mix(1.0, 0.76, streak * streak * step(float(m), 2.5));
+	// undersides sit in their own shadow
+	albedo *= mix(0.74, 1.0, smoothstep(-0.7, 0.15, nm.y) * step(float(m), 2.5) + step(2.5, float(m)));
 	rough = clamp(rough + 0.25 * line + 0.15 * (grime - 0.5), 0.05, 1.0);
 	albedo *= mix(0.3, 1.0, ao);
 
@@ -178,6 +191,7 @@ void fragment() {
 	emission += rim_color * fres * 0.22 * ao;
 	emission += vec3(1.0, 0.95, 0.9) * flash * 3.0;
 
+	apply_cloak(p, dot(NORMAL, VIEW), albedo, emission);
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	METALLIC = metal;
