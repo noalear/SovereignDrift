@@ -20,6 +20,20 @@ var _brief_queue: Array = []
 var _brief_wait := 0.0
 
 var _stars := {}
+var _progress: Label
+
+
+func progress_text() -> String:
+	var won: Dictionary = SD2Campaign.load_state().get("won", {})
+	var out := "%d of %d missions complete" % [won.size(), SD2Campaign.MISSIONS.size()]
+	if SD2Campaign.stars_total() > 0:
+		out += "   -   %d of %d stars" % [SD2Campaign.stars_total(), SD2Campaign.MISSIONS.size() * 3]
+	return out
+
+
+func _show_progress() -> void:
+	if _progress != null:
+		_progress.text = progress_text().to_upper()
 
 
 ## "WON ON CAPTAIN   -   BONUS 2 OF 3   -   14:32"
@@ -107,7 +121,9 @@ func _ready() -> void:
 	lcol.add_child(SD2UI.heading(SD2Campaign.TITLE.to_upper(), 46, SD2UI.INK))
 	var state := SD2Campaign.load_state()
 	var won: Dictionary = state.get("won", {})
-	lcol.add_child(SD2UI.caption("%d of %d missions complete" % [won.size(), SD2Campaign.MISSIONS.size()], SD2UI.AMBER, 16))
+	_progress = SD2UI.caption("", SD2UI.AMBER, 16)
+	lcol.add_child(_progress)
+	_show_progress()
 	# how hard it fights
 	var drow := SD2UI.hbox(6)
 	var dcap := SD2UI.caption("DIFFICULTY", SD2UI.MUTE, 13)
@@ -160,6 +176,7 @@ func _fill_list() -> void:
 	SD2UI.clear(_list)
 	_rows = {}
 	_stars = {}
+	_show_progress()
 	var act := 0
 	var next := SD2Campaign.next_id()
 	for row: Dictionary in SD2Campaign.listing():

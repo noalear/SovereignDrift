@@ -100,6 +100,17 @@ static func record_result(id: String, level: int, bonus: int, bonus_of: int, tim
 	return res
 
 
+## Stars held across the campaign (three a mission at most).
+static func stars_total() -> int:
+	var n := 0
+	var rec = load_state().get("record")
+	if rec is Dictionary:
+		for id in rec:
+			if MISSIONS.has(id) and rec[id] is Dictionary:
+				n += clampi(int(rec[id].get("stars", 0)), 0, 3)
+	return n
+
+
 ## The best result on a mission, {} when there is none.
 static func result(id: String) -> Dictionary:
 	var rec = load_state().get("record")

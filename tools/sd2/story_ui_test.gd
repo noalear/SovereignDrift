@@ -124,6 +124,7 @@ func _campaign(story) -> void:
 	scr.select("m01_slipway")
 	await get_tree().process_frame
 	check(scr._stars.has("m01_slipway") and scr._stars["m01_slipway"].count == 3 and SD2CampaignScreen.best_text(SD2Campaign.result("m01_slipway")) == "WON ON ADMIRAL   -   BONUS 2 OF 2   -   6:40", "the screen shows a won mission's stars and best result")
+	check(SD2Campaign.stars_total() == 3 and scr.progress_text().ends_with("3 of 36 stars") and scr._progress.text == scr.progress_text().to_upper(), "the screen counts the stars held (%s)" % scr.progress_text())
 	SD2Campaign.state = keep
 	SD2Campaign.save_state()
 	# difficulty: three settings, kept in the save, and a reset keeps it
