@@ -115,4 +115,4 @@ func _on_mission_ended(won: bool, id: String) -> void:
 		SD2Campaign.record_win(id, story.flags, snap, team.ru, team.research.keys(), adapter.exotics())
 		# the bonus objectives this play-through showed, and how many it met
 		var bonus: Array = story.bonus_count()
-		result = SD2Campaign.record_result(id, int(options.get("difficulty", SD2Campaign.difficulty())), bonus[0], bonus[1], story.time)
+		result = SD2Campaign.record_result(id, SD2Campaign.level_of(options), bonus[0], bonus[1], story.time)

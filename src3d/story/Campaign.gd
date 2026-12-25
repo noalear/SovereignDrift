@@ -121,6 +121,12 @@ static func difficulty() -> int:
 	return clampi(int(load_state().get("difficulty", 1)), 0, DIFFICULTIES.size() - 1)
 
 
+## The difficulty a mission runs at: its own "difficulty" option when it
+## has one (tests, and anything that passes one in), else the campaign's.
+static func level_of(options: Dictionary) -> int:
+	return clampi(int(options.get("difficulty", difficulty())), 0, DIFFICULTIES.size() - 1)
+
+
 static func set_difficulty(i: int) -> void:
 	load_state()["difficulty"] = clampi(i, 0, DIFFICULTIES.size() - 1)
 	save_state()

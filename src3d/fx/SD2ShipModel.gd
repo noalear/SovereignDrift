@@ -45,6 +45,7 @@ var mesh: MeshInstance3D
 ## This ship's own material copies, where the renderer has no room for per-mesh values (SD2Inst).
 var _own: Array = []
 var _muzzles: Dictionary = {}
+var _muzzle_reach: Dictionary = {}
 ## Turret yaw in radians (0 = forward, positive = to starboard). Only Solborn-built hulls have
 ## turrets that turn; the hull shader moves them.
 var aim_yaw := 0.0
@@ -279,6 +280,7 @@ const MUZZLE_KINDS := {
 func muzzle_points(kind: String) -> Array:
 	if not _muzzles.has(kind):
 		var pts: Array = []
+		var reach: Array = []
 		for hp_kind: String in MUZZLE_KINDS.get(kind, ["turret"]):
 			for n in hardpoints(hp_kind):
 				var t := Transform3D.IDENTITY
@@ -287,10 +289,32 @@ func muzzle_points(kind: String) -> Array:
 					t = x.transform * t
 					x = x.get_parent() as Node3D
 				pts.append(t.origin)
+				# a turning turret's barrels end about one and a half turret sizes from its pivot
+				reach.append(t.basis.get_scale().x * 1.5 if hp_kind == "turret" and has_turrets() else 0.0)
 			if not pts.is_empty():
 				break
 		_muzzles[kind] = pts
+		_muzzle_reach[kind] = reach
 	return _muzzles[kind]
+
+
+## Where shot number `index` of this kind leaves the hull, in this model's space: the barrel
+## tips of a turning turret (they follow the aim), otherwise the hardpoint itself.
+func muzzle_tip(kind: String, index: int) -> Vector3:
+	var pts := muzzle_points(kind)
+	if pts.is_empty():
+		return Vector3.ZERO
+	var i := index % pts.size()
+	var at: Vector3 = pts[i]
+	var reach: float = (_muzzle_reach[kind] as Array)[i]
+	if reach > 0.0 and mesh != null:
+		var to_model := Transform3D.IDENTITY
+		var x: Node3D = mesh
+		while x != null and x != self:
+			to_model = x.transform * to_model
+			x = x.get_parent() as Node3D
+		at += (to_model.basis * Vector3(sin(aim_yaw), 0.0, -cos(aim_yaw))).normalized() * reach
+	return at
 
 
 ## World position of a hardpoint, or the ship's own position if it has none.

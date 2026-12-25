@@ -114,7 +114,8 @@ Checks: `tools/sd2/fx_models_test.gd` (in `run_tests.sh`).
   to a second UV set (u = x + 1000, v = y in Blender, which arrives in Godot as v = 1 - z).
   `solborn_hull.gdshader` turns those vertices by the per-ship `aim` value;
   `SD2ShipModel.aim_at()` / `aim_rest()` swing it and `FxModule` points it at `unit.target`.
-  A new turret-like part only needs a `pivot` to join in.
+  A new turret-like part only needs a `pivot` to join in. Shots and muzzle flashes leave
+  from the barrel tips (`SD2ShipModel.muzzle_tip`), which follow the aim.
 - The fleet module starts mining, repair and tractor beams at the ship's centre and keys them
   `fleet_<uid>`. `FxModule.hold_beam` moves the start to the hull's `mine`, `repair` or
   `tractor` hardpoint and ends a mining beam at the rock's face, with sparks there. The

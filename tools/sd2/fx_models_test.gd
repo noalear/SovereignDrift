@@ -227,9 +227,15 @@ func run() -> void:
 	var aim_now: Vector2 = gm.got("aim")
 	check(part_way > 0.05 and part_way < 0.5 and absf(gm.aim_yaw - PI / 2.0) < 0.02 and absf(aim_now.y - 1.0) < 0.01,
 		"turrets swing round to a target on the beam, not snap")
+	var hub: Vector3 = gm.muzzle_points("gun")[0]
+	var tip_beam: Vector3 = gm.muzzle_tip("gun", 0)
 	gm.aim_rest()
 	for i in 60:
 		gm._process(0.05)
+	var tip_fwd: Vector3 = gm.muzzle_tip("gun", 0)
+	check(tip_beam.distance_to(hub) > 0.5 and tip_beam.distance_to(tip_fwd) > 0.5
+		and absf(tip_beam.distance_to(hub) - tip_fwd.distance_to(hub)) < 0.01,
+		"shots leave from the barrel tips, which follow the turret's aim")
 	check(absf(gm.aim_yaw) < 0.02, "turrets swing home when there is no target")
 	# weapon fire: a race hue for weapons with no colour of their own, the fleet's colour kept but drawn hot
 	var plain := {"kind": "gun"}

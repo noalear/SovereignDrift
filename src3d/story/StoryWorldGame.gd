@@ -83,7 +83,7 @@ func bind(world: SD2World, sc: Node, opts: Dictionary) -> void:
 	w = world
 	scenario = sc
 	options = opts
-	damage_scale = SD2Campaign.DIFFICULTY_DAMAGE[int(opts.get("difficulty", SD2Campaign.difficulty()))]
+	damage_scale = SD2Campaign.DIFFICULTY_DAMAGE[SD2Campaign.level_of(opts)]
 	if not Bus.unit_destroyed.is_connected(_on_destroyed):
 		Bus.unit_destroyed.connect(_on_destroyed)
 		Bus.build_finished.connect(_on_built)
