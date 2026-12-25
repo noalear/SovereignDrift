@@ -225,14 +225,16 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 	var tint: Color = look[1]
 	var spark_c: Color = look[2]
 	var slow := sqrt(r)
-	flash(pos, r * 4.0, tint.lerp(Color.WHITE, 0.4), 0.16 + slow * 0.03, 0.9)
 	var n := int(clampf(3.0 + r * 0.55, 4.0, 26.0) * detail)
+	# big blasts stack many puffs: dim each one so the core stays fire, not a white disc
+	var dim := clampf(sqrt(4.0 / float(maxi(n, 1))), 0.4, 1.0)
+	flash(pos, r * 3.0, tint.lerp(Color.WHITE, 0.3), 0.14 + slow * 0.03, 0.55 * dim)
 	for i in n:
 		var d := _rand_dir()
 		var off := d * r * _rng.randf_range(0.0, 0.45)
 		var life := _rng.randf_range(0.55, 1.1) * (0.6 + slow * 0.22)
 		puff(kind, pos + off, drift + d * r * _rng.randf_range(0.25, 0.9) / life, life,
-			r * _rng.randf_range(0.5, 0.9), r * _rng.randf_range(1.6, 2.6), tint, _rng.randf_range(0.7, 1.1), 1.6)
+			r * _rng.randf_range(0.5, 0.9), r * _rng.randf_range(1.6, 2.6), tint, _rng.randf_range(0.7, 1.1) * dim, 1.6)
 	var ns := int(clampf(6.0 + r * 1.6, 8.0, 70.0) * detail)
 	for i in ns:
 		var d2 := _rand_dir()
@@ -240,8 +242,8 @@ func _burst(pos: Vector3, r: float, race: String, drift: Vector3, final: bool) -
 		spark(pos + d2 * r * 0.2, drift + d2 * sp, _rng.randf_range(0.4, 1.1) * (0.6 + slow * 0.2),
 			clampf(r * 0.07, 0.25, 1.6), spark_c)
 	if final or r >= 5.0:
-		if final:
-			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.3)
+		if final and r >= 6.0:
+			ring(pos, r * 9.0, tint.lerp(Color.WHITE, 0.3), 0.55 + slow * 0.09, 0.17)
 		light(pos, tint, 2.0 + r * 0.06, r * 8.0 + 30.0, 0.5 + slow * 0.05)
 	if final:
 		# lingering smoke and embers
@@ -270,6 +272,10 @@ func impact(pos: Vector3, kind: String, color: Color, normal := Vector3.ZERO, on
 			s = 1.6
 		"flak":
 			s = 2.0
+	# hits seen from the far camera are drawn larger so they still register
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		s = maxf(s, cam.global_position.distance_to(pos) * 0.0032)
 	var c := Color(minf(color.r, 1.0), minf(color.g, 1.0), minf(color.b, 1.0))
 	flash(pos, 3.0 * s, c, 0.14 + 0.03 * s, 0.7)
 	if on_shield:

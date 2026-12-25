@@ -9,12 +9,12 @@ const SKY_SHADER := "res://assets3d/shaders/space_sky.gdshader"
 const NEBULA_DIR := "res://assets3d/env/"
 ## name -> [panorama file, sun colour, sun direction (pointing from the sun), fill colour, nebula energy]
 const PRESETS := {
-	"azure": ["nebula_azure.jpg", Color(1.0, 0.95, 0.86), Vector3(-0.85, -0.42, 0.25), Color(0.25, 0.45, 0.9), 0.32],
-	"ember": ["nebula_ember.jpg", Color(1.0, 0.82, 0.66), Vector3(0.6, -0.35, -0.72), Color(0.9, 0.3, 0.2), 0.5],
-	"verdant": ["nebula_verdant.jpg", Color(0.92, 1.0, 0.9), Vector3(-0.6, -0.5, 0.62), Color(0.2, 0.8, 0.6), 0.5],
-	"violet": ["nebula_violet.jpg", Color(1.0, 0.9, 0.95), Vector3(0.75, -0.5, 0.3), Color(0.6, 0.3, 0.95), 0.55],
-	"abyss": ["nebula_abyss.jpg", Color(0.9, 0.95, 1.0), Vector3(-0.4, -0.6, -0.7), Color(0.2, 0.3, 0.7), 0.7],
-	"gold": ["nebula_gold.jpg", Color(1.0, 0.9, 0.72), Vector3(0.8, -0.45, 0.35), Color(0.7, 0.5, 0.25), 0.5],
+	"azure": ["nebula_azure.jpg", Color(1.0, 0.95, 0.86), Vector3(-0.85, -0.42, 0.25), Color(0.25, 0.45, 0.9), 0.2],
+	"ember": ["nebula_ember.jpg", Color(1.0, 0.82, 0.66), Vector3(0.6, -0.35, -0.72), Color(0.9, 0.3, 0.2), 0.34],
+	"verdant": ["nebula_verdant.jpg", Color(0.92, 1.0, 0.9), Vector3(-0.6, -0.5, 0.62), Color(0.2, 0.8, 0.6), 0.32],
+	"violet": ["nebula_violet.jpg", Color(1.0, 0.9, 0.95), Vector3(0.75, -0.5, 0.3), Color(0.6, 0.3, 0.95), 0.42],
+	"abyss": ["nebula_abyss.jpg", Color(0.9, 0.95, 1.0), Vector3(-0.4, -0.6, -0.7), Color(0.2, 0.3, 0.7), 0.6],
+	"gold": ["nebula_gold.jpg", Color(1.0, 0.9, 0.72), Vector3(0.8, -0.45, 0.35), Color(0.7, 0.5, 0.25), 0.32],
 	"void": ["", Color(1.0, 0.97, 0.92), Vector3(-0.5, -0.5, -0.7), Color(0.25, 0.3, 0.5), 0.0],
 }
 ## The band normal each panorama was baked with (tools/sd2/fx_art/make_nebula.py). The sky is turned so
@@ -26,20 +26,20 @@ const BAKED_BAND := {
 const WORLD_BAND := Vector3(0.3, 0.6, -0.65)
 ## Worlds in the sky. dir: where it hangs; size: angular radius in radians; bands: 1 gas giant, 0 rocky.
 const PLANETS := {
-	"azure": {"dir": Vector3(-0.2, -0.3, -0.93), "size": 0.15, "a": Color(0.85, 0.7, 0.5), "b": Color(0.5, 0.33, 0.24),
+	"azure": {"dir": Vector3(0.1, -0.2, -0.97), "size": 0.085, "a": Color(0.85, 0.7, 0.5), "b": Color(0.5, 0.33, 0.24),
 		"atmo": Color(0.9, 0.7, 0.5), "bands": 1.0, "axis": Vector3(0.35, 0.9, 0.25), "ring": Vector2(1.45, 2.35),
 		"ring_color": Color(0.85, 0.76, 0.62), "moon": Vector3(-0.72, -0.2, -0.66), "moon_size": 0.022},
-	"ember": {"dir": Vector3(-0.8, -0.3, -0.52), "size": 0.19, "a": Color(0.2, 0.1, 0.07), "b": Color(0.42, 0.12, 0.04),
+	"ember": {"dir": Vector3(-0.88, -0.2, -0.42), "size": 0.12, "a": Color(0.2, 0.1, 0.07), "b": Color(0.42, 0.12, 0.04),
 		"atmo": Color(1.0, 0.4, 0.15), "bands": 0.0, "clouds": 0.0, "ice": 0.0, "night": Color(0.9, 0.2, 0.03), "axis": Vector3(0.1, 0.97, 0.2), "moon": Vector3(-0.25, -0.22, -0.94),
 		"moon_size": 0.03, "moon_color": Color(0.55, 0.42, 0.36)},
-	"verdant": {"dir": Vector3(-0.25, -0.36, -0.9), "size": 0.23, "a": Color(0.3, 0.42, 0.2), "b": Color(0.03, 0.16, 0.4),
+	"verdant": {"dir": Vector3(0.05, -0.2, -0.98), "size": 0.13, "a": Color(0.3, 0.42, 0.2), "b": Color(0.03, 0.16, 0.4),
 		"atmo": Color(0.35, 0.6, 1.0), "bands": 0.0, "axis": Vector3(0.3, 0.92, -0.2), "moon": Vector3(-0.8, -0.16, -0.58),
 		"moon_size": 0.028},
-	"violet": {"dir": Vector3(-0.78, -0.28, -0.56), "size": 0.13, "a": Color(0.6, 0.66, 1.0), "b": Color(0.3, 0.26, 0.75),
+	"violet": {"dir": Vector3(-0.88, -0.18, -0.44), "size": 0.09, "a": Color(0.6, 0.66, 1.0), "b": Color(0.3, 0.26, 0.75),
 		"atmo": Color(0.6, 0.5, 1.0), "bands": 1.0, "axis": Vector3(0.75, 0.6, 0.25), "ring": Vector2(1.7, 2.0),
 		"ring_color": Color(0.7, 0.72, 0.9)},
-	"abyss": {"moon": Vector3(-0.3, -0.25, -0.92), "moon_size": 0.07, "moon_color": Color(0.5, 0.55, 0.62)},
-	"gold": {"dir": Vector3(-0.3, -0.33, -0.9), "size": 0.2, "a": Color(0.85, 0.62, 0.36), "b": Color(0.5, 0.3, 0.16),
+	"abyss": {"moon": Vector3(0.0, -0.2, -0.97), "moon_size": 0.05, "moon_color": Color(0.5, 0.55, 0.62)},
+	"gold": {"dir": Vector3(0.08, -0.2, -0.97), "size": 0.12, "a": Color(0.85, 0.62, 0.36), "b": Color(0.5, 0.3, 0.16),
 		"atmo": Color(1.0, 0.75, 0.45), "bands": 0.0, "clouds": 0.25, "ice": 0.4, "axis": Vector3(0.2, 0.95, 0.2), "moon": Vector3(-0.85, -0.3, -0.42),
 		"moon_size": 0.035, "moon_color": Color(0.7, 0.62, 0.5)},
 }
