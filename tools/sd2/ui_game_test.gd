@@ -167,6 +167,17 @@ func run() -> void:
 	await _hud_extras(mod, w)
 	Game.stop()
 	await _frames(2)
+	# a won campaign mission carries its stars to the end screen's figures
+	var mw := Game.start("m01_slipway", {"record": false, "skip_intro": true, "force_view": true, "seed": 5})
+	mw.auto_step = false
+	await _frames(3)
+	check(mw.scenario.get("result") is Dictionary and not mod.bridge.stats().has("stars"), "an unfinished mission has no stars yet")
+	mw.scenario.set("result", {"stars": 2, "difficulty": 1, "bonus": 1, "bonus_of": 2, "time": 100.0})
+	var st := mod.bridge.stats()
+	var names := (st.get("lines", []) as Array).map(func(l): return "%s=%s" % [l["name"], l["value"]])
+	check(int(st.get("stars", 0)) == 2 and str(st.get("difficulty", "")) == "Captain" and names.has("Bonus objectives=1 of 2"), "a scored mission reports stars, difficulty and bonus count: %s %s" % [str(st.get("stars")), str(st.get("difficulty"))])
+	Game.stop()
+	await _frames(2)
 
 
 ## Appended checks: gamepad reticle, held camera actions, objective rows.
@@ -322,6 +333,19 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 	check(end != null and end.title != "Victory" and not end.show_close, "the end screen opens with the mission's name and cannot be backed out of")
 	end.close_now()
 	await _frames(3)
+	# a campaign win shows its stars
+	check(not mod.bridge.stats().has("stars"), "a skirmish is not scored in stars")
+	var scored := ui.open_screen("end", {"victory": true, "reason": "Done.", "stars": 2, "difficulty": "Captain"})
+	await _frames(3)
+	var srow := scored.find_child("Stars", true, false)
+	check(srow != null and (srow.get_node("Star1") as SD2IconRect).color == SD2UI.AMBER and (srow.get_node("Star2") as SD2IconRect).color == SD2UI.FAINT, "the end screen lights the stars a campaign win earned")
+	scored.close_now()
+	await _frames(3)
+	var lost := ui.open_screen("end", {"victory": false, "stars": 2})
+	await _frames(3)
+	check(lost.find_child("Stars", true, false) == null, "and shows none for a defeat")
+	lost.close_now()
+	await _frames(3)
 	# pictures are drawn by their used part, so a ship fills its tile
 	var pic: Variant = mod.bridge.unit(ship.uid).get("portrait")
 	if pic is Texture2D:
@@ -331,6 +355,7 @@ func _hud_extras(mod: SD2UIModule, w: SD2World) -> void:
 	# a punctuation key is named in a sentence
 	var said := SD2Tutorial.fill_keys("{sd2_select_idle} finds one, and so does {sd2_select_idle}.")
 	check(said == "The period key finds one, and so does the period key.", "punctuation keys are named in prose: " + said)
+	check(SD2Tutorial.fill_keys("{sd2_last_alert} jumps.") == "Backspace jumps.", "short key names are written out in prose: " + SD2Tutorial.fill_keys("{sd2_last_alert} jumps."))
 	# standing notes from a mode (the hunt, the holds) are not goals
 	Bus.objectives_changed.emit([{"id": "drive", "text": "Drift drive 40%", "done": false},
 		{"id": "hold", "text": "Holds carry 5000 RU", "done": false, "optional": true, "warn": true},
