@@ -79,7 +79,7 @@ func bind(s: SD2Story) -> void:
 	s.choice_offered.connect(_on_choice_offered)
 	s.choice_made.connect(_on_choice_made)
 	s.cinematic_changed.connect(set_cinematic)
-	s.mission_ended.connect(func(_won, _id): set_cinematic(false))
+	s.mission_ended.connect(_on_mission_ended)
 	if s.comms != null and _own_text and s.comms.has_signal("line_started"):
 		s.comms.line_started.connect(_on_line)
 	if _own_text:
@@ -166,6 +166,17 @@ func skip_talk() -> void:
 
 func _on_mission_started(_id: String, info: Dictionary) -> void:
 	show_title(info)
+
+
+## The end screen follows in a couple of seconds: clear the stage for it.
+func _on_mission_ended(_won: bool, _id: String) -> void:
+	set_cinematic(false)
+	if _title != null and _title_t >= 0.0:
+		_title_t = maxf(_title_t, TITLE_HOLD + 1.0)
+	if _timer_row != null:
+		_timer_row.visible = false
+	if _sub != null:
+		_sub.visible = false
 
 
 func show_title(info: Dictionary) -> void:
