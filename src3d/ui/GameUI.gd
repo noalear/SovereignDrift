@@ -32,6 +32,9 @@ var subtitles: SD2Subtitles
 var tooltip: SD2Tooltip
 var pad_cursor: SD2PadCursor
 var hints: SD2Hints
+var hover_card: SD2HoverCard
+var edge_pings: SD2EdgePings
+var _bars_held := false
 var tutorial: Node = null         # SD2Tutorial, when one is running
 var screen: SD2Screen = null      # the open screen, if any
 var screen_id := ""
@@ -71,11 +74,14 @@ func _ready() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(hud)
 	_build_hud()
+	hud.move_child(edge_pings, -1)          # danger is drawn over the panels, not under them
 	screens = Control.new()
 	screens.name = "Screens"
 	screens.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	screens.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(screens)
+	hover_card = SD2HoverCard.new(bridge)
+	root.add_child(hover_card)
 	hints = SD2Hints.new(bridge, self)
 	root.add_child(hints)
 	tooltip = SD2Tooltip.new(bridge)
@@ -86,6 +92,44 @@ func _ready() -> void:
 	SD2Settings.hub().changed.connect(_on_setting)
 	bridge.alert.connect(_on_alert)
 	_fit()
+	if bool(bridge._ask("ui_show_intro", false)):
+		root.add_child(Intro.new(str(bridge._ask("ui_intro_title", ""))))
+
+
+## The first seconds of a mission: up from black, with its name.
+class Intro extends Control:
+	var title := ""
+	var _t := 0.0
+
+	func _init(mission: String) -> void:
+		title = mission
+		name = "Intro"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	func _process(delta: float) -> void:
+		_t += minf(delta, 0.05)
+		queue_redraw()
+		if _t > 4.4:
+			queue_free()
+
+	func _draw() -> void:
+		var black := clampf(1.0 - _t / 0.8, 0.0, 1.0)
+		if black > 0.0:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, black))
+		if title.is_empty():
+			return
+		var a := clampf((_t - 0.3) / 0.6, 0.0, 1.0) * clampf((4.2 - _t) / 0.9, 0.0, 1.0)
+		var f := SD2UI.font("head")
+		var text := title.to_upper()
+		var fs := 44
+		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := Vector2((size.x - w) * 0.5, size.y * 0.3)
+		draw_string(f, at + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, a * 0.7))
+		draw_string(f, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(SD2UI.INK, a))
+		var lw := (w + 80.0) * clampf((_t - 0.3) / 0.9, 0.0, 1.0)
+		draw_rect(Rect2((size.x - lw) * 0.5, at.y + 16.0, lw, 2.0), Color(SD2UI.AMBER, a))
 
 
 ## Weapon reach of the selected warships, drawn under every panel.
@@ -117,6 +161,8 @@ class Rings extends Control:
 
 func _build_hud() -> void:
 	hud.add_child(Rings.new(self))
+	edge_pings = SD2EdgePings.new(bridge)
+	hud.add_child(edge_pings)
 	top = SD2TopBar.new(bridge)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.screen_pressed.connect(_on_top_button)
@@ -374,6 +420,15 @@ func _process(delta: float) -> void:
 		var c := commands._find(pending)
 		_order_label.text = "%s   -   CLICK A TARGET   -   RIGHT CLICK OR %s CANCELS" % [str(c.get("name", pending)).to_upper(), SD2Keys.hint("sd2_menu").to_upper()]
 	_camera_keys(delta)
+	# what the pointer rests on in the world
+	var over_world := not is_modal() and not hud_hidden and not mouse_over_ui() and not SD2KeyCap.pad_mode
+	hover_card.track(bridge.hover() if over_world else null, root.get_local_mouse_position(), root.size, delta)
+	# health bars on every ship while the key is held
+	var held := not is_modal() and InputMap.has_action("sd2_show_bars") and Input.is_action_pressed("sd2_show_bars")
+	if held != _bars_held:
+		_bars_held = held
+		if bridge.provider != null and bridge.provider.has_method("ui_hold_bars"):
+			bridge.provider.call("ui_hold_bars", held)
 	var want := 0.0 if hud_hidden else 1.0
 	if not is_equal_approx(_hud_alpha, want):
 		_hud_alpha = move_toward(_hud_alpha, want, delta * 6.0)
@@ -432,6 +487,10 @@ func _input(ev: InputEvent) -> void:
 		if SD2KeyCap.pad_mode:
 			SD2KeyCap.pad_mode = false
 			SD2Keys.revision += 1
+	# an arrow at the screen edge takes the click that lands on it
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not is_modal() and not hud_hidden \
+			and edge_pings != null and edge_pings.click(ev.position / _scale):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(ev: InputEvent) -> void:

@@ -58,7 +58,7 @@ func beats() -> Array:
 			["invulnerable", "distaff", true], ["sfx", "lance_charge", "distaff"],
 			["say", "m08_distaff_1"], ["say", "m08_distaff_2"], ["say", "m08_distaff_3"], ["wait_said"], ["letterbox", false],
 			["objective", "survive"], ["say", "m08_distaff_4"]]},
-		{"id": "lance", "when": {"beat": "distaff", "any": [{"hp_below": ["sovereign", 0.45]}, {"after": ["distaff", 150.0]}]}, "do": [
+		{"id": "lance", "when": {"beat": "distaff", "said": "m08_distaff_4", "any": [{"hp_below": ["sovereign", 0.45]}, {"after": ["distaff", 150.0]}]}, "do": [
 			["letterbox", true], ["camera", "tide", 8.0], ["invulnerable", "sovereign", true], ["order", "tide", ["move", "lee"]],
 			["say_now", "m08_tenn_1"], ["say", "m08_hale_1"], ["say", "m08_tenn_2"], ["say", "m08_tenn_3"], ["wait_said"],
 			["sfx", "ephyri_death", "tide"], ["remove", "tide"], ["flag", "tenn", "reborn"], ["wait", 2.0],

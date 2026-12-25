@@ -11,9 +11,10 @@ func _init(b: SD2UIBridge, args: Dictionary = {}) -> void:
 	_args = args
 	var stats := b.stats()
 	var won := bool(args.get("victory", stats.get("victory", false)))
-	title = "Victory" if won else "Defeat"
+	var mission := str(stats.get("title", ""))
+	title = mission if not mission.is_empty() else "After action"
 	icon = "star" if won else "wreck"
-	window_size = Vector2(900, 640)
+	window_size = Vector2(980, 660)
 	show_close = false
 	dim = 0.72
 	pauses_game = false
@@ -22,7 +23,7 @@ func _init(b: SD2UIBridge, args: Dictionary = {}) -> void:
 func build() -> void:
 	var stats := bridge.stats()
 	var won := bool(_args.get("victory", stats.get("victory", false)))
-	var col := SD2UI.vbox(10)
+	var col := SD2UI.vbox(8)
 	content.add_child(col)
 	var verdict := SD2UI.heading("VICTORY" if won else "DEFEAT", SD2UI.SIZE_HERO, SD2UI.GREEN if won else SD2UI.RED)
 	verdict.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -31,24 +32,44 @@ func build() -> void:
 	var sub := SD2UI.para(reason if not reason.is_empty() else ("The field is yours." if won else "The fleet is lost."), SD2UI.SIZE_LABEL, SD2UI.DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(sub)
-	if not str(stats.get("title", "")).is_empty():
-		var t := SD2UI.caption(str(stats["title"]), SD2UI.MUTE)
-		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(t)
+	col.add_child(SD2UI.spacer(false, Vector2(0, 4)))
 	col.add_child(SD2UI.hsep())
-	var g := SD2UI.grid(2, 8)
-	g.add_theme_constant_override("h_separation", 40)
-	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# the numbers on the left, what was asked of the player on the right
+	var cols := SD2UI.hbox(40)
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var left := SD2UI.vbox(8)
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left.add_child(SD2UI.caption("The battle", SD2UI.CYAN))
+	var g := SD2UI.grid(2, 7)
+	g.add_theme_constant_override("h_separation", 36)
 	for line in stats.get("lines", []):
 		g.add_child(SD2UI.label(str(line.get("name", "")), SD2UI.SIZE_LABEL, SD2UI.DIM))
 		var v := SD2UI.number(str(line.get("value", "")), SD2UI.SIZE_LABEL, SD2UI.INK)
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		v.custom_minimum_size.x = 160
+		v.custom_minimum_size.x = 110
 		g.add_child(v)
-	var gc := CenterContainer.new()
-	gc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	gc.add_child(g)
-	col.add_child(gc)
+	left.add_child(g)
+	cols.add_child(left)
+	var goals := bridge.objectives()
+	if not goals.is_empty():
+		cols.add_child(VSeparator.new())
+		var right := SD2UI.vbox(8)
+		right.custom_minimum_size.x = 400
+		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		right.add_child(SD2UI.caption("Objectives", SD2UI.CYAN))
+		for o in goals:
+			var done := bool(o.get("done", false))
+			var failed := bool(o.get("failed", false)) or (not done and not won and not bool(o.get("optional", false)))
+			var optional := bool(o.get("optional", false))
+			var r := SD2UI.hbox(8)
+			var ic := SD2IconRect.new("check" if done else ("cancel" if failed else "diamond"), 16, SD2UI.GREEN if done else (SD2UI.RED if failed else SD2UI.MUTE))
+			ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			r.add_child(ic)
+			r.add_child(SD2UI.para(("Bonus: " if optional else "") + str(o.get("text", "")), SD2UI.SIZE_BODY, SD2UI.INK if done else SD2UI.DIM))
+			right.add_child(r)
+		cols.add_child(right)
+	col.add_child(cols)
 	var row := SD2UI.hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	if bool(_args.get("can_continue", false)):
