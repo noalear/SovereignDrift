@@ -126,6 +126,8 @@ func _run() -> void:
 		await _resources()
 	if _want("battle"):
 		await _battle()
+	if _want("racefire"):
+		await _battle("racefire", "ephyri", "skethra")
 
 
 const LINE_SMALL := ["probe", "scout", "interceptor", "bomber", "corvette", "salvager", "dropship", "collector", "repair"]
@@ -353,7 +355,9 @@ func _jump() -> void:
 	await snap("jump")
 
 
-func _battle() -> void:
+## A running fight filmed from four angles. With races given, the two sides are re-raced first,
+## to show each race's own weapon fire.
+func _battle(tag := "battle", my_race := "", foe_race := "") -> void:
 	if stage != null:
 		stage.queue_free()
 		stage = null
@@ -362,6 +366,9 @@ func _battle() -> void:
 	Game.reveal_all = true
 	var pid := Game.player_team_id
 	var foe := 1
+	if my_race != "":
+		w.team(pid).race = my_race
+		w.team(foe).race = foe_race
 	var at := Vector3(0, 30, -700)
 	for i in 6:
 		w.spawn_unit("interceptor", foe, at + Vector3(i * 14 - 40, 10, -150), Vector3.BACK)
@@ -398,7 +405,7 @@ func _battle() -> void:
 					c.pitch = [0.32, 0.2, 0.5, 0.55][shot]
 					c.from_dict(c.to_dict())
 			await get_tree().process_frame
-		await snap("battle_%d" % shot)
+		await snap("%s_%d" % [tag, shot])
 
 
 func _dbg() -> void:
