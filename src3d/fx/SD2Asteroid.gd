@@ -33,7 +33,7 @@ static func clear_cache() -> void:
 static func material() -> ShaderMaterial:
 	if _material == null:
 		_material = ShaderMaterial.new()
-		_material.shader = load(SHADER)
+		_material.shader = SD2Inst.shader(SHADER)
 	return _material
 
 
@@ -122,12 +122,17 @@ static func resource_rock(radius: float, kind := "ore", richness := 1.0, variant
 	var mi := MeshInstance3D.new()
 	var v := variant if variant >= 0 else int(radius * 7.3) % VARIANTS
 	mi.mesh = mesh(v)
-	mi.material_override = material()
+	var own: Array = []
+	if SD2Inst.own_materials():
+		own.append(material().duplicate())
+		mi.material_override = own[0]
+	else:
+		mi.material_override = material()
 	mi.scale = Vector3.ONE * radius * 0.85
-	mi.set_instance_shader_parameter("ore", clampf(richness, 0.0, 1.0))
+	SD2Inst.put(mi, own, "ore", clampf(richness, 0.0, 1.0))
 	var oc: Color = ORE_COLORS.get(kind, ORE_COLORS["ore"])
-	mi.set_instance_shader_parameter("ore_color", Color(oc.r, oc.g, oc.b))
-	mi.set_instance_shader_parameter("seed", float(v) + radius * 0.37)
+	SD2Inst.put(mi, own, "ore_color", Color(oc.r, oc.g, oc.b))
+	SD2Inst.put(mi, own, "seed", float(v) + radius * 0.37)
 	return mi
 
 

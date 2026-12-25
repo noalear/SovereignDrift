@@ -14,9 +14,10 @@ void vertex() {
 void fragment() {
 	float heat = clamp(v_col.a, 0.0, 1.0);
 	// the torn edge (far from the shard's centre) stays hot longest
-	float edge = smoothstep(0.25, 0.6, length(v_pos));
-	ALBEDO = vec3(0.07, 0.065, 0.06);
-	ROUGHNESS = 0.7;
-	METALLIC = 0.4;
-	EMISSION = v_col.rgb * heat * heat * (0.25 + 2.2 * edge);
+	float edge = smoothstep(0.44, 0.62, length(v_pos));
+	ALBEDO = vec3(0.16, 0.155, 0.15);
+	ROUGHNESS = 0.6;
+	METALLIC = 0.3;
+	// only the rim glows, and it cools quickly: a whole glowing shard reads as orange paper
+	EMISSION = v_col.rgb * heat * heat * (0.04 + 1.5 * edge * heat);
 }
